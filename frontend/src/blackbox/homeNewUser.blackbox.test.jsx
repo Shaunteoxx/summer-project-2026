@@ -216,6 +216,30 @@ describe("states", () => {
     expect(pageText()).not.toMatch(WELCOME_TOUR);
   });
 
+  // Seen in the real app: Home asks for Recent once before the period has
+  // loaded (no range, which the API reads as this calendar month) and again
+  // with the period's range. Whichever answer lands last used to win, so a
+  // slow first answer put the last period's entries under "Nothing logged
+  // this period yet."
+  it("not loaded yet: a list asked for before the period loaded never replaces the period's own", async () => {
+    await open("2026-03-10", daysOpts({
+      overrides: {
+        fetchPeriod: async () => {
+          await settle(200);
+          return { mode: "days", status: "active", current: freshDays, previous: null, history: [freshDays], term: null, terms: [] };
+        },
+        fetchTransactions: async (params) => {
+          const rows = daysLedger.filter((t) => !params?.start || (t.date.slice(0, 10) >= params.start && t.date.slice(0, 10) <= params.end));
+          if (!params?.start) await settle(700);
+          return [...rows].reverse();
+        },
+      },
+    }));
+    await settle(900);
+    expect(screen.getByText("Nothing logged this period yet.")).toBeInTheDocument();
+    expect(screen.queryByText("Groceries run"), pageText()).not.toBeInTheDocument();
+  });
+
   it("request failed: a failed Recent list doesn't claim the period is empty", async () => {
     await open("2026-03-10", monthOpts({
       period: month("2026-03-01", "2026-03-31", 31, 22),

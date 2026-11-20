@@ -66,18 +66,28 @@ export default function HomePage() {
   const listStart = period.current?.start;
   const listEnd = period.current?.end;
   useEffect(() => {
-    if (period.loading) return;
+    if (period.loading) return undefined;
+    // This can run twice on a first load: the period provider reports done
+    // before its first request for a signed-in user, so the first ask has no
+    // range (this calendar month) and the second has the period's. Only the
+    // latest ask may fill the list — a slow first answer landing last put a
+    // days period's predecessor under "Nothing logged this period yet."
+    let superseded = false;
     // The list endpoint sorts newest-first and takes no limit, so slice
     // client-side. A failure here costs the Recent block, not the page.
     const range = listStart && listEnd ? { start: listStart, end: listEnd } : undefined;
     fetchTransactions(range)
       .catch(() => [])
       .then((txns) => {
+        if (superseded) return;
         const list = Array.isArray(txns) ? txns : [];
         setRecent(list.slice(0, RECENT_COUNT));
         setHasExpense(list.some((t) => t.type === "expense"));
-      })
-      .finally(() => setListLoading(false));
+        setListLoading(false);
+      });
+    return () => {
+      superseded = true;
+    };
   }, [period.loading, listStart, listEnd]);
 
   // The server resolves which period is active; a null one means days mode
