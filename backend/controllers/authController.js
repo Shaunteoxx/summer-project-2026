@@ -2,6 +2,7 @@ import { env } from "../config/env.js";
 import { utcToday, ymd } from "../lib/validation.js";
 import { ensureCurrentMonthSavings } from "../lib/savingsCarry.js";
 import { ensureRecurringDue } from "../lib/recurring.js";
+import { isNewUser } from "../lib/newUser.js";
 import { signToken, sessionExhausted } from "../middleware/auth.js";
 import {
   createDemoUser,
@@ -140,6 +141,10 @@ export async function getMe(req, res) {
     id: user._id,
     username: user.username,
     email: user.email,
+    // Lifetime, so any screen can tell a new user from one whose period is
+    // just empty (ADR 0002). Read once per app load: it goes stale after the
+    // first entry, which only matters on a screen showing an empty range.
+    newUser: await isNewUser(user._id),
     isDemo: !!user.isDemo,
     demoSampleLoaded: !!user.demoSampleLoaded,
     profilePicture: user.profilePicture,
