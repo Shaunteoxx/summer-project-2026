@@ -2,8 +2,8 @@ import Transaction from "../models/Transaction.js";
 import { resolveClientToday, roundMoney, ymd } from "../lib/validation.js";
 import { dayFromYmd, daysLeftInPeriod } from "../lib/period.js";
 import { loadPeriodContext } from "../lib/periodContext.js";
-import { ensureRecurringDue } from "../lib/recurring.js";
 import { ensureCurrentMonthSavings } from "../lib/savingsCarry.js";
+import { ensureRecurringDue } from "../lib/recurring.js";
 import { grossOf, leftToSpendOf, sumEntries } from "../lib/budget.js";
 
 /** GET /api/auth/home -> aggregated homepage stats for the active period. */
