@@ -253,6 +253,62 @@ describe("restoring the day that broke the streak", () => {
   });
 });
 
+// ADR 0004: income logged later can re-grade an earlier break into a win, and a
+// restore counts as used only while its day is still a break.
+describe("a restore whose day turns into a win", () => {
+  const logIncome = (token, ymd, amount) =>
+    call("/api/transactions", token, "POST", {
+      description: "Late pay",
+      amount,
+      type: "income",
+      category: "Allowance",
+      date: ymd,
+    });
+
+  /**
+   * A 30-day period (3 restores) that began 6 days ago, $3000 in it: yesterday's
+   * budget was $120, and it spent $500. Restored, so one save is spent.
+   */
+  const restoredBreak = async () => {
+    const { user, token } = await daysModeUser([[-6, 30]]);
+    await addTxn(user._id, shift(-6), "income", 3000);
+    await addTxn(user._id, shift(-1), "expense", 500);
+    const restored = await restore(token, shift(-1));
+    assert.equal(restored.status, 200);
+    assert.equal(restored.body.savesLeftThisPeriod, 2);
+    return { user, token };
+  };
+  const statusOf = (streak, ymd) => streak.last7.find((d) => d.date === ymd).status;
+
+  it("gives the save back once income makes the day a win", async () => {
+    const { user, token } = await restoredBreak();
+
+    // $12000 more lifts yesterday's budget to $600, above the $500 it spent.
+    assert.equal((await logIncome(token, todayYmd(), 12000)).status, 201);
+
+    const after = (await getStreak(token)).body;
+    assert.equal(statusOf(after, shift(-1)), "win");
+    assert.equal(after.savesLeftThisPeriod, 3, "the restore came back");
+    assert.equal(after.currentStreak, 7, "nothing breaks the run");
+    assert.deepEqual([...(await storedRestores(user))], [shift(-1)], "the record stays");
+  });
+
+  it("covers the day again, at no new cost, once that income is deleted", async () => {
+    const { user, token } = await restoredBreak();
+    const income = await logIncome(token, todayYmd(), 12000);
+    assert.equal((await getStreak(token)).body.savesLeftThisPeriod, 3);
+
+    assert.equal((await call(`/api/transactions/${income.body._id}`, token, "DELETE")).status, 200);
+
+    const after = (await getStreak(token)).body;
+    assert.equal(statusOf(after, shift(-1)), "saved", "still covered without a new restore");
+    assert.equal(after.currentStreak, 7);
+    assert.equal(after.savesLeftThisPeriod, 2, "back to what it was before the refund");
+    assert.equal(after.restore, null, "nothing to restore");
+    assert.deepEqual([...(await storedRestores(user))], [shift(-1)]);
+  });
+});
+
 describe("refusing restores that aren't on offer", () => {
   const setup = async () => {
     // Breaks 3 days ago and yesterday; only yesterday is breaking the streak.

@@ -116,10 +116,13 @@ export function computeStreak(transactions, restoredDays, todayStr, config = {})
   // What the window has to spread across its days, before its savings target.
   const grossFor = (period) => (period ? grossOf(moneyOf(period)) : 0);
 
-  const savesUsedIn = (period) =>
-    period
-      ? [...restored].filter((d) => resolve(d)?.key === period.key).length
-      : 0;
+  // A restore counts as used only while the day it covers is still a break
+  // (ADR 0004): income logged later can re-grade that day into a win, and then
+  // the save comes back. The record stays in `restoredDays`, so if the day
+  // breaks again it is covered again. Filled in by the walk below; a history
+  // with no transactions has no breaks, so it uses no saves.
+  const savedByPeriod = new Map();
+  const savesUsedIn = (period) => (period ? (savedByPeriod.get(period.key) ?? 0) : 0);
   const savesLeftIn = (period) =>
     period ? Math.max(0, savesForPeriod(period.days) - savesUsedIn(period)) : 0;
 
@@ -205,6 +208,7 @@ export function computeStreak(transactions, restoredDays, todayStr, config = {})
     }
 
     days.push({ ymd: key, spent, budget, status, periodKey });
+    if (status === "saved") savedByPeriod.set(periodKey, (savedByPeriod.get(periodKey) ?? 0) + 1);
     cumExpense += spent;
     cursor = addDays(cursor, 1);
   }
