@@ -2,7 +2,7 @@
 // daily budget is clamped to $0 there, which used to render as a calm green
 // "$0.00 left to spend today" while the user was hundreds past their budget.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 
 const fetchStreak = vi.fn();
 vi.mock("@/api/endpoints", () => ({
@@ -18,8 +18,10 @@ vi.mock("@/hooks/useToast", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }),
 }));
 vi.mock("@/hooks/useDemoGuard", () => ({ useDemoGuard: () => () => false }));
+// Mutable so a test can put the card in term mode; reset in beforeEach.
+const budgetPeriod = { noun: "period", mode: "days", loading: false };
 vi.mock("@/hooks/useBudgetPeriod", () => ({
-  useBudgetPeriod: () => ({ noun: "period", mode: "days" }),
+  useBudgetPeriod: () => budgetPeriod,
 }));
 vi.mock("@/lib/utils", async (importOriginal) => ({
   ...(await importOriginal()),
@@ -50,6 +52,7 @@ const streak = (over = {}) => ({
 beforeEach(() => {
   fetchStreak.mockReset();
   navigate.mockReset();
+  Object.assign(budgetPeriod, { noun: "period", mode: "days", loading: false });
 });
 
 describe("drilling into the calendar", () => {
@@ -171,15 +174,73 @@ describe("restores", () => {
   });
 });
 
+// ADR 0001: the same words for the same gap as Home, Tracker and Plan, plus
+// one line of the card's own that only a lapsed window has days to explain.
 describe("no period running", () => {
-  it("points at settings rather than the ledger", async () => {
-    fetchStreak.mockResolvedValue(
-      streak({ periodStatus: "inactive", period: null, hasIncome: false })
-    );
+  const IN_BETWEEN = /Days in between aren't counted for or against you/;
+  const noWindow = (periodStatus) =>
+    streak({ periodStatus, period: null, hasIncome: false, currentStreak: 0 });
+
+  it("days mode, lapsed: says the last period ended and offers the next one", async () => {
+    const user = (await import("@testing-library/user-event")).default.setup();
+    fetchStreak.mockResolvedValue(noWindow("lapsed"));
     render(<StreakCard />);
 
-    expect(await screen.findByText("No Budget Period Running")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Start a Period" })).toBeInTheDocument();
+    expect(await screen.findByText("Your Last Budget Period Has Ended")).toBeInTheDocument();
+    expect(screen.getByText(IN_BETWEEN)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Start Next Period" }));
+    // Settings, not the ledger: there is no window to log income into.
+    expect(navigate).toHaveBeenCalledWith("/more", { state: { open: "period" } });
+  });
+
+  it("days mode, none: asks for a first period, with no days in between to explain", async () => {
+    fetchStreak.mockResolvedValue(noWindow("none"));
+    render(<StreakCard />);
+
+    expect(await screen.findByText("No Budget Period Running Yet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Set Up a Period" })).toBeInTheDocument();
+    expect(screen.queryByText(IN_BETWEEN)).not.toBeInTheDocument();
+    expect(screen.queryByText(/next period/i)).not.toBeInTheDocument();
+  });
+
+  it("term mode, lapsed: names the term and keeps the in-between line", async () => {
+    Object.assign(budgetPeriod, { mode: "term", noun: "month" });
+    fetchStreak.mockResolvedValue(noWindow("lapsed"));
+    render(<StreakCard />);
+
+    expect(await screen.findByText("Your Allowance Term Has Ended")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Set Up Next Term" })).toBeInTheDocument();
+    expect(screen.getByText(IN_BETWEEN)).toBeInTheDocument();
+  });
+
+  it("term mode, none: asks for a first term without the in-between line", async () => {
+    Object.assign(budgetPeriod, { mode: "term", noun: "month" });
+    fetchStreak.mockResolvedValue(noWindow("none"));
+    render(<StreakCard />);
+
+    expect(await screen.findByText("No Allowance Term Set Up Yet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Set Up a Term" })).toBeInTheDocument();
+    expect(screen.queryByText(IN_BETWEEN)).not.toBeInTheDocument();
+  });
+
+  it("waits for the mode before naming the window, so a term never reads as a period", async () => {
+    Object.assign(budgetPeriod, { mode: "month", noun: "month", loading: true });
+    fetchStreak.mockResolvedValue(noWindow("lapsed"));
+    render(<StreakCard />);
+
+    await waitFor(() => expect(fetchStreak).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText(/Has Ended|Set Up Yet|Running Yet/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("active: shows the streak, not a prompt", async () => {
+    fetchStreak.mockResolvedValue(streak());
+    render(<StreakCard />);
+
+    expect(await screen.findByText("$30.00 left to spend today")).toBeInTheDocument();
+    expect(screen.queryByText(IN_BETWEEN)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Set Up|Start Next/ })).not.toBeInTheDocument();
   });
 
   it("asks for income when a period is running but empty", async () => {

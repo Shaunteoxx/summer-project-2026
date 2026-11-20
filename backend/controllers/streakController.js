@@ -10,6 +10,7 @@ import {
   cyclesOfTerm,
   dayFromYmd,
   daysLeftInPeriod,
+  periodStatus,
   priceCycles,
   savesForPeriod,
   ymdOf as ymd,
@@ -70,6 +71,16 @@ export function computeStreak(transactions, restoredDays, todayStr, config = {})
   const todayKey = ymd(today);
 
   const activePeriod = resolve(todayKey);
+  // Status asks which windows exist, the same question loadPeriodContext asks:
+  // a term's windows are its cycles, derived here because callers that drive
+  // this directly hand over only the terms.
+  const windows =
+    config.mode === "term"
+      ? (config.terms ?? []).flatMap((t) => cyclesOfTerm(t, config.savingsByMonth ?? {}))
+      : config.mode === "days"
+        ? (config.periods ?? [])
+        : [];
+  const status = periodStatus(todayKey, activePeriod, windows);
 
   // Aggregate: expenses per day, and both sides per period. Income logged on an
   // untracked day belongs to no period, so it funds no daily budget — it still
@@ -138,7 +149,7 @@ export function computeStreak(transactions, restoredDays, todayStr, config = {})
       : 0,
     periodSavings: activePeriod?.savings ?? 0,
     period: periodInfo(activePeriod),
-    periodStatus: activePeriod ? "active" : "inactive",
+    periodStatus: status,
     currentStreak: 0,
     longestStreak: 0,
     today: { spent: 0, budget: 0, remaining: 0, within: true },
@@ -350,7 +361,7 @@ export function computeStreak(transactions, restoredDays, todayStr, config = {})
     leftToSpend,
     periodSavings: activePeriod?.savings ?? 0,
     period: periodInfo(activePeriod),
-    periodStatus: activePeriod ? "active" : "inactive",
+    periodStatus: status,
     currentStreak,
     longestStreak,
     today: {

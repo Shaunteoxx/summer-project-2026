@@ -57,7 +57,8 @@ describe("morningBudgetMessage", () => {
   });
 
   it("has nothing to say without an active, funded budget", () => {
-    assert.equal(morningBudgetMessage(streak({ periodStatus: "inactive" }), logged), null);
+    assert.equal(morningBudgetMessage(streak({ periodStatus: "lapsed" }), logged), null);
+    assert.equal(morningBudgetMessage(streak({ periodStatus: "none" }), logged), null);
     assert.equal(morningBudgetMessage(streak({ hasIncome: false }), logged), null);
   });
 });
