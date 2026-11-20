@@ -1,0 +1,12 @@
+{
+  "name": "summer-project-2026",
+  "private": true,
+  "description": "Repo-root tooling only: the git pre-commit hook. The app lives in frontend/ and backend/.",
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.1"
+  },
+  "scripts": {
+    "prepare": "husky"
+  }
+}

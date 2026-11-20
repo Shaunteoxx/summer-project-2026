@@ -1,0 +1,3 @@
+{
+  "*.{js,jsx,mjs,cjs}": "eslint --no-warn-ignored"
+}

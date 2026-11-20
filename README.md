@@ -243,6 +243,11 @@ Outside Docker, the frontend needs **Node 22.12 or newer** (Vitest 5's minimum)
 and the backend runs on Node 20 or newer. CI uses the same versions as the Docker
 images: Node 22 for the frontend and Node 20 for the backend.
 
+A pre-commit hook runs ESLint on the staged files of each package. Run
+`npm install` once at the repo root to turn it on; the root `package.json` holds
+only that hook (Husky and lint-staged), and each package's `.lintstagedrc.json`
+says what it checks. Tests stay in CI, since the suites flake under load.
+
 CI runs both suites on every push and pull request, then builds the frontend and
 runs `npm audit`, which fails only on a critical advisory in a production
 dependency. The backend suite includes an
