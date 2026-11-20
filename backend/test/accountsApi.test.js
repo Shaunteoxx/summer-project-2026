@@ -227,6 +227,63 @@ describe("editing and removing", () => {
     assert.equal(me.body.accounts.length, 1, "the account survived");
   });
 
+  it("refuses to delete one that only a repayment came back into", async () => {
+    // The bill was paid from Trust; friends' money landed in DBS. DBS has no
+    // entry of its own, but the bill's paidBackAccountId points at it.
+    const token = signToken(await makeUser());
+    const trust = await makeAccount(token, "Trust");
+    const dbs = await makeAccount(token, "DBS");
+    const bill = await call("/api/transactions", token, "POST", {
+      description: "Dinner",
+      amount: 40,
+      type: "expense",
+      category: "F & B",
+      date: todayYmd(),
+      accountId: trust,
+      paidBack: 10,
+      paidBackAccountId: dbs,
+    });
+    assert.equal(bill.status, 201, JSON.stringify(bill.body));
+
+    const res = await call(`/api/auth/accounts/${dbs}`, token, "DELETE");
+    assert.equal(res.status, 409);
+    assert.equal(res.body.inUse, true);
+    assert.match(res.body.message, /archive it instead of deleting it/i);
+
+    const me = await call("/api/auth/me", token);
+    assert.equal(me.body.accounts.length, 2, "both accounts survived");
+  });
+
+  it("deletes the account again once the repayment is taken off the entry", async () => {
+    const token = signToken(await makeUser());
+    const dbs = await makeAccount(token, "DBS");
+    const bill = await call("/api/transactions", token, "POST", {
+      description: "Dinner",
+      amount: 40,
+      type: "expense",
+      category: "F & B",
+      date: todayYmd(),
+      paidBack: 10,
+      paidBackAccountId: dbs,
+    });
+    assert.equal(bill.status, 201, JSON.stringify(bill.body));
+    assert.equal(
+      (await call(`/api/auth/accounts/${dbs}`, token, "DELETE")).status,
+      409
+    );
+
+    const cleared = await call(`/api/transactions/${bill.body._id}`, token, "PATCH", {
+      paidBack: 0,
+    });
+    assert.equal(cleared.status, 200, JSON.stringify(cleared.body));
+    assert.equal(cleared.body.paidBackAccountId, null);
+
+    assert.equal(
+      (await call(`/api/auth/accounts/${dbs}`, token, "DELETE")).status,
+      200
+    );
+  });
+
   it("404s on an unknown id", async () => {
     const token = signToken(await makeUser());
     const res = await call(

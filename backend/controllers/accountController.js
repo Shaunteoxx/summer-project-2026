@@ -293,9 +293,10 @@ export async function updateAccount(req, res) {
  * DELETE /api/auth/accounts/:id
  *
  * Only for accounts with nothing behind them. Deleting one that has history
- * would orphan its transactions — they would keep an accountId pointing at
- * nothing, and quietly drop out of the per-account totals while still counting
- * towards the budget. Archiving is the answer for those.
+ * would orphan its transactions — they would keep an accountId (or a
+ * paidBackAccountId) pointing at nothing, and quietly drop out of the
+ * per-account totals while still counting towards the budget. Archiving is the
+ * answer for those.
  */
 export async function removeAccount(req, res) {
   const user = req.user;
@@ -303,7 +304,13 @@ export async function removeAccount(req, res) {
   if (!account) return res.status(404).json({ message: "Account not found" });
 
   const [txns, transfers] = await Promise.all([
-    Transaction.countDocuments({ userId: user._id, accountId: account._id }),
+    // An entry counts whether the account paid the bill (accountId) or is where
+    // friends' repayment came back to (paidBackAccountId); either would be left
+    // pointing at nothing.
+    Transaction.countDocuments({
+      userId: user._id,
+      $or: [{ accountId: account._id }, { paidBackAccountId: account._id }],
+    }),
     Transfer.countDocuments({
       userId: user._id,
       $or: [{ from: account._id }, { to: account._id }],

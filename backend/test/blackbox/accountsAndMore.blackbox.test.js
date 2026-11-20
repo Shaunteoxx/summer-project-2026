@@ -153,7 +153,7 @@ describe("bank accounts", () => {
     assert.equal((await api.call(`/api/auth/accounts/${b}`, token, "DELETE")).status, 409);
   });
 
-  it("refuses to delete one that a repayment was paid into", { todo: "known bug, see BLACKBOX_FINDINGS.md" }, async () => {
+  it("refuses to delete one that a repayment was paid into", async () => {
     const { token } = await api.makeUser();
     const c = (await addAccount(token, "C")).body.id;
     const row = await api.expense(token, "2026-03-05", 20, { paidBack: 5, paidBackAccountId: c });
