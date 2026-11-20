@@ -50,6 +50,10 @@ import HomePage from "@/pages/HomePage";
 // $1,240 in, $300 reserved => $940 to spend. $287.40 out on day 12 of 31.
 const stats = {
   username: "shaunteo",
+  // A returning user with entries this period. The API says which a user is
+  // (ADR 0002); an empty account below sets `newUser: true`, as it would.
+  newUser: false,
+  emptyThisPeriod: false,
   leftToSpend: 652.6,
   periodIncome: 1240,
   periodExpenses: 287.4,
@@ -305,6 +309,7 @@ describe("with nothing logged yet", () => {
   const showEmpty = async () => {
     fetchHomeStats.mockResolvedValue({
       ...stats,
+      newUser: true,
       leftToSpend: 0,
       periodIncome: 0,
       periodExpenses: 0,
@@ -396,6 +401,7 @@ describe("with nothing logged yet", () => {
     };
     fetchHomeStats.mockResolvedValue({
       ...stats,
+      newUser: true,
       leftToSpend: 0,
       periodIncome: 0,
       periodExpenses: 0,
@@ -423,6 +429,7 @@ describe("setting up an account that has no window yet", () => {
     mockPeriod = { current: null, noun, status: "none", mode, term: null };
     fetchHomeStats.mockResolvedValue({
       ...stats,
+      newUser: true,
       period: null,
       leftToSpend: 0,
       periodIncome: 0,
@@ -511,6 +518,7 @@ describe("setting up an account that has no window yet", () => {
     };
     fetchHomeStats.mockResolvedValue({
       ...stats,
+      newUser: true,
       leftToSpend: 0,
       periodIncome: 0,
       periodExpenses: 0,
@@ -817,7 +825,7 @@ describe("guided setup", () => {
 
   it("welcomes an empty account that hasn't begun, and nobody else", async () => {
     const fresh = fakeTour();
-    fetchHomeStats.mockResolvedValue({ ...stats, leftToSpend: 0, periodIncome: 0, periodExpenses: 0, periodSavings: 0 });
+    fetchHomeStats.mockResolvedValue({ ...stats, newUser: true, leftToSpend: 0, periodIncome: 0, periodExpenses: 0, periodSavings: 0 });
     fetchTransactions.mockResolvedValue([]);
     const { TourContext } = await import("@/tour/TourProvider");
     render(
@@ -830,6 +838,22 @@ describe("guided setup", () => {
     await screen.findByText("Nothing Logged Yet");
     expect(fresh.request).toHaveBeenCalledWith("setup.welcome");
     expect(fresh.request).not.toHaveBeenCalledWith("home");
+  });
+
+  // ADR 0002: an empty period is not a new account. The figures and the list
+  // are as empty as a new user's on the first day of a period; only the API's
+  // answer tells them apart.
+  it("never asks for the welcome for a returning user whose period is empty", async () => {
+    const returning = fakeTour();
+    await showWith(
+      returning,
+      { emptyThisPeriod: true, leftToSpend: 0, periodIncome: 0, periodExpenses: 0 },
+      []
+    );
+    expect(screen.getByText("Welcome back, shaunteo")).toBeInTheDocument();
+    expect(screen.getByText("Nothing logged this month yet.")).toBeInTheDocument();
+    expect(returning.request).not.toHaveBeenCalledWith("setup.welcome");
+    expect(returning.request).toHaveBeenCalledWith("home");
   });
 
   it("holds Home's own tour back until setup is out of the way", async () => {

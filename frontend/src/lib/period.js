@@ -185,3 +185,17 @@ export function noWindowCopy(mode, status) {
     action: lapsed ? "Start Next Period" : "Set Up a Period",
   };
 }
+
+/**
+ * Recent's line for a returning user whose current budget period has no
+ * entries yet — **empty this period**, not a new user (ADR 0002). Named for the
+ * mode's own window: a month, a days period, or one cycle of a term.
+ *
+ * A screen that can only say the period is empty, and not that the user is
+ * new, uses this; "Nothing Logged Yet" and the first-entry copy are for a new
+ * user only.
+ */
+export function emptyThisPeriodLine(mode) {
+  const window = mode === "term" ? "cycle" : mode === "days" ? "period" : "month";
+  return `Nothing logged this ${window} yet.`;
+}
