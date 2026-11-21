@@ -147,6 +147,26 @@ describe("month arithmetic", () => {
   it("derives a term's last day", () => {
     expect(termEnd("2026-01-01", 6)).toBe("2026-06-30");
     expect(termEnd("2026-08-15", 6)).toBe("2027-02-14");
+    expect(termEnd("2026-01-28", 1)).toBe("2026-02-27");
+  });
+
+  // ADR 0003: when the month N months on has no such date, the term ends on
+  // that month's last day, as the server does.
+  it("ends a term on the month's last day when the date is missing", () => {
+    expect(termEnd("2026-01-31", 1)).toBe("2026-02-28");
+    expect(termEnd("2028-01-31", 1)).toBe("2028-02-29");
+    expect(termEnd("2026-01-30", 1)).toBe("2026-02-28");
+    expect(termEnd("2028-01-30", 1)).toBe("2028-02-29");
+    expect(termEnd("2026-08-31", 1)).toBe("2026-09-30");
+  });
+
+  it("ends the day before when the date exists, even on the 29th", () => {
+    expect(termEnd("2028-01-29", 1)).toBe("2028-02-28");
+    expect(termEnd("2026-01-29", 1)).toBe("2026-02-28");
+  });
+
+  it("ends on the last day across a year boundary", () => {
+    expect(termEnd("2026-08-31", 6)).toBe("2027-02-28");
   });
 });
 
