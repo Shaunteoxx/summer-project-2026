@@ -309,6 +309,83 @@ describe("a restore whose day turns into a win", () => {
   });
 });
 
+// ADR 0005: a period never covers more broken days than it has saves. When the
+// refunded save is spent elsewhere and the first day breaks again, the most
+// recently restored days keep their cover and the earliest goes back to a break.
+describe("more restored breaks than the period has saves", () => {
+  const logIncome = (token, ymd, amount) =>
+    call("/api/transactions", token, "POST", {
+      description: "Late pay",
+      amount,
+      type: "income",
+      category: "Allowance",
+      date: ymd,
+    });
+  const deleteEntry = (token, id) => call(`/api/transactions/${id}`, token, "DELETE");
+  const statusOf = (streak, ymd) => streak.last7.find((d) => d.date === ymd).status;
+
+  /**
+   * A 20-day period (2 restores) that began 6 days ago with $2000. Four and three
+   * days ago each spent $1000; yesterday spent $200 with nothing left. Restore
+   * yesterday, log $3500 that makes it a win (save refunded), restore the two
+   * older breaks with both saves, then delete the $3500.
+   */
+  const overCovered = async () => {
+    const { user, token } = await daysModeUser([[-6, 20]]);
+    await addTxn(user._id, shift(-6), "income", 2000);
+    const oldest = await addTxn(user._id, shift(-4), "expense", 1000);
+    await addTxn(user._id, shift(-3), "expense", 1000);
+    await addTxn(user._id, shift(-1), "expense", 200);
+
+    assert.equal((await restore(token, shift(-1))).body.savesLeftThisPeriod, 1);
+    const income = await logIncome(token, todayYmd(), 3500);
+    assert.equal(income.status, 201);
+    const refunded = (await getStreak(token)).body;
+    assert.equal(statusOf(refunded, shift(-1)), "win");
+    assert.equal(refunded.savesLeftThisPeriod, 2);
+    assert.equal((await restore(token, shift(-3))).status, 200);
+    assert.equal((await restore(token, shift(-4))).status, 200);
+
+    assert.equal((await deleteEntry(token, income.body._id)).status, 200);
+    return { user, token, oldest };
+  };
+
+  it("keeps cover on the newest restores and breaks the earliest", async () => {
+    const { user, token } = await overCovered();
+
+    const after = (await getStreak(token)).body;
+    assert.equal(statusOf(after, shift(-4)), "saved");
+    assert.equal(statusOf(after, shift(-3)), "saved");
+    assert.equal(statusOf(after, shift(-1)), "break", "no save left to cover it");
+    assert.equal(after.savesLeftThisPeriod, 0);
+    assert.equal(after.currentStreak, 1, "only today, after yesterday's break");
+    assert.equal(after.breakDay.date, shift(-1));
+    assert.equal(after.restore, null, "no saves to offer");
+    assert.equal((await restore(token, shift(-1))).status, 400);
+    assert.deepEqual(
+      [...(await storedRestores(user))],
+      [shift(-1), shift(-3), shift(-4)],
+      "every record stays"
+    );
+  });
+
+  it("covers the earliest again once a save frees up", async () => {
+    const { token, oldest } = await overCovered();
+
+    // Deleting the $1000 four days ago makes that day a win and frees its save;
+    // yesterday's budget rises to $66.67, still under the $200 it spent.
+    assert.equal((await deleteEntry(token, oldest._id)).status, 200);
+
+    const after = (await getStreak(token)).body;
+    assert.equal(statusOf(after, shift(-4)), "win");
+    assert.equal(statusOf(after, shift(-3)), "saved");
+    assert.equal(statusOf(after, shift(-1)), "saved", "re-covered without a new restore");
+    assert.equal(after.savesLeftThisPeriod, 0);
+    assert.equal(after.currentStreak, 7);
+    assert.equal(after.restore, null);
+  });
+});
+
 describe("refusing restores that aren't on offer", () => {
   const setup = async () => {
     // Breaks 3 days ago and yesterday; only yesterday is breaking the streak.
