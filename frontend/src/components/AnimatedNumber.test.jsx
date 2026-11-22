@@ -32,4 +32,12 @@ describe("AnimatedNumber", () => {
     render(<AnimatedNumber value={69} suffix="%" />);
     expect(screen.getByText("69%")).toBeInTheDocument();
   });
+
+  it("never prints a negative zero, matching formatMoney", () => {
+    // Float dust from a subtraction, and the tween's last frames near zero.
+    render(<AnimatedNumber value={0.3 - 0.1 - 0.2} prefix="$" decimals={2} />);
+    render(<AnimatedNumber value={-0.004} prefix="$" decimals={2} />);
+    expect(screen.getAllByText("$0.00")).toHaveLength(2);
+    expect(screen.queryByText("-$0.00")).toBeNull();
+  });
 });

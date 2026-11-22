@@ -123,7 +123,10 @@ export const LOCALE = "en-SG";
 
 export function formatMoney(value, currency = "$") {
   const n = Number(value) || 0;
-  return `${n < 0 ? "-" : ""}${currency}${Math.abs(n).toLocaleString(LOCALE, {
+  // Anything that rounds to zero at two decimals prints unsigned: -0 and float
+  // dust (0.3 - 0.1 - 0.2) would otherwise read as "-$0.00".
+  const negative = Math.round(Math.abs(n) * 100) > 0 && n < 0;
+  return `${negative ? "-" : ""}${currency}${Math.abs(n).toLocaleString(LOCALE, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;

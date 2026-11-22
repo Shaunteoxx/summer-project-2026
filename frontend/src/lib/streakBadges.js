@@ -26,7 +26,8 @@ export const BADGES = [
 ];
 
 /** How many badges a streak of `days` has earned: 0 below five days. */
-export const tierFor = (days) => Math.floor(Math.max(0, days) / DAYS_PER_BADGE);
+export const tierFor = (days) =>
+  Number.isFinite(days) ? Math.floor(Math.max(0, days) / DAYS_PER_BADGE) : 0;
 
 /**
  * The badge for tier `tier` (1-based), or null for tier 0. Tiers past the
@@ -52,7 +53,7 @@ export const badgeFor = (days) => badgeAt(tierFor(days));
 /** The next badge up from a streak of `days`, and how many days away it is. */
 export function nextBadge(days) {
   const next = badgeAt(tierFor(days) + 1);
-  return { ...next, daysToGo: next.days - Math.max(0, days) };
+  return { ...next, daysToGo: next.days - (Number.isFinite(days) ? Math.max(0, days) : 0) };
 }
 
 /**
@@ -60,4 +61,5 @@ export function nextBadge(days) {
  * what the ring around the badge fills with. It never reads full: the day it
  * would, the next badge is earned and the count starts again.
  */
-export const progressToNext = (days) => (Math.max(0, days) % DAYS_PER_BADGE) / DAYS_PER_BADGE;
+export const progressToNext = (days) =>
+  (Number.isFinite(days) ? Math.max(0, days) % DAYS_PER_BADGE : 0) / DAYS_PER_BADGE;
