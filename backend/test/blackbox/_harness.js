@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
+import webpush from "web-push";
 
 export const SECRET = "test-jwt-secret-at-least-32-characters-long";
 export const CRON_SECRET = "test-cron-secret-at-least-32-characters-long";
@@ -18,7 +19,9 @@ export async function boot(dbName, { now } = {}) {
 
   const mongo = await MongoMemoryServer.create();
   // Set before the app loads, so nothing in a local .env can point this at a
-  // real database.
+  // real database or supply real push keys (dotenv never overrides a variable
+  // that is already set). A checkout with no .env gets working keys too.
+  const vapid = webpush.generateVAPIDKeys();
   Object.assign(process.env, {
     NODE_ENV: "development",
     MONGO_URI: mongo.getUri(dbName),
@@ -29,6 +32,9 @@ export async function boot(dbName, { now } = {}) {
     GOOGLE_CLIENT_ID: "test-client-id",
     GOOGLE_CLIENT_SECRET: "test-client-secret",
     GOOGLE_CALLBACK_URL: "http://localhost:5000/api/auth/google/callback",
+    VAPID_PUBLIC_KEY: vapid.publicKey,
+    VAPID_PRIVATE_KEY: vapid.privateKey,
+    VAPID_SUBJECT: "mailto:test@example.com",
   });
 
   const { app } = await import("../../index.js");
