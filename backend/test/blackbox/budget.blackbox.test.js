@@ -230,17 +230,40 @@ describe("a repeating savings target", () => {
     assert.equal(r.body.totals.leftToSpend, 750);
   });
 
-  it("the homepage's first answer of the month already reserves it", { todo: "known bug, see BLACKBOX_FINDINGS.md" }, async () => {
+  it("the homepage's first answer of the month already reserves it", async () => {
     const h = await homeOf(await intoMarch());
     assert.equal(h.periodSavings, 150, "Home did not reserve the carried target");
     assert.equal(h.leftToSpend, 750);
   });
 
-  it("the homepage and the streak agree on the first load of a new month", { todo: "known bug, see BLACKBOX_FINDINGS.md" }, async () => {
+  it("the homepage and the streak agree on the first load of a new month", async () => {
     const token = await intoMarch();
     const [h, s] = await Promise.all([homeOf(token), streakOf(token)]);
     assert.equal(h.periodSavings, s.periodSavings);
     near(h.leftToSpend, s.leftToSpend);
+  });
+
+  // The first load of a year: December's target, opened just after midnight on
+  // 1 January in UTC+8, while the server's UTC clock still reads 31 December.
+  it("the homepage's first answer on 1 January reserves December's target", async () => {
+    const { user } = await api.makeUser();
+    try {
+      api.setNow("2026-12-10T04:00:00.000Z");
+      const r = await setSavings(api.signToken(user), "2026-11", 150, { repeat: true });
+      assert.equal(r.status, 200);
+      api.setNow("2026-12-31T16:30:00.000Z");
+      const token = api.signToken(user);
+      await api.income(token, "2027-01-01", 900);
+      const h = await homeOf(token, "2027-01-01");
+      assert.equal(h.period.start, "2027-01-01");
+      assert.equal(h.periodSavings, 150, "Home did not reserve December's target in January");
+      assert.equal(h.leftToSpend, 750);
+      const saved = (await me(token)).savingsByMonth;
+      assert.equal(saved["2027-0"], 150);
+      assert.equal(saved["2026-11"], 150);
+    } finally {
+      api.setNow(NOW);
+    }
   });
 
   it("does nothing when repeat is off", async () => {

@@ -2,6 +2,7 @@ import Transaction from "../models/Transaction.js";
 import { resolveClientToday, roundMoney, ymd } from "../lib/validation.js";
 import { dayFromYmd, daysLeftInPeriod } from "../lib/period.js";
 import { loadPeriodContext } from "../lib/periodContext.js";
+import { ensureCurrentMonthSavings } from "../lib/savingsCarry.js";
 import { ensureRecurringDue } from "../lib/recurring.js";
 import { grossOf, leftToSpendOf, sumEntries } from "../lib/budget.js";
 
@@ -11,6 +12,9 @@ export async function getHomeStats(req, res) {
   if (!today) return res.status(400).json({ message: "Invalid today date" });
   const todayKey = ymd(today);
 
+  // Home is often the first request of a new month, so it has to carry a
+  // repeating savings target itself, before the period is loaded.
+  await ensureCurrentMonthSavings(req.user, todayKey);
   await ensureRecurringDue(req.user, todayKey);
   const context = await loadPeriodContext(req.user, todayKey);
   const active = context.active;
