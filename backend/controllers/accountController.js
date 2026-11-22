@@ -218,8 +218,11 @@ const MAX_ACCOUNTS = 8;
 /** POST /api/auth/accounts { name, color } -> create a bank account. */
 export async function addAccount(req, res) {
   const user = req.user;
-  const name = String(req.body.name || "").trim();
   const { color } = req.body;
+  if (req.body.name !== undefined && typeof req.body.name !== "string") {
+    return res.status(400).json({ message: "name must be text" });
+  }
+  const name = (req.body.name || "").trim();
 
   if (!name || !color) {
     return res.status(400).json({ message: "name and color are required" });
@@ -254,7 +257,8 @@ export async function updateAccount(req, res) {
   const { name, color, archived } = req.body;
 
   if (name !== undefined) {
-    const next = String(name).trim();
+    if (typeof name !== "string") return res.status(400).json({ message: "name must be text" });
+    const next = name.trim();
     if (!next) return res.status(400).json({ message: "name is required" });
     if (next.length > 24) {
       return res.status(400).json({ message: "Name too long (max 24 characters)" });
@@ -293,9 +297,10 @@ export async function updateAccount(req, res) {
  * DELETE /api/auth/accounts/:id
  *
  * Only for accounts with nothing behind them. Deleting one that has history
- * would orphan its transactions — they would keep an accountId pointing at
- * nothing, and quietly drop out of the per-account totals while still counting
- * towards the budget. Archiving is the answer for those.
+ * would orphan its transactions — they would keep an accountId (or a
+ * paidBackAccountId) pointing at nothing, and quietly drop out of the
+ * per-account totals while still counting towards the budget. Archiving is the
+ * answer for those.
  */
 export async function removeAccount(req, res) {
   const user = req.user;
@@ -303,7 +308,13 @@ export async function removeAccount(req, res) {
   if (!account) return res.status(404).json({ message: "Account not found" });
 
   const [txns, transfers] = await Promise.all([
-    Transaction.countDocuments({ userId: user._id, accountId: account._id }),
+    // An entry counts whether the account paid the bill (accountId) or is where
+    // friends' repayment came back to (paidBackAccountId); either would be left
+    // pointing at nothing.
+    Transaction.countDocuments({
+      userId: user._id,
+      $or: [{ accountId: account._id }, { paidBackAccountId: account._id }],
+    }),
     Transfer.countDocuments({
       userId: user._id,
       $or: [{ from: account._id }, { to: account._id }],

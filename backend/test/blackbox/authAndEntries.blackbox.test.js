@@ -258,14 +258,14 @@ describe("transactions: creating", () => {
     }
   });
 
-  it("refuses an object or array in place of a description", { todo: "known bug, see BLACKBOX_FINDINGS.md" }, async () => {
+  it("refuses an object or array in place of a description", async () => {
     for (const description of [{ $ne: null }, { a: 1 }, ["x", "y"]]) {
       const r = await api.add(token, { type: "expense", date: TODAY, amount: 5, category: "F & B", description });
       assert.equal(r.status, 400, `${JSON.stringify(description)} → ${r.status}, saved as ${JSON.stringify(r.body.description)}`);
     }
   });
 
-  it("refuses a boolean or array in place of an amount", { todo: "known bug, see BLACKBOX_FINDINGS.md" }, async () => {
+  it("refuses a boolean or array in place of an amount", async () => {
     for (const amount of [true, [5]]) {
       const r = await api.expense(token, TODAY, amount);
       assert.equal(r.status, 400, `${JSON.stringify(amount)} → ${r.status}, saved as ${JSON.stringify(r.body.amount)}`);
