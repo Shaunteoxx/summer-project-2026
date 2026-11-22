@@ -9,6 +9,10 @@ const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** GET /api/friends/search?q= -> users matching username (excluding self & existing friends). */
 export async function searchUsers(req, res) {
+  // ?q[$ne]=x or ?q=a&q=b arrive as an object or a list, not text.
+  if (req.query.q !== undefined && typeof req.query.q !== "string") {
+    return res.status(400).json({ message: "q must be text" });
+  }
   const q = (req.query.q || "").trim().slice(0, 50);
   if (!q) return res.json([]);
 

@@ -46,7 +46,8 @@ export function categoryAllowed(user, type, category) {
  */
 
 export function checkDescription(raw) {
-  const description = String(raw ?? "").trim();
+  if (typeof raw !== "string") return { message: "Description is required" };
+  const description = raw.trim();
   if (!description) return { message: "Description is required" };
   if (description.length > MAX_DESCRIPTION) {
     return { message: `Description too long (max ${MAX_DESCRIPTION} characters)` };
@@ -55,12 +56,20 @@ export function checkDescription(raw) {
 }
 
 export function checkAmount(raw) {
+  // A number, or text that reads as one ("12.5"). Number() would also coerce
+  // true to 1 and [5] to 5, which are not amounts anyone typed.
+  if (typeof raw !== "number" && typeof raw !== "string") {
+    return { message: "Amount must be greater than zero" };
+  }
   const amount = Number(raw);
   if (!Number.isFinite(amount) || amount <= 0) {
     return { message: "Amount must be greater than zero" };
   }
   if (amount > MAX_AMOUNT) return { message: "Amount is too large" };
-  return { value: roundMoney(amount) };
+  const value = roundMoney(amount);
+  // 0.004 is not money: it would be stored as $0.00.
+  if (value <= 0) return { message: "Amount must be greater than zero" };
+  return { value };
 }
 
 export function checkCategory(user, type, raw) {

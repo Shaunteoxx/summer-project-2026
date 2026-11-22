@@ -664,14 +664,14 @@ describe("entry fields: checkAmount", () => {
     assert.ok(entry.checkAmount(-0.01).message);
   });
 
-  it("refuses an amount that rounds down to zero", { todo: "known bug, see BLACKBOX_FINDINGS.md" }, () => {
+  it("refuses an amount that rounds down to zero", () => {
     // $0.004 is not money. Accepting it would store a $0.00 entry, which the
     // positive-amount rule exists to prevent.
     const r = entry.checkAmount(0.004);
     assert.ok(r.message, `expected a refusal, got ${JSON.stringify(r)}`);
   });
 
-  it("refuses non-finite and non-numeric input", { todo: "known bug, see BLACKBOX_FINDINGS.md" }, () => {
+  it("refuses non-finite and non-numeric input", () => {
     for (const bad of [NaN, Infinity, -Infinity, "abc", "", null, undefined, {}, [], true]) {
       assert.ok(entry.checkAmount(bad).message, `input ${String(bad)}`);
     }
@@ -698,7 +698,7 @@ describe("entry fields: checkDescription", () => {
     assert.ok(entry.checkDescription("x".repeat(121)).message);
   });
 
-  it("refuses empty, whitespace-only and non-string input", { todo: "known bug, see BLACKBOX_FINDINGS.md" }, () => {
+  it("refuses empty, whitespace-only and non-string input", () => {
     for (const bad of ["", "   ", null, undefined, 42, {}, []]) {
       assert.ok(entry.checkDescription(bad).message, `input ${JSON.stringify(bad)}`);
     }
@@ -1145,5 +1145,23 @@ describe("asyncHandler", () => {
     assert.equal(got[0], req);
     assert.equal(got[1], res);
     assert.equal(got[2], next);
+  });
+});
+
+describe("entry fields: numeric strings and extremes", () => {
+  it("still accepts an amount typed as text", () => {
+    assert.deepEqual(entry.checkAmount("12.5"), { value: 12.5 });
+    assert.deepEqual(entry.checkAmount(" 7 "), { value: 7 });
+  });
+
+  it("refuses a list, an object and a boolean in place of an amount", () => {
+    for (const bad of [[5], [], { a: 1 }, true, false]) {
+      assert.ok(entry.checkAmount(bad).message, JSON.stringify(bad));
+    }
+  });
+
+  it("refuses a huge description and a huge amount", () => {
+    assert.ok(entry.checkDescription("x".repeat(100000)).message);
+    assert.ok(entry.checkAmount("1e30").message);
   });
 });

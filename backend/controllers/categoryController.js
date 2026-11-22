@@ -6,8 +6,11 @@ const MAX_CUSTOM_CATEGORIES = 20;
 /** POST /api/auth/categories -> add a custom category for the current user. */
 export async function addCategory(req, res) {
   const user = req.user;
-  const name = String(req.body.name || "").trim();
   const { type, color } = req.body;
+  if (req.body.name !== undefined && typeof req.body.name !== "string") {
+    return res.status(400).json({ message: "name must be text" });
+  }
+  const name = (req.body.name || "").trim();
 
   if (!name || !type || !color) {
     return res.status(400).json({ message: "name, type and color are required" });

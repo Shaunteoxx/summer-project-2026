@@ -44,7 +44,7 @@ describe("bank accounts", () => {
     assert.equal((await addAccount(token, "x".repeat(24))).status, 201);
   });
 
-  it("refuses a name that is not text", { todo: "known bug, see BLACKBOX_FINDINGS.md" }, async () => {
+  it("refuses a name that is not text", async () => {
     const { token } = await api.makeUser();
     for (const name of [{ $ne: "" }, ["a", "b"], 42]) {
       const r = await api.call("/api/auth/accounts", token, "POST", { name, color: "#aabbcc" });
@@ -426,7 +426,7 @@ describe("custom categories", () => {
     assert.deepEqual((await me(token)).customCategories, []);
   });
 
-  it("refuses a name that is not text", { todo: "known bug, see BLACKBOX_FINDINGS.md" }, async () => {
+  it("refuses a name that is not text", async () => {
     const { token } = await api.makeUser();
     for (const name of [{ $ne: "" }, ["a", "b"]]) {
       const r = await addCat(token, { name });
@@ -738,7 +738,7 @@ describe("friends", () => {
     assert.ok(r.status < 500, `got ${r.status}`);
   });
 
-  it("a query sent as an object or a list is refused, not a server error", { todo: "known bug, see BLACKBOX_FINDINGS.md" }, async () => {
+  it("a query sent as an object or a list is refused, not a server error", async () => {
     const a = await api.makeUser();
     for (const qs of ["q[$ne]=x", "q=a&q=b", "q[]=a"]) {
       const r = await api.call(`/api/friends/search?${qs}`, a.token);

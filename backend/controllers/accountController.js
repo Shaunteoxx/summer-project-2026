@@ -218,8 +218,11 @@ const MAX_ACCOUNTS = 8;
 /** POST /api/auth/accounts { name, color } -> create a bank account. */
 export async function addAccount(req, res) {
   const user = req.user;
-  const name = String(req.body.name || "").trim();
   const { color } = req.body;
+  if (req.body.name !== undefined && typeof req.body.name !== "string") {
+    return res.status(400).json({ message: "name must be text" });
+  }
+  const name = (req.body.name || "").trim();
 
   if (!name || !color) {
     return res.status(400).json({ message: "name and color are required" });
@@ -254,7 +257,8 @@ export async function updateAccount(req, res) {
   const { name, color, archived } = req.body;
 
   if (name !== undefined) {
-    const next = String(name).trim();
+    if (typeof name !== "string") return res.status(400).json({ message: "name must be text" });
+    const next = name.trim();
     if (!next) return res.status(400).json({ message: "name is required" });
     if (next.length > 24) {
       return res.status(400).json({ message: "Name too long (max 24 characters)" });
