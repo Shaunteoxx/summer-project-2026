@@ -117,7 +117,8 @@ export function checkAccountId(user, raw) {
  */
 
 /** What an entry costs the budget: the bill, less what came back, never below 0. */
-export const spentAmount = (t) => Math.max(t.amount - (t.paidBack || 0), 0);
+export const spentAmount = (t) =>
+  t.type === "income" ? 0 : Math.max(t.amount - (t.paidBack || 0), 0);
 
 /** Whatever was paid back beyond the bill. Income, not a smaller expense. */
 export const extraPaidBack = (t) =>
