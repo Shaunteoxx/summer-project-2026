@@ -19,13 +19,13 @@ const COUNT = ["", "One", "Two", "Three", "Four", "Five"];
  * can't be read off the data and are saved as marks instead: a savings target
  * set to $0 (indistinguishable from none), and skipping savings altogether.
  *
- * Where it shows: always while nothing is logged, as the checklist it
+ * Where it shows: always for a new user, as the checklist it
  * replaced; and after that, until every step is done or it's dismissed — but
  * only for an account that started setup here. An account that already had
  * entries when this shipped never began it, and isn't handed a checklist for
  * an app it has been using.
  */
-export function useSetupQuest({ mode, hasWindow, needsPeriod, stats, hasExpense, nothingLogged, loading }) {
+export function useSetupQuest({ mode, hasWindow, needsPeriod, stats, hasExpense, newUser, loading }) {
   const tour = useTourContext();
   const navigate = useNavigate();
 
@@ -54,7 +54,7 @@ export function useSetupQuest({ mode, hasWindow, needsPeriod, stats, hasExpense,
   const doneCount = moves.filter((m) => m.done).length;
   const begun = tour.has(MARKS.begun);
   const finished = tour.has(MARKS.done);
-  const visible = !loading && (nothingLogged || (begun && !finished));
+  const visible = !loading && (newUser || (begun && !finished));
 
   // Guided when tours are on: the step opens with the guide beside it.
   // Otherwise each one simply opens the thing it describes, as it always did.
@@ -107,7 +107,7 @@ export function useSetupQuest({ mode, hasWindow, needsPeriod, stats, hasExpense,
  * The setup checklist on Home. Each step is a button that does the step; the
  * one to do now is lit.
  */
-export function SetupCard({ quest, nothingLogged, alternatives, onChangeMode }) {
+export function SetupCard({ quest, newUser, alternatives, onChangeMode }) {
   const total = quest.moves.length;
   return (
     <Card data-tour="quest.card">
@@ -116,9 +116,9 @@ export function SetupCard({ quest, nothingLogged, alternatives, onChangeMode }) 
           <p className="text-[14px] font-semibold tracking-[-0.01em]">
             Set Up in {COUNT[total] ?? total} Steps
           </p>
-          {/* Nothing to dismiss while nothing is logged: then this *is* the
+          {/* Nothing to dismiss for a new user: then this *is* the
               empty page's list of what to do. */}
-          {!nothingLogged && (
+          {!newUser && (
             <div className="-my-1.5 -mr-2 flex items-center gap-1">
               <span className="num text-[12px] font-medium text-ink-3">
                 {quest.doneCount} of {total}
@@ -202,7 +202,7 @@ export function SetupCard({ quest, nothingLogged, alternatives, onChangeMode }) 
             button, not a line of prose with a page name in it, because every
             other instruction here names a row you have to go and find — this
             one can just take you there. */}
-        {alternatives && nothingLogged && (
+        {alternatives && newUser && (
           <button
             type="button"
             onClick={onChangeMode}

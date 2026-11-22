@@ -67,8 +67,17 @@ export function addMonthsYmd(value, n) {
   return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-/** Last day of a term that starts at `start` and runs `months` whole months. */
-export const termEnd = (start, months) => addDaysYmd(addMonthsYmd(start, months), -1);
+/**
+ * Last day of a term that starts at `start` and runs `months` whole months: the
+ * day before the same date `months` on. When that month has no such date (a
+ * start on the 29th to 31st), the term ends on that month's last day instead,
+ * so no day falls between it and a term starting on the 1st (ADR 0003).
+ */
+export function termEnd(start, months) {
+  const next = addMonthsYmd(start, months);
+  const clamped = dayFromYmd(next).getUTCDate() !== dayFromYmd(start).getUTCDate();
+  return clamped ? next : addDaysYmd(next, -1);
+}
 
 /** Days remaining in `period` counting today; 0 once it has ended. */
 export function daysLeftInPeriod(today, period) {
@@ -184,4 +193,18 @@ export function noWindowCopy(mode, status) {
       : "Your budget runs over a stretch you choose — a fortnight, five weeks, however your money arrives. Start one and the rest follows.",
     action: lapsed ? "Start Next Period" : "Set Up a Period",
   };
+}
+
+/**
+ * Recent's line for a returning user whose current budget period has no
+ * entries yet — **empty this period**, not a new user (ADR 0002). Named for the
+ * mode's own window: a month, a days period, or one cycle of a term.
+ *
+ * A screen that can only say the period is empty, and not that the user is
+ * new, uses this; "Nothing Logged Yet" and the first-entry copy are for a new
+ * user only.
+ */
+export function emptyThisPeriodLine(mode) {
+  const window = mode === "term" ? "cycle" : mode === "days" ? "period" : "month";
+  return `Nothing logged this ${window} yet.`;
 }

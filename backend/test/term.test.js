@@ -75,7 +75,29 @@ describe("month arithmetic", () => {
   it("derives a term's last day", () => {
     assert.equal(termEnd("2026-01-01", 6), "2026-06-30");
     assert.equal(termEnd("2026-08-15", 6), "2027-02-14");
-    assert.equal(termEnd("2026-01-31", 1), "2026-02-27");
+    assert.equal(termEnd("2026-01-28", 1), "2026-02-27");
+  });
+
+  // ADR 0003: when the month N months on has no such date, the term ends on
+  // that month's last day. The old rule ended these the day before the clamped
+  // date, leaving a day that belonged to no term.
+  it("ends a term on the month's last day when the date is missing", () => {
+    assert.equal(termEnd("2026-01-31", 1), "2026-02-28");
+    assert.equal(termEnd("2028-01-31", 1), "2028-02-29");
+    assert.equal(termEnd("2026-01-30", 1), "2026-02-28");
+    assert.equal(termEnd("2028-01-30", 1), "2028-02-29");
+    assert.equal(termEnd("2026-08-31", 1), "2026-09-30");
+  });
+
+  it("ends the day before when the date exists, even on the 29th", () => {
+    // A leap February has a 29th, so 29 Jan keeps the old rule there; a common
+    // one doesn't, so it ends on the 28th. Both land on 28 Feb.
+    assert.equal(termEnd("2028-01-29", 1), "2028-02-28");
+    assert.equal(termEnd("2026-01-29", 1), "2026-02-28");
+  });
+
+  it("ends on the last day across a year boundary", () => {
+    assert.equal(termEnd("2026-08-31", 6), "2027-02-28");
   });
 });
 

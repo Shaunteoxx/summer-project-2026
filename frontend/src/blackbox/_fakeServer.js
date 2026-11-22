@@ -33,12 +33,22 @@ export function makeServer({ today, mode = "month", ledger = [], period = null, 
     terms: term ? [term] : [],
   };
 
+  // New user vs empty this period (ADR 0002), as GET /api/auth/home and
+  // /api/auth/me report them. The ledger here holds income and expense entries
+  // only — transfers are their own endpoint, so they never count. Month mode
+  // always has a window, the calendar month; the others only while one runs.
+  const newUser = ledger.length === 0;
+  const periodEntries = period
+    ? listTransactions({ start: period.start, end: period.end })
+    : mode === "month" ? listTransactions() : null;
+  const emptyThisPeriod = !newUser && periodEntries !== null && periodEntries.length === 0;
+
   const api = {
     fetchTransactions: vi.fn(async (params) => { calls.fetchTransactions.push(params); return listTransactions(params); }),
-    fetchHomeStats: vi.fn(async (t) => { calls.fetchHomeStats.push(t); return { username: "shaunteo", mode, status: periodBody.status, period, periodIncome: 0, periodFunding: null, periodExpenses: 0, periodSavings: 0, leftToSpend: 0, percentageSaved: 0, ...home }; }),
+    fetchHomeStats: vi.fn(async (t) => { calls.fetchHomeStats.push(t); return { username: "shaunteo", newUser, emptyThisPeriod, mode, status: periodBody.status, period, periodIncome: 0, periodFunding: null, periodExpenses: 0, periodSavings: 0, leftToSpend: 0, percentageSaved: 0, ...home }; }),
     fetchStreak: vi.fn(async (t) => { calls.fetchStreak.push(t); return { hasData: ledger.length > 0, hasIncome: false, overspentBy: 0, leftToSpend: 0, periodSavings: 0, period, periodStatus: periodBody.status, currentStreak: 0, longestStreak: 0, today: { spent: 0, budget: 0, remaining: 0, within: true }, savesLeftThisPeriod: 0, restore: null, breakDay: null, last7: [], periodDays: [], ...streak }; }),
     fetchPeriod: vi.fn(async (t) => { calls.fetchPeriod.push(t); return periodBody; }),
-    fetchMe: vi.fn(async () => ({ id: "u1", username: "shaunteo", email: "s@example.com", isDemo: false, demoSampleLoaded: false, profilePicture: "", avatar: "", budgetMode: mode, accounts: [], recurring: [], savingsByMonth: {}, repeatSavings: false, timezone: "Asia/Singapore", notificationHours: { dailyReminder: 21, morningBudget: 8 }, friends: [], friendRequests: [], customCategories: [], tours: [], toursOff: true, createdAt: "2026-01-01T00:00:00.000Z", ...me })),
+    fetchMe: vi.fn(async () => ({ id: "u1", username: "shaunteo", email: "s@example.com", newUser, isDemo: false, demoSampleLoaded: false, profilePicture: "", avatar: "", budgetMode: mode, accounts: [], recurring: [], savingsByMonth: {}, repeatSavings: false, timezone: "Asia/Singapore", notificationHours: { dailyReminder: 21, morningBudget: 8 }, friends: [], friendRequests: [], customCategories: [], tours: [], toursOff: true, createdAt: "2026-01-01T00:00:00.000Z", ...me })),
     fetchAccountTotals: vi.fn(async () => ({ period: period && { start: period.start, end: period.end, savings: 0, funding: null, fundedBy: [] }, accounts: [], totals: { income: 0, spent: 0, funding: null, net: 0, reserved: 0, leftToSpend: 0 } })),
     fetchTransfers: vi.fn(async () => []),
     fetchAllSummaries: vi.fn(async () => []),

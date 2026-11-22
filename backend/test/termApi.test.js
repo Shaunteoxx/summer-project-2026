@@ -201,6 +201,17 @@ describe("setting up a term", () => {
     assert.equal(body.end, "2026-06-30");
   });
 
+  it("ends one on the month's last day when its end date is missing", async () => {
+    // ADR 0003: 31 Jan for a month ends 28 Feb, not the day before the clamped
+    // date, so 28 Feb isn't left belonging to no term.
+    const token = signToken(await makeUser());
+    const { body } = await call("/api/period/term", token, "POST", {
+      start: "2026-01-31",
+      months: 1,
+    });
+    assert.equal(body.end, "2026-02-28");
+  });
+
   it("refuses a length outside one to twelve months", async () => {
     const token = signToken(await makeUser());
     for (const months of [0, 13, 2.5, "six"]) {
@@ -252,6 +263,45 @@ describe("editing and removing a term", () => {
     assert.equal(status, 200);
     assert.equal(body.months, 3);
     assert.notEqual(body.end, term.end);
+  });
+
+  // ADR 0003 moved the end of a term whose end date doesn't exist. A term saved
+  // under the old rule keeps the end it was stored with until it is edited, so
+  // a running term's split of money doesn't shift under the user.
+  describe("a term saved before the month's-last-day rule", () => {
+    // 31 Aug for a month, as the old rule stored it: the day before 30 Sep.
+    const savedUnderOldRule = async () => {
+      const user = await makeUser({ budgetMode: "term" });
+      const saved = await BudgetTerm.create({
+        userId: user._id,
+        start: "2026-08-31",
+        end: "2026-09-29",
+        months: 1,
+      });
+      return { token: signToken(user), id: String(saved._id) };
+    };
+
+    it("keeps its stored end while untouched", async () => {
+      const { token, id } = await savedUnderOldRule();
+      const { body } = await call(`/api/period?today=${todayYmd()}`, token);
+      assert.equal(body.terms.find((t) => t.id === id).end, "2026-09-29");
+    });
+
+    it("moves to the month's last day once edited", async () => {
+      const { token, id } = await savedUnderOldRule();
+      const { status, body } = await call(`/api/period/term/${id}`, token, "PATCH", {
+        start: "2026-08-31",
+        months: 1,
+      });
+      assert.equal(status, 200);
+      assert.equal(body.end, "2026-09-30");
+    });
+
+    it("re-derives a new length with the new rule, across a year boundary", async () => {
+      const { token, id } = await savedUnderOldRule();
+      const { body } = await call(`/api/period/term/${id}`, token, "PATCH", { months: 6 });
+      assert.equal(body.end, "2027-02-28");
+    });
   });
 
   it("refuses a re-date that collides with another term", async () => {

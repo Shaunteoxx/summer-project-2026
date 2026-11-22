@@ -4,6 +4,7 @@ import { dayFromYmd, daysLeftInPeriod } from "../lib/period.js";
 import { loadPeriodContext } from "../lib/periodContext.js";
 import { ensureCurrentMonthSavings } from "../lib/savingsCarry.js";
 import { ensureRecurringDue } from "../lib/recurring.js";
+import { entryStanding } from "../lib/newUser.js";
 import { grossOf, leftToSpendOf, sumEntries } from "../lib/budget.js";
 
 /** GET /api/auth/home -> aggregated homepage stats for the active period. */
@@ -31,6 +32,13 @@ export async function getHomeStats(req, res) {
 
   const { income, spent: expenses } = sumEntries(periodTransactions);
 
+  // New user vs empty this period (ADR 0002). Decided here rather than guessed
+  // from the figures, which read zero for both on the first day of a period.
+  const standing = await entryStanding(req.user._id, {
+    active,
+    periodEntries: periodTransactions,
+  });
+
   // Reserve the period's savings target before working out what's left to
   // spend, so the headline matches the daily-budget model.
   const periodSavings = roundMoney(active?.savings ?? 0);
@@ -49,6 +57,8 @@ export async function getHomeStats(req, res) {
 
   res.json({
     username: req.user.username,
+    newUser: standing.newUser,
+    emptyThisPeriod: standing.emptyThisPeriod,
     mode: context.mode,
     status: context.status,
     period: active

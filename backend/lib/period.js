@@ -70,8 +70,17 @@ export function addMonthsYmd(value, n) {
   return `${year}-${pad(month + 1)}-${pad(Math.min(anchor, daysInMonth(year, month)))}`;
 }
 
-/** Last day of a term that starts at `start` and runs `months` whole months. */
-export const termEnd = (start, months) => addDaysYmd(addMonthsYmd(start, months), -1);
+/**
+ * Last day of a term that starts at `start` and runs `months` whole months: the
+ * day before the same date `months` on. When that month has no such date (a
+ * start on the 29th to 31st), the term ends on that month's last day instead,
+ * so no day falls between it and a term starting on the 1st (ADR 0003).
+ */
+export function termEnd(start, months) {
+  const next = addMonthsYmd(start, months);
+  const clamped = dayFromYmd(next).getUTCDate() !== dayFromYmd(start).getUTCDate();
+  return clamped ? next : addDaysYmd(next, -1);
+}
 
 export function savesForPeriod(days) {
   return Math.max(1, Math.round((BASE_SAVES * days) / BASE_SAVE_DAYS));

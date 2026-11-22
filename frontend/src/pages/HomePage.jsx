@@ -23,7 +23,7 @@ import { useToast } from "@/hooks/useToast";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
 import { useCategories } from "@/hooks/useCategories";
 import { formatMoney, localToday } from "@/lib/utils";
-import { formatDay, formatDayRange, noWindowCopy } from "@/lib/period";
+import { emptyThisPeriodLine, formatDay, formatDayRange, noWindowCopy } from "@/lib/period";
 import { SETUP } from "@/lib/setup";
 import { SetupCard, useSetupQuest } from "@/tour/SetupQuest";
 import { useTour } from "@/tour/TourProvider";
@@ -59,42 +59,54 @@ export default function HomePage() {
 
   // Recent entries come from the window the user is budgeting in, not from the
   // calendar month. Asking the list endpoint for no range means "this calendar
-  // month", which on the 1st is empty for a period that began last month and
-  // for a term whose new cycle has only just opened — and an empty list used to
-  // read as "nothing logged". A term reaches back to its own start, so the
-  // first day of a cycle still shows the entries before it.
-  const listStart = period.term?.start ?? period.current?.start;
+  // month", which on the 1st is wrong for a days period that began last month.
+  // In term mode that window is the cycle, not the whole term: last cycle's
+  // spending under a strip reading $0 out this month is what ADR 0002 rejected.
+  // An empty window says so in a line of its own (see emptyThisPeriod below).
+  const listStart = period.current?.start;
   const listEnd = period.current?.end;
   useEffect(() => {
-    if (period.loading) return;
+    if (period.loading) return undefined;
+    // This can run twice on a first load: the period provider reports done
+    // before its first request for a signed-in user, so the first ask has no
+    // range (this calendar month) and the second has the period's. Only the
+    // latest ask may fill the list — a slow first answer landing last put a
+    // days period's predecessor under "Nothing logged this period yet."
+    let superseded = false;
     // The list endpoint sorts newest-first and takes no limit, so slice
     // client-side. A failure here costs the Recent block, not the page.
     const range = listStart && listEnd ? { start: listStart, end: listEnd } : undefined;
     fetchTransactions(range)
       .catch(() => [])
       .then((txns) => {
+        if (superseded) return;
         const list = Array.isArray(txns) ? txns : [];
         setRecent(list.slice(0, RECENT_COUNT));
         setHasExpense(list.some((t) => t.type === "expense"));
-      })
-      .finally(() => setListLoading(false));
+        setListLoading(false);
+      });
+    return () => {
+      superseded = true;
+    };
   }, [period.loading, listStart, listEnd]);
 
   // The server resolves which period is active; a null one means days mode
   // with nothing running, and the hero becomes a prompt to start the next.
   const activePeriod = stats?.period ?? period.current;
   const noPeriod = !activePeriod;
-  // Nothing has ever been logged. Every figure on this page derives from the
-  // ledger, so with an empty ledger they'd all read zero — which says "you have
-  // no money", not "you haven't told me anything yet".
-  // The list alone can't say that: it is empty on the first day of a funded
-  // term cycle, and when its request fails. Money in the stats means the
-  // ledger isn't empty, whatever the list came back with.
-  const hasMoney =
-    (stats?.periodIncome ?? 0) > 0 ||
-    (stats?.periodExpenses ?? 0) > 0 ||
-    (stats?.periodFunding ?? 0) > 0;
-  const nothingLogged = !loading && recent.length === 0 && !hasMoney;
+  // A new user has never logged an entry, in any period (GLOSSARY.md, ADR
+  // 0002). Every figure on this page derives from the ledger, so for them it
+  // would all read zero — which says "you have no money", not "you haven't told
+  // me anything yet" — and the page becomes the welcome and the setup instead.
+  //
+  // The server says which it is. Guessing from this period's figures or list
+  // greeted anyone with months of history as new on the first day of every
+  // period. Until the stats arrive, or if they fail, nobody is new: the welcome
+  // and its tour are for someone known to be.
+  const newUser = !loading && stats?.newUser === true;
+  // A returning user whose period has no entries yet. They get the whole page,
+  // and Recent says the period is empty rather than looking broken.
+  const emptyThisPeriod = !loading && stats?.emptyThisPeriod === true;
   const daysLeft = activePeriod?.daysLeft ?? 0;
   const noun = period.noun;
   // Month mode's window is the calendar, so there is always one. The other two
@@ -115,7 +127,7 @@ export default function HomePage() {
     needsPeriod,
     stats,
     hasExpense,
-    nothingLogged,
+    newUser,
     loading,
   });
   // Title, sentence and button for the missing window come from lib/period so
@@ -128,13 +140,13 @@ export default function HomePage() {
   // setup. Once everything in it is done: the card that closes it. Otherwise,
   // once there's something on this page to explain: its tour — but not while
   // setup is still under way, which has its own guide.
-  useTour("setup.welcome", !loading && !period.loading && nothingLogged && !quest.begun);
+  useTour("setup.welcome", !loading && !period.loading && newUser && !quest.begun);
   useTour(
     "setup.finish",
-    !loading && !nothingLogged && quest.begun && quest.allDone && !quest.finished
+    !loading && !newUser && quest.begun && quest.allDone && !quest.finished
   );
-  useTour("home", !loading && !nothingLogged && !noPeriod && !quest.visible);
-  useTour("tip.overspent", !loading && !nothingLogged && overspent);
+  useTour("home", !loading && !newUser && !noPeriod && !quest.visible);
+  useTour("tip.overspent", !loading && !newUser && overspent);
 
   // The pace bar. Fill is how much of the period's budget has gone; the tick is
   // where you'd be if you spent evenly. Fill past the tick is the trouble case
@@ -227,8 +239,9 @@ export default function HomePage() {
         ) : (
           <h1 className="text-title">
             {/* "Welcome back" is wrong for someone who has never logged
-                anything — there is no back to come to yet. */}
-            {nothingLogged ? "Welcome" : "Welcome back"}
+                anything — there is no back to come to yet. An empty period
+                is not that: they have been here before. */}
+            {newUser ? "Welcome" : "Welcome back"}
             {stats ? `, ${stats.username}` : ""}
           </h1>
         )}
@@ -237,17 +250,17 @@ export default function HomePage() {
         ) : (
           <p className="mt-1 text-[13px] text-ink-3">
             {formatDay(localToday(), { withYear: true })}
-            {activePeriod && !nothingLogged
+            {activePeriod && !newUser
               ? ` · ${daysLeft} ${daysLeft === 1 ? "day" : "days"} left`
               : ""}
           </p>
         )}
       </motion.div>
 
-      {/* Nothing logged, ever. The hero, the strip, the streak and the totals
-          would all read zero, which says "you have no money" rather than "you
-          haven't told me anything yet" — so none of them render. What's left is
-          the gap, named, and the steps that close it.
+      {/* A new user: nothing logged, ever. The hero, the strip, the streak and
+          the totals would all read zero, which says "you have no money" rather
+          than "you haven't told me anything yet" — so none of them render.
+          What's left is the gap, named, and the steps that close it.
 
           Which gap, though, depends on the mode. Month mode always has a window
           — the calendar supplies one — so the first thing to do really is log
@@ -259,7 +272,7 @@ export default function HomePage() {
 
           So the action offered is whichever step is actually first, and the
           card below lists all of them in order. */}
-      {nothingLogged && (
+      {newUser && (
         <motion.div variants={fadeUp} initial="initial" animate="animate">
           {needsPeriod ? (
             <EmptyState
@@ -297,7 +310,7 @@ export default function HomePage() {
           <div className="mt-[34px]">
             <SetupCard
               quest={quest}
-              nothingLogged
+              newUser
               alternatives={setup.alternatives}
               onChangeMode={() => navigate("/more", { state: { open: "period" } })}
             />
@@ -305,7 +318,7 @@ export default function HomePage() {
         </motion.div>
       )}
 
-      {!nothingLogged && (
+      {!newUser && (
         <>
 
       {/* Hero */}
@@ -588,7 +601,7 @@ export default function HomePage() {
           at this page at all. */}
       {quest.visible && (
         <div className="mt-4">
-          <SetupCard quest={quest} nothingLogged={false} />
+          <SetupCard quest={quest} newUser={false} />
         </div>
       )}
 
@@ -651,6 +664,14 @@ export default function HomePage() {
           </div>
         ) : (
           <ul className="-mx-4 border-y border-hairline bg-surface">
+            {/* A returning user's empty period, said in one line rather than
+                an empty list — and not the new user's "Nothing Logged Yet",
+                which this isn't (ADR 0002). */}
+            {emptyThisPeriod && (
+              <li className="border-t border-hairline px-4 py-3.5 text-[13px] text-ink-3 first:border-t-0">
+                {emptyThisPeriodLine(stats?.mode ?? period.mode)}
+              </li>
+            )}
             {recent.map((t) => {
               const category = getCategory(t.category);
               return (
