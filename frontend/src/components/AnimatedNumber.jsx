@@ -30,7 +30,9 @@ export default function AnimatedNumber({
   // string rather than as minus one hundred and sixty dollars. formatMoney
   // already puts the sign first; this matches it, so the same amount looks the
   // same wherever it appears.
-  const negative = display < 0;
+  // Rounds to zero at the shown decimals means no sign: "-$0.00" is never right.
+  const scale = 10 ** decimals;
+  const negative = display < 0 && Math.round(Math.abs(display) * scale) > 0;
   const formatted = Math.abs(display).toLocaleString(LOCALE, {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,

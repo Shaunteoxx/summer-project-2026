@@ -112,5 +112,8 @@ export function categoryColor(category, isDark) {
   if (isDark && CATEGORY_COLORS_DARK[category.name]) {
     return CATEGORY_COLORS_DARK[category.name];
   }
+  // An unknown category (getCategory's neutral fallback, e.g. a deleted custom
+  // one) carries the light fallback; swap it for the dark one in dark mode.
+  if (isDark && category.color === FALLBACK_COLOR) return FALLBACK_COLOR_DARK;
   return category.color ?? (isDark ? FALLBACK_COLOR_DARK : FALLBACK_COLOR);
 }

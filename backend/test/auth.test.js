@@ -92,6 +92,13 @@ describe("token issuance", () => {
     assert.ok(claims.authAt, "token records when the session began");
   });
 
+  it("carries no username, which would go stale after a rename", async () => {
+    const user = await makeUser();
+    const claims = jwt.decode(signToken(user));
+    assert.equal("username" in claims, false);
+    assert.ok(claims.id, "still identifies the user by id");
+  });
+
   it("accepts a valid token", async () => {
     const user = await makeUser();
     assert.equal((await call("/api/auth/me", signToken(user))).status, 200);
@@ -170,6 +177,17 @@ describe("sign-out revocation", () => {
 });
 
 describe("tokens issued by the pre-upgrade build", () => {
+  it("still authenticate when they carry a username claim", async () => {
+    const user = await makeUser();
+    const withName = jwt.sign({ id: user._id, username: "old_name", tv: 0, authAt: Math.floor(Date.now() / 1000) }, SECRET, {
+      algorithm: "HS256",
+      issuer: "broke-no-more-api",
+      audience: "broke-no-more-web",
+      expiresIn: "2h",
+    });
+    assert.equal((await call("/api/auth/me", withName)).status, 200);
+  });
+
   it("still authenticate, so deploying doesn't sign everyone out", async () => {
     const user = await makeUser();
     assert.equal((await call("/api/auth/me", legacyToken(user))).status, 200);

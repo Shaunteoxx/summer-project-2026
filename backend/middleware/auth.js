@@ -33,7 +33,6 @@ export function signToken(user, authAt = nowSeconds()) {
   return jwt.sign(
     {
       id: user._id,
-      username: user.username,
       tv: user.tokenVersion || 0,
       authAt,
     },

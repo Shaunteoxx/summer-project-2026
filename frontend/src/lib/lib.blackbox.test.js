@@ -410,7 +410,7 @@ describe("utils: money", () => {
     expect(utils.formatMoney(-0.5)).toBe("-$0.50");
   });
 
-  it.fails("formatMoney never prints a negative zero", () => {
+  it("formatMoney never prints a negative zero", () => {
     expect(utils.formatMoney(-0)).toBe("$0.00");
     // Float dust from client-side subtraction: 0.3 − 0.1 − 0.2 is −2.8e-17.
     expect(utils.formatMoney(0.3 - 0.1 - 0.2)).toBe("$0.00");
@@ -658,7 +658,7 @@ describe("categories", () => {
     expect(cats.categoryColor(undefined, true)).toBe(cats.FALLBACK_COLOR_DARK);
   });
 
-  it.fails("an unknown category gets the dark fallback in dark mode, not the light one", () => {
+  it("an unknown category gets the dark fallback in dark mode, not the light one", () => {
     // e.g. an entry filed under a custom category that has since been deleted.
     expect(cats.categoryColor(cats.getCategory("Nope"), false)).toBe(cats.FALLBACK_COLOR);
     expect(cats.categoryColor(cats.getCategory("Nope"), true)).toBe(cats.FALLBACK_COLOR_DARK);
@@ -754,7 +754,7 @@ describe("streak badges: one step up the ladder every five days", () => {
     for (const d of [-1, -5, null]) expect(badges.badgeFor(d), String(d)).toBe(null);
   });
 
-  it.fails("a streak that has not loaded yet has no badge, rather than crashing the card", () => {
+  it("a streak that has not loaded yet has no badge, rather than crashing the card", () => {
     for (const d of [undefined, NaN]) {
       expect(() => badges.badgeFor(d), `badgeFor(${d})`).not.toThrow();
       expect(() => badges.nextBadge(d), `nextBadge(${d})`).not.toThrow();
