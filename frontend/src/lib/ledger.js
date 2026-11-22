@@ -87,7 +87,8 @@ export function ledgerView({ transactions, transfers, filter, accountFilter, que
         },
         0
       );
-      const date = formatDay(key);
+      // An entry from another year says so, as formatDayRange does across a year.
+      const date = formatDay(key, { withYear: key.slice(0, 4) !== todayKey.slice(0, 4) });
       return {
         key,
         entries,
