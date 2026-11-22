@@ -180,7 +180,9 @@ describe("todayAfter", () => {
   });
 
   it("has no line with no period running, no income, or the period overspent", async () => {
-    answerWith({ periodStatus: "inactive", hasIncome: true, today });
+    answerWith({ periodStatus: "lapsed", hasIncome: true, today });
+    await expect(todayAfter(created)).resolves.toBeNull();
+    answerWith({ periodStatus: "none", hasIncome: true, today });
     await expect(todayAfter(created)).resolves.toBeNull();
     answerWith({ periodStatus: "active", hasIncome: false, today });
     await expect(todayAfter(created)).resolves.toBeNull();

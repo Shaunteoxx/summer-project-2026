@@ -306,7 +306,7 @@ describe("deleting a period", () => {
 
     // Those days are now untracked: no budget, and nothing to judge.
     const streak = await call(`/api/streak?today=${todayYmd()}`, token);
-    assert.equal(streak.body.periodStatus, "inactive");
+    assert.equal(streak.body.periodStatus, "none");
     assert.equal(streak.body.today.budget, 0);
 
     const period = await call(`/api/period?today=${todayYmd()}`, token);
@@ -355,7 +355,7 @@ describe("forgetting to start the next period", () => {
     await addTxn(user._id, shift(-4), "expense", 12); // spent during the gap
 
     const lapsed = await call(`/api/streak?today=${todayYmd()}`, token);
-    assert.equal(lapsed.body.periodStatus, "inactive");
+    assert.equal(lapsed.body.periodStatus, "lapsed");
     const before = Object.fromEntries(
       lapsed.body.last7.map((d) => [d.date, d.status])
     );
@@ -492,7 +492,7 @@ describe("days mode end to end", () => {
     assert.equal(home.body.leftToSpend, 0);
 
     const streak = await call(`/api/streak?today=${todayYmd()}`, token);
-    assert.equal(streak.body.periodStatus, "inactive");
+    assert.equal(streak.body.periodStatus, "lapsed");
     assert.equal(streak.body.today.budget, 0);
     assert.equal(streak.body.hasIncome, false);
     assert.deepEqual(streak.body.periodDays, []);

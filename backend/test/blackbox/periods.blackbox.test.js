@@ -147,7 +147,7 @@ describe("days mode: the last day and the day after", () => {
     assert.equal(s.today.budget, 0);
   });
 
-  it("the streak names a lapsed period the way /api/period and home do", { todo: "known bug, see BLACKBOX_FINDINGS.md" }, async () => {
+  it("the streak names a lapsed period the way /api/period and home do", async () => {
     const { token } = await daysUser();
     await startPeriod(token, { start: "2026-02-15", length: 14 });
     await api.income(token, "2026-02-15", 280);

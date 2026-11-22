@@ -20,7 +20,7 @@ import { haptic } from "@/lib/haptics";
 import { badgeFor, nextBadge } from "@/lib/streakBadges";
 import { streakMoment } from "@/lib/streakMoments";
 import { cn, formatMoney, localToday } from "@/lib/utils";
-import { formatDay } from "@/lib/period";
+import { formatDay, noWindowCopy } from "@/lib/period";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
 import { useTour } from "@/tour/TourProvider";
 import { fadeUp } from "@/animations/variants";
@@ -33,7 +33,7 @@ export default function StreakCard() {
   const navigate = useNavigate();
   const toast = useToast();
   const guard = useDemoGuard();
-  const { noun, mode } = useBudgetPeriod();
+  const { noun, mode, loading: periodLoading } = useBudgetPeriod();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -76,7 +76,7 @@ export default function StreakCard() {
   // The streak's own tour, on a visit after Home's (the provider holds it
   // until that one has run). Never over the day's celebration: a rise that
   // hasn't rolled yet is still happening.
-  const live = Boolean(data?.hasIncome) && data?.periodStatus !== "inactive";
+  const live = Boolean(data?.hasIncome) && data?.periodStatus === "active";
   useTour("streak", !loading && live && (!moment || rolled));
   useTour("tip.restore", !loading && live && Boolean(data?.restore));
 
@@ -103,17 +103,25 @@ export default function StreakCard() {
 
   if (loading) return <StreakSkeleton />;
 
-  // No period running (days mode, lapsed or not yet set up) — there's no
-  // window to budget across, so point at the settings rather than the ledger.
-  if (data && data.periodStatus === "inactive") {
+  // No window running (days or term mode, lapsed or never set up): nothing to
+  // budget across, so point at the settings rather than the ledger. The words
+  // are the ones Home, Tracker and Plan use for the same gap (ADR 0001); only
+  // the line about days in between is the card's own, and only a lapsed window
+  // has any.
+  if (data && data.periodStatus !== "active") {
+    // The mode decides whether this names a period or a term, and it comes
+    // from another request: wait for it rather than flash the wrong noun.
+    if (periodLoading) return <StreakSkeleton />;
+    const copy = noWindowCopy(mode, data.periodStatus);
     return (
       <StreakPrompt
-        title="No Budget Period Running"
-        action="Start a Period"
+        title={copy.title}
+        action={copy.action}
         onAction={() => navigate("/more", { state: { open: "period" } })}
       >
-        Start your next period to pick your streak back up. Days in
-        between aren't counted for or against you.
+        {copy.body}
+        {data.periodStatus === "lapsed" &&
+          " Days in between aren't counted for or against you."}
       </StreakPrompt>
     );
   }

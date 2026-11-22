@@ -10,6 +10,7 @@ import {
   cyclesOfTerm,
   dayFromYmd,
   daysLeftInPeriod,
+  periodStatus,
   priceCycles,
   savesForPeriod,
   ymdOf as ymd,
@@ -70,6 +71,16 @@ export function computeStreak(transactions, restoredDays, todayStr, config = {})
   const todayKey = ymd(today);
 
   const activePeriod = resolve(todayKey);
+  // Status asks which windows exist, the same question loadPeriodContext asks:
+  // a term's windows are its cycles, derived here because callers that drive
+  // this directly hand over only the terms.
+  const windows =
+    config.mode === "term"
+      ? (config.terms ?? []).flatMap((t) => cyclesOfTerm(t, config.savingsByMonth ?? {}))
+      : config.mode === "days"
+        ? (config.periods ?? [])
+        : [];
+  const status = periodStatus(todayKey, activePeriod, windows);
 
   // Aggregate: expenses per day, and both sides per period. Income logged on an
   // untracked day belongs to no period, so it funds no daily budget — it still
@@ -105,10 +116,14 @@ export function computeStreak(transactions, restoredDays, todayStr, config = {})
   // What the window has to spread across its days, before its savings target.
   const grossFor = (period) => (period ? grossOf(moneyOf(period)) : 0);
 
-  const savesUsedIn = (period) =>
-    period
-      ? [...restored].filter((d) => resolve(d)?.key === period.key).length
-      : 0;
+  // A restore counts as used only while the day it covers is still a break
+  // (ADR 0004): income logged later can re-grade that day into a win, and then
+  // the save comes back. The record stays in `restoredDays`, so if the day
+  // breaks again it is covered again — but a period never covers more broken
+  // days than it has saves (ADR 0005). Filled in after the walk below; a
+  // history with no transactions has no breaks, so it uses no saves.
+  const savedByPeriod = new Map();
+  const savesUsedIn = (period) => (period ? (savedByPeriod.get(period.key) ?? 0) : 0);
   const savesLeftIn = (period) =>
     period ? Math.max(0, savesForPeriod(period.days) - savesUsedIn(period)) : 0;
 
@@ -138,7 +153,7 @@ export function computeStreak(transactions, restoredDays, todayStr, config = {})
       : 0,
     periodSavings: activePeriod?.savings ?? 0,
     period: periodInfo(activePeriod),
-    periodStatus: activePeriod ? "active" : "inactive",
+    periodStatus: status,
     currentStreak: 0,
     longestStreak: 0,
     today: { spent: 0, budget: 0, remaining: 0, within: true },
@@ -188,14 +203,28 @@ export function computeStreak(transactions, restoredDays, todayStr, config = {})
       budget =
         daysLeft > 0 ? (grossFor(period) - period.savings - cumExpense) / daysLeft : 0;
 
-      if (spent === 0 || spent <= budget + 1e-9) status = "win";
-      else if (restored.has(key)) status = "saved";
-      else status = "break";
+      // Over budget: a break unless a save covers it, decided below once every
+      // day is graded. A day's budget doesn't depend on another day's cover.
+      status = spent === 0 || spent <= budget + 1e-9 ? "win" : "break";
     }
 
     days.push({ ymd: key, spent, budget, status, periodKey });
     cumExpense += spent;
     cursor = addDays(cursor, 1);
+  }
+
+  // Hand each period's saves to its restored breaks, newest restore first:
+  // `restoredDays` is in restore order, and the newest restores are the ones
+  // holding any save a refund freed. The earliest go uncovered once the saves
+  // run out, and are covered again when one frees up.
+  const dayByYmd = new Map(days.map((d) => [d.ymd, d]));
+  for (const date of [...restored].reverse()) {
+    const day = dayByYmd.get(date);
+    if (day?.status !== "break") continue;
+    const period = resolve(date);
+    if (savesUsedIn(period) >= savesForPeriod(period.days)) continue;
+    day.status = "saved";
+    savedByPeriod.set(period.key, savesUsedIn(period) + 1);
   }
 
   const todayEntry = days[days.length - 1];
@@ -350,7 +379,7 @@ export function computeStreak(transactions, restoredDays, todayStr, config = {})
     leftToSpend,
     periodSavings: activePeriod?.savings ?? 0,
     period: periodInfo(activePeriod),
-    periodStatus: activePeriod ? "active" : "inactive",
+    periodStatus: status,
     currentStreak,
     longestStreak,
     today: {

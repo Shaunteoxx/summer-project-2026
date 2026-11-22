@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 
 import { computeStreak } from "../controllers/streakController.js";
 import { computeStreak as legacyComputeStreak } from "./fixtures/legacyStreak.js";
-import { periodEnd } from "../lib/period.js";
+import { periodEnd, termEnd } from "../lib/period.js";
 
 const txn = (date, type, amount) => ({ date: `${date}T00:00:00.000Z`, type, amount });
 const period = (start, length, savingsTarget = 0) => ({
@@ -300,7 +300,7 @@ describe("untracked days", () => {
       "2026-08-08",
       daysMode([period("2026-08-01", 5)])
     );
-    assert.equal(result.periodStatus, "inactive");
+    assert.equal(result.periodStatus, "lapsed");
     assert.equal(result.period, null);
     assert.equal(result.today.budget, 0);
     assert.equal(result.today.within, true, "an unbudgeted day cannot be over");
@@ -650,7 +650,52 @@ describe("overspending a period", () => {
       "2026-09-30",
       daysMode([period("2026-04-01", 10)])
     );
-    assert.equal(result.periodStatus, "inactive");
+    assert.equal(result.periodStatus, "lapsed");
     assert.equal(result.overspentBy, 0);
+  });
+});
+
+// One vocabulary for every endpoint (ADR 0001): active, lapsed or none.
+describe("period status", () => {
+  const term = (start, months) => ({ _id: start, start, end: termEnd(start, months), months });
+  const termMode = (terms) => ({ mode: "term", savingsByMonth: {}, terms });
+
+  it("term mode: lapsed once the last term has ended", () => {
+    const result = computeStreak(
+      [txn("2026-03-01", "income", 900)],
+      [],
+      "2026-07-10",
+      termMode([term("2026-03-01", 3)]) // ends 31 May
+    );
+    assert.equal(result.periodStatus, "lapsed");
+    assert.equal(result.period, null);
+  });
+
+  it("term mode: none before any term is set up", () => {
+    const result = computeStreak([txn("2026-03-01", "income", 900)], [], "2026-07-10", termMode([]));
+    assert.equal(result.periodStatus, "none");
+  });
+
+  it("term mode: active inside a term", () => {
+    const result = computeStreak([], [], "2026-04-10", termMode([term("2026-03-01", 3)]));
+    assert.equal(result.periodStatus, "active");
+  });
+
+  it("days mode: lapsed once the last period has ended", () => {
+    const result = computeStreak([], [], "2026-08-20", daysMode([period("2026-08-01", 10)]));
+    assert.equal(result.periodStatus, "lapsed");
+  });
+
+  it("days mode: none before any period is set up", () => {
+    const result = computeStreak([txn("2026-08-01", "income", 500)], [], "2026-08-20", daysMode([]));
+    assert.equal(result.periodStatus, "none");
+  });
+
+  it("month mode: always active, with or without history", () => {
+    assert.equal(computeStreak([], [], "2026-08-20", { mode: "month" }).periodStatus, "active");
+    assert.equal(
+      computeStreak([txn("2026-08-01", "income", 500)], [], "2026-08-20", { mode: "month" }).periodStatus,
+      "active"
+    );
   });
 });
