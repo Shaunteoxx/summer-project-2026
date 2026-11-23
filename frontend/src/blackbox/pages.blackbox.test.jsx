@@ -129,6 +129,30 @@ describe("signed in", () => {
 
 // ── home ────────────────────────────────────────────────────────────────
 
+describe("home: a failed stats request", () => {
+  const statsDown = { fetchHomeStats: async () => { throw new Error("Network Error"); } };
+
+  it("says the stats did not load instead of showing zeros or a welcome", async () => {
+    await open("/", "2026-03-10", monthOpts({ overrides: statsDown }));
+    expect(screen.getByRole("heading", { name: "Couldn't Load Your Stats" })).toBeInTheDocument();
+    expect(pageText()).not.toMatch(/Nothing Logged Yet/);
+    expect(pageText()).not.toMatch(/Left to Spend/);
+  });
+
+  it("Try Again asks for the stats again and shows them", async () => {
+    let failing = true;
+    const server = await open("/", "2026-03-10", monthOpts({
+      overrides: { fetchHomeStats: async () => { if (failing) throw new Error("Network Error"); return { username: "shaunteo", newUser: false, emptyThisPeriod: false, mode: "month", period: MONTH(), ...monthHome, percentageSaved: 0 }; } },
+    }));
+    failing = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
+    await settle(500);
+    expect(screen.queryByRole("heading", { name: "Couldn't Load Your Stats" })).not.toBeInTheDocument();
+    expect(pageText()).toMatch(/704/);
+    expect(server.api.fetchTransactions).toHaveBeenCalled();
+  });
+});
+
 describe("home: the hero", () => {
   // README's worked example: $1,240 in, $300 reserved, $287.40 out on day 12 of 31.
   const example = () => ({
@@ -329,12 +353,40 @@ describe("transactions page", () => {
     expect(pageText()).toContain("Couldn't load transactions. Please try again.");
   });
 
-  it.fails("a failed load does not pretend the ledger is empty", async () => {
+  it("a failed load does not pretend the ledger is empty", async () => {
     // The toast goes away after a few seconds; what stays on the page must not
     // tell someone with a full ledger that they have never logged anything.
     await open("/transactions", "2026-03-10", monthOpts({ overrides: offline }));
     expect(pageText()).not.toMatch(/Nothing Logged Yet/);
     expect(pageText()).not.toMatch(/Add Your First Entry/);
+    expect(pageText()).not.toMatch(/no entries yet/);
+  });
+
+  it("a failed load says what failed and Try Again loads the ledger", async () => {
+    let failing = true;
+    await open("/transactions", "2026-03-10", monthOpts({
+      overrides: { fetchTransactions: async () => { if (failing) throw new Error("Network Error"); return monthLedger.filter((t) => t.date >= "2026-03-01"); } },
+    }));
+    expect(screen.getByRole("heading", { name: "Couldn't Load Transactions" })).toBeInTheDocument();
+    failing = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
+    await settle(400);
+    expect(pageText()).toContain("Shoes");
+    expect(screen.queryByRole("heading", { name: "Couldn't Load Transactions" })).not.toBeInTheDocument();
+  });
+
+  it("an empty ledger for a new user still welcomes them", async () => {
+    await open("/transactions", "2026-03-10", monthOpts({ ledger: [] }));
+    expect(pageText()).toMatch(/Nothing Logged Yet/);
+    expect(pageText()).toMatch(/Add Your First Entry/);
+  });
+
+  it("term mode on the first day of a new cycle says the cycle is empty, not that the user is new", async () => {
+    await open("/transactions", "2026-03-01", termOpts());
+    expect(pageText()).toContain("Nothing logged this cycle yet.");
+    expect(pageText()).not.toMatch(/Nothing Logged Yet/);
+    expect(pageText()).not.toMatch(/Add Your First Entry/);
+    expect(pageText()).not.toMatch(/four taps/);
   });
 });
 

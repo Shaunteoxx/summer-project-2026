@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Plus,
   Receipt,
+  WifiOff,
 } from "lucide-react";
 
 import PageWrapper from "@/components/PageWrapper";
@@ -46,14 +47,24 @@ export default function HomePage() {
   const [listLoading, setListLoading] = useState(true);
   const loading = statsLoading || listLoading;
 
-  useEffect(() => {
+  // The stats request failed. Every figure and the new-user flag come from it,
+  // so without them the page could only show zeros, which says "you have no
+  // money" to someone who is simply offline.
+  const [statsFailed, setStatsFailed] = useState(false);
+  const loadStats = () => {
+    setStatsFailed(false);
+    setStatsLoading(true);
     fetchHomeStats(localToday())
       .then(setStats)
       .catch(() => {
         setStats(null);
+        setStatsFailed(true);
         toast.error("Couldn't load your stats. Please try again.");
       })
       .finally(() => setStatsLoading(false));
+  };
+  useEffect(() => {
+    loadStats();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -145,7 +156,7 @@ export default function HomePage() {
     "setup.finish",
     !loading && !newUser && quest.begun && quest.allDone && !quest.finished
   );
-  useTour("home", !loading && !newUser && !noPeriod && !quest.visible);
+  useTour("home", !loading && !statsFailed && !newUser && !noPeriod && !quest.visible);
   useTour("tip.overspent", !loading && !newUser && overspent);
 
   // The pace bar. Fill is how much of the period's budget has gone; the tick is
@@ -318,7 +329,20 @@ export default function HomePage() {
         </motion.div>
       )}
 
-      {!newUser && (
+      {statsFailed && !loading && (
+        <EmptyState
+          icon={WifiOff}
+          title="Couldn't Load Your Stats"
+          body="Check your connection and try again."
+          action={
+            <Button className="mt-[22px] w-auto px-5" onClick={loadStats}>
+              Try Again
+            </Button>
+          }
+        />
+      )}
+
+      {!newUser && !statsFailed && (
         <>
 
       {/* Hero */}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Plus, Receipt, Search } from "lucide-react";
+import { Plus, Receipt, Search, WifiOff } from "lucide-react";
 
 import PageWrapper from "@/components/PageWrapper";
 import AccountsCard from "@/components/AccountsCard";
@@ -17,7 +17,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { fetchTransactions, fetchTransfers } from "@/api/endpoints";
 import { useToast } from "@/hooks/useToast";
-import { formatPeriodLabel } from "@/lib/period";
+import { emptyThisPeriodLine, formatPeriodLabel } from "@/lib/period";
+import { useAuth } from "@/hooks/useAuth";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
 import { useAccounts } from "@/hooks/useAccounts";
 import { useLedgerDeletes } from "@/hooks/useLedgerDeletes";
@@ -37,6 +38,14 @@ export default function TransactionsPage() {
   const [transactions, setTransactions] = useState([]);
   const [transfers, setTransfers] = useState([]);
   const [loading, setLoading] = useState(true);
+  // The load failed. Without this, a full ledger and a failed request both
+  // leave `transactions` empty, and the page told someone with months of
+  // history that they had never logged anything.
+  const [failed, setFailed] = useState(false);
+  // Whether they have ever logged an entry, in any period (ADR 0002). Only
+  // that makes an empty list a first-entry moment.
+  const { user } = useAuth();
+  const newUser = user?.newUser !== false;
 
   // Which kind of entry the sheet is adding: "income" | "expense" | null (closed).
   const [formType, setFormType] = useState(null);
@@ -85,6 +94,7 @@ export default function TransactionsPage() {
   // The ledger lists the active budget period. With no period running there's
   // no window to list, so it falls back to the calendar month.
   const load = useCallback(() => {
+    setFailed(false);
     const params = current
       ? { start: current.start, end: current.end }
       : { month: now.getMonth(), year: now.getFullYear() };
@@ -99,7 +109,10 @@ export default function TransactionsPage() {
         setTransactions(txns);
         setTransfers(moves);
       })
-      .catch(() => toast.error("Couldn't load transactions. Please try again."))
+      .catch(() => {
+        setFailed(true);
+        toast.error("Couldn't load transactions. Please try again.");
+      })
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, hasAccounts]);
@@ -216,7 +229,7 @@ export default function TransactionsPage() {
   // The row the page tour points at: the first you could open right now. A
   // pending one can't be edited until the server has it.
   const tourRow = visible.find((e) => e.kind === "txn" && !e.row.pending)?.row ?? null;
-  useTour("transactions", !loading && hasEntries);
+  useTour("transactions", !loading && !failed && hasEntries);
   useTour("tip.repeating", !loading && visibleTransactions.some((t) => t.recurringId));
   useTour("tip.accounts", !loading && hasEntries && hasAccounts && accounts.length > 1);
 
@@ -234,7 +247,7 @@ export default function TransactionsPage() {
           {current
             ? `${formatPeriodLabel(current, { mode: budgetPeriod.mode })} · this ${budgetPeriod.noun}`
             : "No Budget Period Running"}
-          {loading
+          {loading || failed
             ? ""
             : hasEntries
               ? ` · ${visible.length} ${visible.length === 1 ? "entry" : "entries"}`
@@ -314,6 +327,29 @@ export default function TransactionsPage() {
       <div className="mt-4">
         {loading ? (
           <LedgerSkeleton />
+        ) : failed ? (
+          <EmptyState
+            icon={WifiOff}
+            title="Couldn't Load Transactions"
+            body="Check your connection and try again."
+            action={
+              <Button
+                className="mt-[22px] w-auto px-5"
+                onClick={() => {
+                  setLoading(true);
+                  load();
+                }}
+              >
+                Try Again
+              </Button>
+            }
+          />
+        ) : !hasEntries && !newUser ? (
+          // A returning user whose period has nothing in it yet — the first of
+          // a new cycle, say. One line, not the welcome (ADR 0002).
+          <p className="px-6 pt-[74px] text-center text-[13.5px] leading-relaxed text-ink-3">
+            {emptyThisPeriodLine(budgetPeriod.mode)}
+          </p>
         ) : !hasEntries ? (
           // The same shape Home uses for the same situation, rather than a
           // card: a border drawn around an absence gives the emptiest thing on
