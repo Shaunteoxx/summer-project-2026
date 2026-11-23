@@ -8,6 +8,10 @@ function toSummary(row, userId, month, year) {
   const totalIncome = roundMoney(row?.totalIncome || 0);
   const totalExpenses = roundMoney(row?.totalExpenses || 0);
   const totalSaved = roundMoney(totalIncome - totalExpenses);
+  // Round one side and derive the other, so the pair always adds up to 100.
+  // `|| 0` turns -0 into 0.
+  const percentageSpent = totalIncome > 0 ? Math.round((totalExpenses / totalIncome) * 100) || 0 : 0;
+  const percentageSaved = totalIncome > 0 ? 100 - percentageSpent : 0;
   return {
     userId,
     month: row?._id?.month ?? month,
@@ -15,8 +19,8 @@ function toSummary(row, userId, month, year) {
     totalIncome,
     totalExpenses,
     totalSaved,
-    percentageSaved: totalIncome > 0 ? Math.round((totalSaved / totalIncome) * 100) : 0,
-    percentageSpent: totalIncome > 0 ? Math.round((totalExpenses / totalIncome) * 100) : 0,
+    percentageSaved,
+    percentageSpent,
   };
 }
 

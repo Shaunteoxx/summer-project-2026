@@ -607,7 +607,7 @@ describe("monthly history (/api/summary)", () => {
     assert.equal(month(body, 2).totalExpenses, 50);
   });
 
-  it("percentages are of that month's income and add up to 100", { todo: "known bug, see BLACKBOX_FINDINGS.md" }, async () => {
+  it("percentages are of that month's income and add up to 100", async () => {
     const { body } = await api.call("/api/summary/all", token);
     assert.equal(month(body, 0).percentageSaved, 75);
     assert.equal(month(body, 0).percentageSpent, 25);
