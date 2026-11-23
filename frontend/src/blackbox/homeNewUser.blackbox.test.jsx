@@ -216,6 +216,35 @@ describe("states", () => {
     expect(pageText()).not.toMatch(WELCOME_TOUR);
   });
 
+  const statsDown = async () => { throw new Error("Network Error"); };
+
+  it("request failed: a brand-new user is still greeted as new, from the account's own flag", async () => {
+    await open("2026-03-01", monthOpts({ ledger: [], me: { newUser: true, toursOff: false }, overrides: { fetchHomeStats: statsDown } }));
+    await settle(900);
+    expect(screen.getByText("Welcome, shaunteo")).toBeInTheDocument();
+    expect(screen.queryByText("Welcome back, shaunteo")).not.toBeInTheDocument();
+    // Only the greeting changes: the failed-stats block stays, with no welcome
+    // tour and no onboarding.
+    expect(pageText()).toContain("Couldn't load your stats. Please try again.");
+    expect(screen.queryByText("Nothing Logged Yet"), pageText()).not.toBeInTheDocument();
+    expect(screen.queryByText(/Add Your First Entry/)).not.toBeInTheDocument();
+    expect(pageText()).not.toMatch(WELCOME_TOUR);
+  });
+
+  it("request failed: a returning user is still welcomed back", async () => {
+    await open("2026-03-01", monthOpts({ me: { newUser: false }, overrides: { fetchHomeStats: statsDown } }));
+    await settle(900);
+    expect(screen.getByText("Welcome back, shaunteo")).toBeInTheDocument();
+  });
+
+  it("stats loaded: the stats flag wins over a stale account flag", async () => {
+    // The account's flag is read once per app load, so it can still say new
+    // after a first entry.
+    await open("2026-03-01", monthOpts({ me: { newUser: true } }));
+    await settle(900);
+    expect(screen.getByText("Welcome back, shaunteo")).toBeInTheDocument();
+  });
+
   // Seen in the real app: Home asks for Recent once before the period has
   // loaded (no range, which the API reads as this calendar month) and again
   // with the period's range. Whichever answer lands last used to win, so a
