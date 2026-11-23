@@ -75,6 +75,13 @@ export async function requireAuth(req, res, next) {
       return res.status(401).json({ message: "Session expired, please sign in again" });
     }
 
+    // A demo sandbox lives until demoExpiresAt. The sweep only runs when
+    // someone starts a new demo, so the token can't rely on it: an expired
+    // sandbox is signed out here (null expiry is the shared demo, which stays).
+    if (user.isDemo && user.demoExpiresAt && user.demoExpiresAt <= new Date()) {
+      return res.status(401).json({ message: "Demo expired, please start a new one" });
+    }
+
     req.user = user;
     req.token = payload;
     next();
