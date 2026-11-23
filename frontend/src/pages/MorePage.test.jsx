@@ -4,7 +4,7 @@
 // opened by name from another page via navigation state (and that state is
 // consumed so a reload won't re-open them), and a sheet reached that way returns
 // the reader to where they came from when it closes.
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -37,9 +37,10 @@ vi.mock("@/api/endpoints", () => ({
 
 const refresh = vi.fn(() => Promise.resolve());
 const periodRefresh = vi.fn(() => Promise.resolve());
+let mockIsDemo = false;
 vi.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({
-    user: { username: "shaun", savingsByMonth: {}, repeatSavings: false },
+    user: { username: "shaun", savingsByMonth: {}, repeatSavings: false, isDemo: mockIsDemo },
     refresh,
     logout: vi.fn(),
     clearSession: vi.fn(),
@@ -248,5 +249,27 @@ describe("the app icon setting", () => {
     await user.click(await screen.findByRole("button", { name: "Piggy Bank" }));
     await user.click(screen.getByRole("button", { name: "Close dialog" }));
     expect(await screen.findByRole("img", { name: "Piggy Bank" })).toBeInTheDocument();
+  });
+});
+
+describe("Friends in the demo (ADR 0006)", () => {
+  beforeEach(() => {
+    mockPeriod = monthPeriod();
+  });
+  afterEach(() => {
+    mockIsDemo = false;
+  });
+
+  it("opens Friends for a real account", () => {
+    renderAt();
+    expect(screen.getByRole("button", { name: /Friends/ })).toBeInTheDocument();
+    expect(screen.queryByText("Not Available In The Demo")).not.toBeInTheDocument();
+  });
+
+  it("shows a demo a plain status instead of a row that leads to failures", () => {
+    mockIsDemo = true;
+    renderAt();
+    expect(screen.getByText("Not Available In The Demo")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Friends/ })).not.toBeInTheDocument();
   });
 });

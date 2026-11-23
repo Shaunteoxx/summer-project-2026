@@ -252,6 +252,12 @@ async function purgeUsers(ids) {
   await Promise.all(
     OWNED_BY_USER.map((Model) => Model.deleteMany({ userId: { $in: ids } }))
   );
+  // Real users may hold these ids as friends or pending requests; leave no
+  // dangling reference, as deleteAccount doesn't either.
+  await User.updateMany(
+    { $or: [{ friends: { $in: ids } }, { friendRequests: { $in: ids } }] },
+    { $pull: { friends: { $in: ids }, friendRequests: { $in: ids } } }
+  );
   await User.deleteMany({ _id: { $in: ids } });
 }
 

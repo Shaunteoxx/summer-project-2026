@@ -95,6 +95,14 @@ export async function acceptRequest(req, res) {
     return res.status(400).json({ message: "No such friend request" });
   }
 
+  // A request from someone who has since been deleted (or a retired demo)
+  // can't be accepted; drop it so it stops showing up.
+  if (!(await User.exists({ _id: requesterId }))) {
+    me.friendRequests = me.friendRequests.filter((r) => !r.equals(requesterId));
+    await me.save();
+    return res.status(400).json({ message: "No such friend request" });
+  }
+
   me.friendRequests = me.friendRequests.filter((r) => !r.equals(requesterId));
   if (!me.friends.some((f) => f.equals(requesterId))) {
     me.friends.push(requesterId);

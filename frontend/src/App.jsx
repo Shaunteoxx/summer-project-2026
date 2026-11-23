@@ -5,6 +5,7 @@ import { AnimatePresence } from "framer-motion";
 import Navbar from "@/components/Navbar";
 import BottomNav from "@/components/BottomNav";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { useAuth } from "@/hooks/useAuth";
 
 // Eager: tiny screens that gate the rest of the app.
 import LoginPage from "@/pages/LoginPage";
@@ -103,6 +104,13 @@ function AppLayout() {
   );
 }
 
+// Friends is closed to demo accounts (ADR 0006): a deep link or a replayed
+// tour lands them back on More, where the row says why.
+function FriendsRoute() {
+  const { user } = useAuth();
+  return user?.isDemo ? <Navigate to="/more" replace /> : <FriendsPage />;
+}
+
 export default function App() {
   const location = useLocation();
 
@@ -126,7 +134,7 @@ export default function App() {
         <Route path="/transactions" element={<TransactionsPage />} />
         <Route path="/tracker" element={<TrackerPage />} />
         <Route path="/stats" element={<StatsPage />} />
-        <Route path="/friends" element={<FriendsPage />} />
+        <Route path="/friends" element={<FriendsRoute />} />
         <Route path="/more" element={<MorePage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
