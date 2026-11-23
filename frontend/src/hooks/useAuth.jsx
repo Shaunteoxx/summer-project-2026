@@ -8,6 +8,10 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  // Why the account couldn't be loaded while the token is still good: "busy"
+  // for a rate limit (429), "failed" for anything else. Only a 401 signs out,
+  // and the request layer has already cleared the token and redirected for it.
+  const [loadError, setLoadError] = useState(null);
 
   const loadUser = useCallback(async () => {
     if (!getToken()) {
@@ -18,8 +22,16 @@ export function AuthProvider({ children }) {
     try {
       const me = await fetchMe();
       setUser(me);
-    } catch {
-      setUser(null);
+      setLoadError(null);
+    } catch (err) {
+      if (err?.response?.status === 401) {
+        setUser(null);
+        setLoadError(null);
+      } else {
+        // Keep whoever is already signed in; with nobody yet, the route shows
+        // the reason and a retry instead of the login screen.
+        setLoadError(err?.response?.status === 429 ? "busy" : "failed");
+      }
     } finally {
       setLoading(false);
     }
@@ -77,7 +89,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, refresh: loadUser, logout, clearSession }}
+      value={{ user, loading, loadError, refresh: loadUser, logout, clearSession }}
     >
       {children}
     </AuthContext.Provider>
