@@ -20,6 +20,7 @@ import EntryAmount from "@/components/EntryAmount";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchHomeStats, fetchTransactions } from "@/api/endpoints";
+import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
 import { useCategories } from "@/hooks/useCategories";
@@ -36,6 +37,7 @@ const RECENT_COUNT = 4;
 export default function HomePage() {
   const navigate = useNavigate();
   const toast = useToast();
+  const { user } = useAuth();
   const period = useBudgetPeriod();
   const { getCategory } = useCategories();
   const [stats, setStats] = useState(null);
@@ -115,6 +117,12 @@ export default function HomePage() {
   // period. Until the stats arrive, or if they fail, nobody is new: the welcome
   // and its tour are for someone known to be.
   const newUser = !loading && stats?.newUser === true;
+  // Only the greeting word has a second source. While the stats have failed,
+  // the account's own flag (/api/auth/me) tells a brand-new user from a
+  // returning one; it's read once per app load, so once stats load they win.
+  // The welcome tour and onboarding still wait for the stats to say so.
+  const greetName = stats?.username ?? (statsFailed ? user?.username : undefined);
+  const greetAsNew = !loading && (statsFailed ? user?.newUser === true : newUser);
   // A returning user whose period has no entries yet. They get the whole page,
   // and Recent says the period is empty rather than looking broken.
   const emptyThisPeriod = !loading && stats?.emptyThisPeriod === true;
@@ -252,8 +260,8 @@ export default function HomePage() {
             {/* "Welcome back" is wrong for someone who has never logged
                 anything — there is no back to come to yet. An empty period
                 is not that: they have been here before. */}
-            {newUser ? "Welcome" : "Welcome back"}
-            {stats ? `, ${stats.username}` : ""}
+            {greetAsNew ? "Welcome" : "Welcome back"}
+            {greetName ? `, ${greetName}` : ""}
           </h1>
         )}
         {loading ? (

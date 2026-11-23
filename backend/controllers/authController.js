@@ -183,6 +183,13 @@ export async function updateProfile(req, res) {
   const { username, avatar, timezone, toursOff } = req.body;
 
   if (username !== undefined) {
+    // ADR 0006: a demo is an anonymous, throwaway identity, so it can't rename.
+    // Refused before any validation so the username rules stay hidden.
+    if (user.isDemo) {
+      return res
+        .status(403)
+        .json({ message: "Changing your username isn't available in the demo.", demo: true });
+    }
     const name = String(username).trim();
     if (!USERNAME_RE.test(name)) {
       return res.status(400).json({

@@ -24,6 +24,8 @@ vi.mock("react-router-dom", async (importOriginal) => ({
   useNavigate: () => navigate,
 }));
 
+// Home reads the account only for the greeting while its stats have failed.
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { username: "shaun", newUser: false } }) }));
 vi.mock("@/hooks/useToast", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }),
 }));

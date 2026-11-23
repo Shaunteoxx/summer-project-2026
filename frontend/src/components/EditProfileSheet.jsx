@@ -34,11 +34,16 @@ export default function EditProfileSheet({ open, onClose }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  // ADR 0006: a demo can't rename itself. Its name shows read-only and a save
+  // sends only the avatar, so the server's refusal is never what they meet.
+  const isDemo = !!user?.isDemo;
+
   const handleSave = async () => {
     const trimmed = name.trim();
     // Mirror the server's username rules so problems surface inline, not as a toast.
     let error = "";
-    if (!trimmed) error = "Enter a display name.";
+    if (isDemo) error = "";
+    else if (!trimmed) error = "Enter a display name.";
     else if (trimmed.length < 3) error = "Use at least 3 characters.";
     else if (trimmed.length > 20) error = "Keep it to 20 characters or fewer.";
     else if (!/^[A-Za-z0-9_]+$/.test(trimmed))
@@ -52,7 +57,7 @@ export default function EditProfileSheet({ open, onClose }) {
     setNameError("");
     setSaving(true);
     try {
-      await updateProfile({ username: trimmed, avatar });
+      await updateProfile(isDemo ? { avatar } : { username: trimmed, avatar });
       await refresh();
       onClose();
       toast.success("Profile updated");
@@ -109,6 +114,7 @@ export default function EditProfileSheet({ open, onClose }) {
             value={name}
             maxLength={20}
             placeholder="Your username"
+            disabled={isDemo}
             aria-invalid={Boolean(nameError)}
             aria-describedby={nameError ? "display-name-error" : undefined}
             className={
@@ -123,6 +129,10 @@ export default function EditProfileSheet({ open, onClose }) {
           />
           {nameError ? (
             <FieldError id="display-name-error">{nameError}</FieldError>
+          ) : isDemo ? (
+            <p className="text-[12px] leading-relaxed text-ink-3">
+              Not available in the demo
+            </p>
           ) : (
             <p className="text-[12px] leading-relaxed text-ink-3">
               3–20 letters, numbers or underscores. Friends find you by this.
