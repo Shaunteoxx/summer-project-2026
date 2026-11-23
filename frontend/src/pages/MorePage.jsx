@@ -248,15 +248,22 @@ export default function MorePage() {
           this tab, so they're the first list on the page. They name
           themselves, so the group has no heading. */}
       <Section>
-        {shortcuts.map(({ to, label, desc, icon }) => (
-          <Row
-            key={to}
-            icon={icon}
-            title={label}
-            meta={desc}
-            onClick={() => navigate(to)}
-          />
-        ))}
+        {shortcuts.map(({ to, label, desc, icon }) =>
+          // Friends is closed to the demo (ADR 0006), the way Notifications
+          // is. A static row says so; one that opened a page of failures
+          // would not.
+          to === "/friends" && user?.isDemo ? (
+            <Row key={to} icon={icon} title={label} meta="Not available in the demo" />
+          ) : (
+            <Row
+              key={to}
+              icon={icon}
+              title={label}
+              meta={desc}
+              onClick={() => navigate(to)}
+            />
+          )
+        )}
       </Section>
 
       {/* Budget — the two settings that shape every figure in the app come

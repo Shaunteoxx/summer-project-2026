@@ -146,9 +146,14 @@ describe("the demo is a private sandbox per visitor", () => {
 
   it("can read every page's data", async () => {
     const demo = (await api.call("/api/auth/demo", null, "POST")).body.token;
-    for (const path of ["/api/auth/home", "/api/streak", "/api/period", "/api/transactions", "/api/summary/all", "/api/summary/lifetime", "/api/accounts", "/api/friends", "/api/friends/comparison"]) {
+    for (const path of ["/api/auth/home", "/api/streak", "/api/period", "/api/transactions", "/api/summary/all", "/api/summary/lifetime", "/api/accounts"]) {
       const r = await api.call(`${path}?today=${TODAY}`, demo);
       assert.equal(r.status, 200, path);
+    }
+    // Friends is closed to demos (ADR 0006).
+    for (const path of ["/api/friends", "/api/friends/comparison"]) {
+      const r = await api.call(`${path}?today=${TODAY}`, demo);
+      assert.equal(r.status, 403, path);
     }
   });
 

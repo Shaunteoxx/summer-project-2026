@@ -15,6 +15,15 @@ const router = express.Router();
 
 router.use(requireAuth);
 
+// ADR 0006: a demo is an anonymous, throwaway identity, so Friends is closed to
+// it whole: no search, no requests, no leaderboard.
+router.use((req, res, next) => {
+  if (req.user?.isDemo) {
+    return res.status(403).json({ message: "Friends isn't available in the demo.", demo: true });
+  }
+  next();
+});
+
 router.get("/", asyncHandler(getFriends));
 router.get("/search", asyncHandler(searchUsers));
 router.get("/requests", asyncHandler(getRequests));

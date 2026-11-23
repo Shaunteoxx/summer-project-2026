@@ -3,6 +3,7 @@ import { RotateCcw } from "lucide-react";
 import BottomSheet from "@/components/BottomSheet";
 import SwitchRow from "@/components/SwitchRow";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
 import { useTourContext } from "@/tour/TourProvider";
 import { ALL_TOURS, REPLAY_WITH, REPLAYABLE, TOURS } from "@/tour/tours";
 
@@ -19,6 +20,7 @@ import { ALL_TOURS, REPLAY_WITH, REPLAYABLE, TOURS } from "@/tour/tours";
  */
 export default function ToursSheet({ open, onClose }) {
   const tour = useTourContext();
+  const { user } = useAuth();
 
   const replay = (ids, route) => {
     onClose();
@@ -43,7 +45,7 @@ export default function ToursSheet({ open, onClose }) {
         </p>
 
         <ul className="-mx-1">
-          {REPLAYABLE.map((id) => (
+          {REPLAYABLE.filter((id) => !(id === "friends" && user?.isDemo)).map((id) => (
             <li key={id}>
               <button
                 type="button"
