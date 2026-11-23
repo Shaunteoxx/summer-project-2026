@@ -921,7 +921,7 @@ describe("tours seen-state", () => {
 describe("push subscriptions", () => {
   const KEYS = { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" };
   let n = 0;
-  const endpoint = () => { n += 1; return `https://push.example.com/device-${n}`; };
+  const endpoint = () => { n += 1; return `https://fcm.googleapis.com/fcm/send/device-${n}`; };
   const subscribe = (token, body) => api.call("/api/push/subscription", token, "POST", { keys: KEYS, timezone: "Asia/Singapore", types: { dailyReminder: true, morningBudget: true }, ...body });
   const lookup = (token, ep) => api.call(`/api/push/subscription?endpoint=${encodeURIComponent(ep)}`, token);
 
@@ -966,7 +966,7 @@ describe("push subscriptions", () => {
   it("refuses an endpoint that is not an https URL, missing keys and a fake timezone", async () => {
     const { token, id } = await api.makeUser();
     for (const body of [
-      { endpoint: "" }, { endpoint: "not a url" }, { endpoint: "http://insecure.example.com/x" }, { endpoint: "javascript:alert(1)" }, { endpoint: { $ne: null } },
+      { endpoint: "" }, { endpoint: "not a url" }, { endpoint: "http://fcm.googleapis.com/x" }, { endpoint: "javascript:alert(1)" }, { endpoint: { $ne: null } },
       { endpoint: endpoint(), keys: {} }, { endpoint: endpoint(), keys: { p256dh: "x" } }, { endpoint: endpoint(), keys: null },
       { endpoint: endpoint(), timezone: "Mars/Phobos" },
     ]) {
@@ -1022,7 +1022,7 @@ describe("notification jobs", () => {
   const subscriber = async (types = { dailyReminder: true, morningBudget: true }, timezone = "Asia/Singapore") => {
     const u = await api.makeUser();
     n += 1;
-    const r = await api.call("/api/push/subscription", u.token, "POST", { endpoint: `https://push.example.com/job-${n}`, keys: KEYS, timezone, types });
+    const r = await api.call("/api/push/subscription", u.token, "POST", { endpoint: `https://fcm.googleapis.com/fcm/send/job-${n}`, keys: KEYS, timezone, types });
     assert.equal(r.status, 200);
     return u;
   };

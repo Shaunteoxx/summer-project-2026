@@ -7,6 +7,9 @@ if (pushEnabled) {
   webpush.setVapidDetails(env.vapidSubject, env.vapidPublicKey, env.vapidPrivateKey);
 }
 
+// A slow push service must not hold a request or a cron run open.
+const SEND_TIMEOUT_MS = 10_000;
+
 // Only these mean the push service has discarded the subscription for good.
 const GONE = new Set([404, 410]);
 
@@ -39,7 +42,7 @@ export async function sendToUser(
           body,
           // A phone that is off at 9pm still gets it when it wakes, but not the
           // next morning. `topic` collapses an undelivered backlog to one.
-          { TTL: 6 * 60 * 60, urgency: "normal", ...(payload.tag ? { topic: payload.tag } : {}) }
+          { timeout: SEND_TIMEOUT_MS, TTL: 6 * 60 * 60, urgency: "normal", ...(payload.tag ? { topic: payload.tag } : {}) }
         );
         sent += 1;
         await PushSubscription.updateOne({ _id: sub._id }, { $set: { lastSuccessAt: new Date() } });
