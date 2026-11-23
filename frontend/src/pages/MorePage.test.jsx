@@ -263,13 +263,13 @@ describe("Friends in the demo (ADR 0006)", () => {
   it("opens Friends for a real account", () => {
     renderAt();
     expect(screen.getByRole("button", { name: /Friends/ })).toBeInTheDocument();
-    expect(screen.queryByText("Not Available In The Demo")).not.toBeInTheDocument();
+    expect(screen.queryByText("Not available in the demo")).not.toBeInTheDocument();
   });
 
   it("shows a demo a plain status instead of a row that leads to failures", () => {
     mockIsDemo = true;
     renderAt();
-    expect(screen.getByText("Not Available In The Demo")).toBeInTheDocument();
+    expect(screen.getByText("Not available in the demo")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Friends/ })).not.toBeInTheDocument();
   });
 });

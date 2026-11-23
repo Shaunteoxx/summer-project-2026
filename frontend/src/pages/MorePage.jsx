@@ -253,7 +253,7 @@ export default function MorePage() {
           // is. A static row says so; one that opened a page of failures
           // would not.
           to === "/friends" && user?.isDemo ? (
-            <Row key={to} icon={icon} title={label} meta="Not Available In The Demo" />
+            <Row key={to} icon={icon} title={label} meta="Not available in the demo" />
           ) : (
             <Row
               key={to}
