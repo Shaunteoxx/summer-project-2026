@@ -49,7 +49,7 @@ const makeUser = (overrides = {}) => {
 };
 
 const subscription = (n = 1) => ({
-  endpoint: `https://push.example.com/send/device-${n}`,
+  endpoint: `https://fcm.googleapis.com/fcm/send/device-${n}`,
   keys: { p256dh: `p256dh-${n}`, auth: `auth-${n}` },
 });
 const REMINDER_ONLY = { dailyReminder: true, morningBudget: false };
@@ -183,7 +183,7 @@ describe("subscribing", () => {
   it("rejects a malformed subscription, type or zone", async () => {
     const token = signToken(await makeUser());
     const cases = [
-      { ...subscription(), endpoint: "http://push.example.com/x", types: BOTH },
+      { ...subscription(), endpoint: "http://fcm.googleapis.com/x", types: BOTH },
       { endpoint: subscription().endpoint, types: BOTH },
       { ...subscription() },
       { ...subscription(), types: { weeklyDigest: true } },
@@ -225,6 +225,110 @@ describe("unsubscribing", () => {
     await device(user);
     assert.equal((await call("/api/auth/me", signToken(user), "DELETE")).status, 200);
     assert.equal(await PushSubscription.countDocuments(), 0);
+  });
+});
+
+describe("push endpoint allow-list", () => {
+  const post = (token, endpoint) =>
+    call("/api/push/subscription", token, "POST", { ...subscription(), endpoint, types: BOTH });
+
+  it("refuses endpoints outside the real push services and stores nothing", async () => {
+    const token = signToken(await makeUser());
+    const bad = [
+      "https://evil.example/fcm/send/1",
+      "https://fcm.googleapis.com.evil.example/fcm/send/1",
+      "https://evil.example/https://fcm.googleapis.com/x",
+      "https://fcm.googleapis.com@evil.example/x",
+      "https://notfcm.googleapis.com/x",
+      "https://evilpush.apple.com/x",
+      "https://127.0.0.1/x",
+      "https://10.0.0.5:8443/x",
+      "https://[::1]/x",
+      "https://fcm.googleapis.com:8443/fcm/send/1",
+      "https://user:pw@fcm.googleapis.com/fcm/send/1",
+      "https://push.apple.com/x",
+      "https://notify.windows.com/x",
+    ];
+    for (const endpoint of bad) {
+      assert.equal((await post(token, endpoint)).status, 400, endpoint);
+    }
+    assert.equal(await PushSubscription.countDocuments(), 0);
+  });
+
+  it("still registers real FCM, Apple, Mozilla and Windows endpoints", async () => {
+    const token = signToken(await makeUser());
+    const good = [
+      "https://fcm.googleapis.com/fcm/send/abc",
+      "https://web.push.apple.com/QWERTY",
+      "https://updates.push.services.mozilla.com/wpush/v2/abc",
+      "https://db5p.notify.windows.com/w/?token=abc",
+    ];
+    for (const endpoint of good) {
+      assert.equal((await post(token, endpoint)).status, 200, endpoint);
+    }
+    assert.equal(await PushSubscription.countDocuments(), 4);
+  });
+});
+
+describe("subscription cap", () => {
+  it("keeps at most 10 devices per user, dropping the oldest", async () => {
+    const user = await makeUser();
+    const token = signToken(user);
+    for (let n = 1; n <= 11; n += 1) {
+      const res = await call("/api/push/subscription", token, "POST", { ...subscription(n), types: BOTH });
+      assert.equal(res.status, 200);
+    }
+    const rows = await PushSubscription.find({ userId: user._id }).lean();
+    assert.equal(rows.length, 10);
+    assert.ok(!rows.some((r) => r.endpoint === subscription(1).endpoint));
+    assert.ok(rows.some((r) => r.endpoint === subscription(11).endpoint));
+  });
+
+  it("re-saving an existing device at the cap evicts nothing", async () => {
+    const user = await makeUser();
+    const token = signToken(user);
+    for (let n = 1; n <= 10; n += 1) await device(user, n);
+    const res = await call("/api/push/subscription", token, "POST", { ...subscription(1), types: BOTH });
+    assert.equal(res.status, 200);
+    assert.equal(await PushSubscription.countDocuments({ userId: user._id }), 10);
+  });
+
+  it("a device moving in from another account respects the cap too", async () => {
+    const other = await makeUser();
+    const user = await makeUser();
+    for (let n = 1; n <= 10; n += 1) await device(user, n);
+    await device(other, 50);
+    await call("/api/push/subscription", signToken(user), "POST", { ...subscription(50), types: BOTH });
+    assert.equal(await PushSubscription.countDocuments({ userId: user._id }), 10);
+  });
+});
+
+describe("test notification", () => {
+  it("answers with only { sent }, never which targets were gone", async () => {
+    const user = await makeUser();
+    await device(user, 1);
+    const res = await call("/api/push/test", signToken(user), "POST");
+    assert.equal(res.status, 200);
+    assert.deepEqual(Object.keys(res.body), ["sent"]);
+  });
+
+  it("is limited per user, separately from the general limiter", async () => {
+    const user = await makeUser();
+    const token = signToken(user);
+    const statuses = [];
+    for (let i = 0; i < 6; i += 1) statuses.push((await call("/api/push/test", token, "POST")).status);
+    assert.deepEqual(statuses, [200, 200, 200, 200, 200, 429]);
+    const other = signToken(await makeUser());
+    assert.equal((await call("/api/push/test", other, "POST")).status, 200);
+  });
+
+  it("gives every outbound send a timeout", async () => {
+    const user = await makeUser();
+    await device(user, 1);
+    const seen = [];
+    await sendToUser(user._id, { title: "t" }, { send: async (_s, _b, opts) => { seen.push(opts); } });
+    assert.equal(seen.length, 1);
+    assert.ok(Number.isFinite(seen[0].timeout) && seen[0].timeout > 0 && seen[0].timeout <= 15000);
   });
 });
 

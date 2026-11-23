@@ -1,11 +1,14 @@
 import { env } from "../config/env.js";
 import { isValidTimeZone } from "../lib/localTime.js";
+import { isAllowedPushEndpoint } from "../lib/pushEndpoint.js";
 import { pushEnabled, sendToUser } from "../lib/push.js";
 import PushSubscription from "../models/PushSubscription.js";
 import { NOTIFICATION_TYPES } from "../jobs/notify.js";
 
 const NOT_CONFIGURED = { message: "Notifications aren't set up on this server." };
 const DEMO_BLOCKED = { message: "Notifications aren't available in the demo." };
+// One person's devices; more is a sign of abuse, not use.
+export const MAX_SUBSCRIPTIONS_PER_USER = 10;
 const TYPE_NAMES = Object.keys(NOTIFICATION_TYPES);
 
 const presentTypes = (sub) =>
@@ -41,7 +44,7 @@ export async function saveSubscription(req, res) {
   const { endpoint, keys, types, timezone } = req.body || {};
   if (
     typeof endpoint !== "string" ||
-    !endpoint.startsWith("https://") ||
+    !isAllowedPushEndpoint(endpoint) ||
     endpoint.length > 2000 ||
     typeof keys?.p256dh !== "string" ||
     typeof keys?.auth !== "string" ||
@@ -77,6 +80,16 @@ export async function saveSubscription(req, res) {
     { upsert: true, new: true, runValidators: true }
   ).lean();
 
+  // Past the cap, the least recently saved other devices make room.
+  const others = await PushSubscription.find({ userId: req.user._id, endpoint: { $ne: endpoint } })
+    .sort({ updatedAt: 1, _id: 1 })
+    .select("_id")
+    .lean();
+  const excess = others.length - (MAX_SUBSCRIPTIONS_PER_USER - 1);
+  if (excess > 0) {
+    await PushSubscription.deleteMany({ _id: { $in: others.slice(0, excess).map((o) => o._id) } });
+  }
+
   if (timezone && timezone !== req.user.timezone) {
     req.user.timezone = timezone;
     await req.user.save();
@@ -105,5 +118,6 @@ export async function sendTestNotification(req, res) {
     url: "/more",
     tag: "test",
   });
-  res.json(result);
+  // Only the count: per-target outcomes would let a caller probe other hosts.
+  res.json({ sent: result.sent });
 }

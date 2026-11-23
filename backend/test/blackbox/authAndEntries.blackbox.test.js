@@ -165,7 +165,7 @@ describe("the demo is a private sandbox per visitor", () => {
 
   it("cannot register for push notifications", async () => {
     const demo = (await api.call("/api/auth/demo", null, "POST")).body.token;
-    const r = await api.call("/api/push/subscription", demo, "POST", { endpoint: "https://push.example.com/x", keys: { p256dh: "a", auth: "b" } });
+    const r = await api.call("/api/push/subscription", demo, "POST", { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh: "a", auth: "b" } });
     assert.equal(r.status, 403);
   });
 
