@@ -62,6 +62,21 @@ describe("opening the app while the account can't be loaded", () => {
     expect(await screen.findByText("Home Screen")).toBeInTheDocument();
   });
 
+  it("tapping Try Again twice quickly asks the server once", async () => {
+    let answer;
+    fetchMe.mockRejectedValueOnce(refused(429));
+    show();
+    const button = await screen.findByRole("button", { name: "Try Again" });
+    fetchMe.mockClear();
+    fetchMe.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+
+    await userEvent.setup().dblClick(button);
+
+    expect(fetchMe).toHaveBeenCalledTimes(1);
+    answer({ id: "u1" });
+    expect(await screen.findByText("Home Screen")).toBeInTheDocument();
+  });
+
   it("a failed request keeps the session and says it couldn't connect", async () => {
     fetchMe.mockRejectedValue(new Error("Network Error"));
     show();
