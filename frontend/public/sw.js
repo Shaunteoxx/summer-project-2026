@@ -26,9 +26,22 @@ self.addEventListener("push", (event) => {
   );
 });
 
+// Only this app's pages, whatever the push message said. Anything else (another
+// site, javascript:, something unreadable) becomes the home page.
+function appUrl(url) {
+  const home = new URL("/", self.location.origin).href;
+  if (typeof url !== "string") return home;
+  try {
+    const target = new URL(url, home);
+    return target.origin === self.location.origin ? target.href : home;
+  } catch {
+    return home;
+  }
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  const target = appUrl(event.notification.data?.url);
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
