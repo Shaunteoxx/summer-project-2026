@@ -317,7 +317,7 @@ takes an `X-Cron-Secret` header instead.
 |--------|----------|-------------|
 | GET | `/healthz` | Liveness check |
 | GET | `/readyz` | Readiness check: 503 until MongoDB answers (also at `/api/health`) |
-| GET | `/api/auth/google` | Start Google OAuth |
+| GET | `/api/auth/google` | Start Google OAuth (needs `?nonce=`, returned with the token) |
 | GET | `/api/auth/google/callback` | OAuth callback → redirects with JWT |
 | POST | `/api/auth/demo` | Start a private demo sandbox and sign into it |
 | POST | `/api/auth/demo/sample` | Fill the demo sandbox with sample history (`replace: true` overwrites existing entries) |
@@ -438,5 +438,7 @@ Before a public release:
 6. Verify Google OAuth, direct SPA route loads, account deletion, and mobile keyboard/
    screen-reader navigation on the deployed origins.
 
-The repository supplies frontend security headers in `frontend/vercel.json`. If the API
-moves away from `*.run.app`, update the CSP `connect-src` directive before deployment.
+The repository supplies frontend security headers in `frontend/vercel.json`. The CSP
+`connect-src` names the production API origin exactly, so if `VITE_API_URL` changes (a new
+service, a custom domain, or a Preview environment with its own API), update the directive
+and `frontend/src/test/csp.test.js` before deploying, or the browser blocks every API call.

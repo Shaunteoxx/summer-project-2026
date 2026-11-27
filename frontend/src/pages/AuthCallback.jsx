@@ -1,22 +1,24 @@
 import { useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { setToken } from "@/api/client";
 import { useAuth } from "@/hooks/useAuth";
 import BrandLoader from "@/components/BrandLoader";
+import { claimNonce } from "@/lib/oauthNonce";
 
-/** Receives #token=... from the OAuth redirect, stores it, then loads the user. */
+/**
+ * Receives #token=...&nonce=... from the OAuth redirect. Only a nonce this tab
+ * made gets its token stored; any other link goes to /login and changes nothing.
+ */
 export default function AuthCallback() {
-  const [params] = useSearchParams();
   const navigate = useNavigate();
   const { refresh } = useAuth();
 
   useEffect(() => {
-    // Token arrives in the hash fragment (kept out of server logs); fall back
-    // to the query string for any older redirect still in flight.
+    // The hash fragment only: it stays out of server logs.
     const hashParams = new URLSearchParams(window.location.hash.slice(1));
-    const token = hashParams.get("token") || params.get("token");
+    const token = hashParams.get("token");
     window.history.replaceState(null, "", window.location.pathname);
-    if (token) {
+    if (token && claimNonce(hashParams.get("nonce"))) {
       setToken(token);
       refresh()
         .then(() => navigate("/", { replace: true }))

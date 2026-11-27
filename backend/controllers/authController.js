@@ -38,7 +38,7 @@ const ALLOWED_AVATARS = [
 export function googleCallback(req, res) {
   const token = signToken(req.user);
   // Hash fragment keeps the bearer token out of access logs and referrers.
-  res.redirect(`${env.clientUrl}/auth/callback#token=${token}`);
+  res.redirect(`${env.clientUrl}/auth/callback#token=${token}&nonce=${res.locals.nonce}`);
 }
 
 /**
