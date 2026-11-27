@@ -79,7 +79,7 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
           toast.error("Notifications are blocked for this app.");
         }
       })
-      .catch(() => toast.error(`Couldn't turn that ${on ? "on" : "off"}. Try again.`));
+      .catch(() => toast.error(`Couldn't turn that ${on ? "on" : "off"}. Please try again.`));
   };
 
   const test = () =>
@@ -90,10 +90,12 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
           ? toast.success("Test sent. It should arrive in a few seconds.")
           : toast.error("No devices to send to. Turn a notification off and on again.")
       )
-      .catch(() => toast.error("Couldn't send a test. Try again."));
+      .catch(() => toast.error("Couldn't send a test notification. Please try again."));
 
   const changeZone = (zone) =>
-    notifications.setTimeZone(zone).catch(() => toast.error("Couldn't update your time zone."));
+    notifications
+      .setTimeZone(zone)
+      .catch(() => toast.error("Couldn't update your time zone. Please try again."));
 
   return (
     <BottomSheet open={open} onClose={onClose} title="Notifications">

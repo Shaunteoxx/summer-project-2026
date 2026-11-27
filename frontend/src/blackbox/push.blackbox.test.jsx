@@ -293,8 +293,7 @@ describe("what the failure toasts say", () => {
     ["changing the time zone", () => openSubscribed(BOTH, { updateProfile: refusal(0) }), async () => { fireEvent.change(screen.getByRole("combobox"), { target: { value: "Europe/London" } }); await settle(300); }],
   ];
 
-  // known bug, see drafts/t17/02-push-toasts-miss-please-try-again.md
-  it.fails.each(failures)("%s: ends with 'Please try again.'", async (_, open, act) => {
+  it.each(failures)("%s: ends with 'Please try again.'", async (_, open, act) => {
     await open();
     await openSheet();
     await act();
