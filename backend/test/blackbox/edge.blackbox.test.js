@@ -17,7 +17,9 @@ let api;
 let clock = START;
 const at = (ms) => api.setNow(new Date(ms).toISOString());
 
-before(async () => { api = await boot("bbedge", { now: new Date(START).toISOString() }); });
+before(async () => {
+  api = await boot("bbedge", { now: new Date(START).toISOString(), host: "127.0.0.1" });
+});
 after(async () => { await api.stop(); });
 
 // Two hours on from the last test, so every limiter window has run out.
