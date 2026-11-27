@@ -423,6 +423,26 @@ Optional:
 - `DEMO_MAX_LIVE` caps how many demo sandboxes can exist at once (default 200).
   When it's reached, the oldest are deleted to make room.
 
+### Rate limits
+
+| What | Limit | Counted per |
+| --- | --- | --- |
+| Every `/api` request | 300 per 15 minutes | IP address |
+| Google sign-in (with its callback) and the `/api/auth/demo` routes | 30 per 15 minutes, on top of the 300 | IP address |
+| Send a Test Notification | 5 per hour | signed-in user |
+| Request body | 16 kB | request |
+| Live demo sandboxes | `DEMO_MAX_LIVE` (default 200); the oldest is retired to make room | whole app |
+
+Going over a limit answers `429` with a message, and a `429` never signs anyone out. The
+server trusts one proxy hop, so on Cloud Run the address is the visitor's own. Counts live in
+each instance's memory: they reset when Cloud Run starts a fresh instance and multiply when it
+runs several.
+
+These limits stop one person from overwhelming the API. They don't bound the total, so they
+are not what keeps hosting free. The Google Cloud bill is held at $0 by a Cloud Run spend cap,
+max instances, an Artifact Registry cleanup policy and a billing-account alert, all set
+outside the code; see `docs/adr/0008-google-cloud-costs-nothing.md`.
+
 Configure `VITE_API_URL` independently in each Vercel Production/Preview environment.
 `CLIENT_URL` must exactly match the deployed frontend origin, and Google Cloud must list the exact callback
 URL. The server refuses to start when production configuration is incomplete.
