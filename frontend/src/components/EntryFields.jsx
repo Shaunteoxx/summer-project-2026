@@ -11,7 +11,7 @@ import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { useCategories } from "@/hooks/useCategories";
 import { useAccounts } from "@/hooks/useAccounts";
 import { cn } from "@/lib/utils";
-import { CUSTOM_COLOR_OPTIONS } from "@/lib/categories";
+import { CUSTOM_COLOR_OPTIONS, categoryCssColor } from "@/lib/categories";
 
 /**
  * The pieces an entry form is built from, shared by the add-transaction sheet
@@ -162,6 +162,10 @@ export function useCategoryPicker() {
   };
 }
 
+/* A wash of the category's own colour behind its glyph. Mixed rather than
+   given a hex alpha suffix, because the colour may be a CSS variable. */
+const tint = (color) => `color-mix(in srgb, ${color} 15%, transparent)`;
+
 /**
  * Selecting a category does exactly that, and nothing else.
  *
@@ -250,6 +254,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
             {categoryList.map((c) => {
               const Icon = c.icon;
               const selected = !picker.showNew && value === c.name;
+              const color = categoryCssColor(c);
               return (
                 <button
                   type="button"
@@ -268,11 +273,11 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
                     style={
                       selected
                         ? {
-                            backgroundColor: `${c.color}26`,
-                            boxShadow: `0 0 0 1.5px ${c.color}`,
-                            color: c.color,
+                            backgroundColor: tint(color),
+                            boxShadow: `0 0 0 1.5px ${color}`,
+                            color,
                           }
-                        : { color: c.color }
+                        : { color }
                     }
                   >
                     <Icon className="h-[17px] w-[17px]" strokeWidth={selected ? 2.2 : 2} />
@@ -314,8 +319,8 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
                 <span
                   className="grid h-6 w-6 shrink-0 place-items-center rounded-[7px]"
                   style={{
-                    backgroundColor: `${selectedCategory.color}26`,
-                    color: selectedCategory.color,
+                    backgroundColor: tint(categoryCssColor(selectedCategory)),
+                    color: categoryCssColor(selectedCategory),
                   }}
                 >
                   <selectedCategory.icon className="h-3.5 w-3.5" />
@@ -345,6 +350,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
                 {categoryList.map((c) => {
                   const Icon = c.icon;
                   const selected = value === c.name;
+                  const color = categoryCssColor(c);
                   return (
                     <li key={c.name}>
                       <button
@@ -362,7 +368,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
                       >
                         <span
                           className="grid h-6 w-6 shrink-0 place-items-center rounded-[7px]"
-                          style={{ backgroundColor: `${c.color}26`, color: c.color }}
+                          style={{ backgroundColor: tint(color), color }}
                         >
                           <Icon className="h-3.5 w-3.5" />
                         </span>

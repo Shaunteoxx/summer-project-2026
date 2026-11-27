@@ -52,14 +52,16 @@
        hand-picked palette read as a paint spill. Contrast against white
        spans 3.57–3.90 (spread 0.33); the old set spanned 1.31.
        Hues 150–185 are skipped: that band belongs to --positive.          */
-    --cat-food: 10 55% 55%;                              /* #CC624E  oklch(.620 0.140 32) */
-    --cat-transport: 36 85% 39%;                         /* #B9740F  oklch(.620 0.132 68) */
-    --cat-shopping: 90 49% 40%;                          /* #659734  oklch(.620 0.140 132) */
-    --cat-entertainment: 177 78% 34%;                     /* #139A94  oklch(.620 0.104 190) */
-    --cat-travel: 199 84% 44%;                            /* #1290CC  oklch(.620 0.133 238) */
-    --cat-allowance: 241 54% 66%;                         /* #7A79D7  oklch(.620 0.140 282) */
-    --cat-job: 286 39% 57%;                               /* #A968BC  oklch(.620 0.140 318) */
-    --cat-gifts: 331 46% 57%;                             /* #C45F8F  oklch(.620 0.140 352) */
+    --cat-food: 9.5 55.3% 55.3%;                        /* #CC624E  oklch(.620 0.140 32) */
+    --cat-transport: 35.6 85% 39.2%;                    /* #B9740F  oklch(.620 0.132 68) */
+    --cat-shopping: 90.3 48.8% 39.8%;                   /* #659734  oklch(.620 0.140 132) */
+    --cat-entertainment: 177.3 78% 33.9%;               /* #139A94  oklch(.620 0.104 190) */
+    --cat-travel: 199.4 83.8% 43.5%;                    /* #1290CC  oklch(.620 0.133 238) */
+    --cat-allowance: 240.6 54% 65.9%;                   /* #7A79D7  oklch(.620 0.140 282) */
+    --cat-job: 286.4 38.5% 57.3%;                       /* #A968BC  oklch(.620 0.140 318) */
+    --cat-gifts: 331.5 46.1% 57.1%;                     /* #C45F8F  oklch(.620 0.140 352) */
+    /* A deleted or unknown category: ink-3, so it follows the theme too. */
+    --cat-fallback: var(--ink-3);
 
     /* ── Chart ink ─────────────────────────────────────────────────────────
        Axis labels are 10.5px TEXT, so they take ink-3 and inherit its AA
@@ -203,14 +205,14 @@
     --negative: 4 80% 66%;        /* #EE6C63   5.5:1 */
     --warning: 38 85% 62%;        /* #F0B24A   8.9:1 */
 
-    --cat-food: 10 98% 75%;                              /* #FE9580  oklch(.775 0.140 32) */
-    --cat-transport: 33 85% 61%;                         /* #F0A346  oklch(.775 0.132 68) */
-    --cat-shopping: 92 47% 59%;                          /* #94C866  oklch(.775 0.140 132) */
-    --cat-entertainment: 177 75% 47%;                     /* #1ED0C8  oklch(.775 0.104 190) */
-    --cat-travel: 202 98% 68%;                            /* #5DC1FD  oklch(.775 0.133 238) */
-    --cat-allowance: 238 95% 83%;                         /* #AAADFD  oklch(.775 0.140 282) */
-    --cat-job: 286 73% 77%;                               /* #DB98EF  oklch(.775 0.140 318) */
-    --cat-gifts: 333 90% 77%;                             /* #F98EBF  oklch(.775 0.140 352) */
+    --cat-food: 10 98.4% 74.9%;                         /* #FE9580  oklch(.775 0.140 32) */
+    --cat-transport: 32.8 85% 60.8%;                    /* #F0A346  oklch(.775 0.132 68) */
+    --cat-shopping: 91.8 47.1% 59.2%;                   /* #94C866  oklch(.775 0.140 132) */
+    --cat-entertainment: 177.3 74.8% 46.7%;             /* #1ED0C8  oklch(.775 0.104 190) */
+    --cat-travel: 202.5 97.6% 67.8%;                    /* #5DC1FD  oklch(.775 0.133 238) */
+    --cat-allowance: 237.8 95.4% 82.9%;                 /* #AAADFD  oklch(.775 0.140 282) */
+    --cat-job: 286.2 73.1% 76.7%;                       /* #DB98EF  oklch(.775 0.140 318) */
+    --cat-gifts: 332.5 89.9% 76.7%;                     /* #F98EBF  oklch(.775 0.140 352) */
 
     /* All 6.3:1 or better on surface. */
     --badge-bronze: 24 58% 63%;

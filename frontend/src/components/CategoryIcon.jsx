@@ -1,5 +1,7 @@
 import { Tag } from "lucide-react";
 
+import { categoryCssColor } from "@/lib/categories";
+
 /**
  * The 34px tinted tile that carries a category's colour in lists.
  *
@@ -13,7 +15,7 @@ import { Tag } from "lucide-react";
  */
 export default function CategoryIcon({ category, className = "" }) {
   const Icon = category?.icon ?? Tag;
-  const color = category?.color ?? "hsl(var(--cat-fallback))";
+  const color = categoryCssColor(category);
 
   return (
     <span
