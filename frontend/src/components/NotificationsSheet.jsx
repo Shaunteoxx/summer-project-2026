@@ -90,7 +90,11 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
           ? toast.success("Test sent. It should arrive in a few seconds.")
           : toast.error("No devices to send to. Turn a notification off and on again.")
       )
-      .catch(() => toast.error("Couldn't send a test notification. Please try again."));
+      .catch((err) =>
+        toast.error(
+          err?.response?.data?.message || "Couldn't send a test notification. Please try again."
+        )
+      );
 
   const changeZone = (zone) =>
     notifications

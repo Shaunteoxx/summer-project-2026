@@ -302,12 +302,19 @@ describe("what the failure toasts say", () => {
 
   const LIMIT = "Too many test notifications. Try again in an hour.";
 
-  // known bug, see drafts/t17/03-push-refusal-reason-hidden.md
-  it.fails("a refused test notification shows the server's reason", async () => {
+  it("a refused test notification shows the server's reason", async () => {
     await openSubscribed(BOTH, { sendTestPush: refusal(429, LIMIT) });
     await openSheet();
     await tap(screen.getByRole("button", { name: "Send a Test Notification" }));
     expect(screen.getByText(LIMIT)).toBeInTheDocument();
+  });
+
+  it("a rate-limited test notification leaves the user signed in", async () => {
+    await openSubscribed(BOTH, { sendTestPush: refusal(429, LIMIT) });
+    await openSheet();
+    await tap(screen.getByRole("button", { name: "Send a Test Notification" }));
+    expect(screen.queryByRole("button", { name: "Continue with Google" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send a Test Notification" })).toBeEnabled();
   });
 });
 
