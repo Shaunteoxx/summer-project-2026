@@ -1,0 +1,69 @@
+// The chosen category in the entry form: the grid tile, and past twelve
+// categories the field and its list. All three tint themselves with the
+// category's colour, so all three have to follow the theme.
+import { describe, it, expect, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+
+import { EXPENSE_CATEGORIES } from "@/lib/categories";
+import { expectColor } from "@/test/themeColor";
+
+let mockCategories = EXPENSE_CATEGORIES;
+vi.mock("@/hooks/useCategories", () => ({
+  useCategories: () => ({
+    categoriesByType: { expense: mockCategories },
+    getCategory: (name) => mockCategories.find((c) => c.name === name) ?? { name, color: "#6B6F74", icon: () => null },
+    addCategory: vi.fn(),
+  }),
+}));
+vi.mock("@/hooks/useToast", () => ({
+  useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }),
+}));
+vi.mock("@/hooks/useDemoGuard", () => ({ useDemoGuard: () => () => false }));
+
+import { CategoryPicker } from "@/components/EntryFields";
+
+const show = (value, picker = {}) =>
+  render(
+    <CategoryPicker
+      idPrefix="t"
+      type="expense"
+      value={value}
+      onChange={() => {}}
+      picker={{ showNew: false, listOpen: false, ...picker }}
+    />
+  );
+
+const follows = (el) => {
+  expectColor(expect, el.style.color, "light", "#CC624E");
+  expectColor(expect, el.style.color, "dark", "#FE9580");
+};
+
+// The tint behind the glyph has to be mixed from the same token, not a hex.
+const tinted = (el) =>
+  expect(el.getAttribute("style")).toContain("color-mix(in srgb, hsl(var(--cat-food)) 15%, transparent)");
+
+describe("CategoryPicker colour", () => {
+  it("follows the theme on the selected grid chip", () => {
+    mockCategories = EXPENSE_CATEGORIES;
+    show("F & B");
+    const chip = screen.getByRole("button", { name: "F & B" }).firstChild;
+    follows(chip);
+    tinted(chip);
+  });
+
+  it("follows the theme on the field and its list, once there are too many for the grid", () => {
+    mockCategories = [
+      ...EXPENSE_CATEGORIES,
+      ...Array.from({ length: 8 }, (_, i) => ({ name: `Own ${i}`, color: "#CA5D76", custom: true, icon: () => null })),
+    ];
+    show("F & B", { listOpen: true });
+    const [field, row] = screen.getAllByRole("button", { name: "F & B" });
+    for (const button of [field, row]) {
+      follows(button.firstChild);
+      tinted(button.firstChild);
+    }
+    // A category of the user's own keeps its colour in both themes.
+    const own = screen.getByRole("button", { name: "Own 0" }).firstChild;
+    expectColor(expect, own.style.color, "dark", "#CA5D76");
+  });
+});

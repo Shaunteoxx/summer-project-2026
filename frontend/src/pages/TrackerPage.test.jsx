@@ -38,6 +38,7 @@ vi.mock("@/hooks/useDemoGuard", () => ({ useDemoGuard: () => () => false }));
 vi.mock("@/hooks/useCategories", () => ({
   useCategories: () => ({ getCategory: () => ({ color: "#666", icon: () => null }) }),
 }));
+vi.mock("@/hooks/useTheme", () => ({ useTheme: () => ({ isDark: false }) }));
 vi.mock("@/hooks/useCountUp", () => ({ useCountUp: (value) => value }));
 vi.mock("@/hooks/useChartColors", () => ({
   useChartColors: () => ({

@@ -19,6 +19,8 @@ import { countedAmount, localToday, sumEntries } from "@/lib/utils";
 import { formatPeriodLabel, noWindowCopy } from "@/lib/period";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
 import { useCategories } from "@/hooks/useCategories";
+import { useTheme } from "@/hooks/useTheme";
+import { categoryColor } from "@/lib/categories";
 import { useChartColors } from "@/hooks/useChartColors";
 import { useToast } from "@/hooks/useToast";
 import { useTour } from "@/tour/TourProvider";
@@ -30,6 +32,7 @@ export default function TrackerPage() {
   const toast = useToast();
   const budgetPeriod = useBudgetPeriod();
   const { getCategory } = useCategories();
+  const { isDark } = useTheme();
   const [transactions, setTransactions] = useState([]);
   const [streak, setStreak] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -116,7 +119,12 @@ export default function TrackerPage() {
     // has no slice and no "$0.00" row.
     let arr = [...map.entries()]
       .filter(([, value]) => value > 0)
-      .map(([name, value]) => ({ name, value, color: getCategory(name).color }))
+      // Resolved hexes, not CSS tokens: the ring is SVG.
+      .map(([name, value]) => ({
+        name,
+        value,
+        color: categoryColor(getCategory(name), isDark),
+      }))
       .sort((a, b) => b.value - a.value);
     if (arr.length > 6) {
       const other = arr.slice(5).reduce((s, x) => s + x.value, 0);

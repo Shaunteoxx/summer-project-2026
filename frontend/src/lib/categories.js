@@ -104,11 +104,27 @@ export function getCategory(name) {
 }
 
 /**
- * Theme-aware colour for a category. Custom categories store a single colour
+ * A category's colour as CSS, for anything painted by the stylesheet: it names
+ * a token from index.css, so it follows the theme with no re-render. Custom
+ * categories keep the colour their owner chose.
+ */
+export function categoryCssColor(category) {
+  if (category?.custom) return category.color;
+  if (category?.token) return `hsl(var(--cat-${category.token}))`;
+  if (!category?.color || category.color === FALLBACK_COLOR) {
+    return "hsl(var(--cat-fallback))";
+  }
+  return category.color;
+}
+
+/**
+ * The same colour as a resolved hex, for the places that can't read a CSS
+ * variable (the Tracker's SVG chart). Custom categories store a single colour
  * and are used as-is; only the built-ins have a lifted dark variant.
  */
 export function categoryColor(category, isDark) {
   if (!category) return isDark ? FALLBACK_COLOR_DARK : FALLBACK_COLOR;
+  if (category.custom) return category.color;
   if (isDark && CATEGORY_COLORS_DARK[category.name]) {
     return CATEGORY_COLORS_DARK[category.name];
   }
