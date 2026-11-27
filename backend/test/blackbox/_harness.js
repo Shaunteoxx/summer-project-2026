@@ -14,7 +14,9 @@ import webpush from "web-push";
 export const SECRET = "test-jwt-secret-at-least-32-characters-long";
 export const CRON_SECRET = "test-cron-secret-at-least-32-characters-long";
 
-export async function boot(dbName, { now } = {}) {
+// `host` pins the address requests arrive from. `localhost` can connect over ::1
+// or 127.0.0.1 from one request to the next, which a per-IP limit counts apart.
+export async function boot(dbName, { now, host = "localhost" } = {}) {
   if (now) mock.timers.enable({ apis: ["Date"], now: Date.parse(now) });
 
   const mongo = await MongoMemoryServer.create();
@@ -52,7 +54,7 @@ export async function boot(dbName, { now } = {}) {
 
   const server = app.listen(0);
   await once(server, "listening");
-  const base = `http://localhost:${server.address().port}`;
+  const base = `http://${host}:${server.address().port}`;
 
   const call = async (path, token, method = "GET", body, headers = {}) => {
     const res = await fetch(`${base}${path}`, {
