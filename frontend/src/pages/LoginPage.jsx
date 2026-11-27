@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
 import { setToken } from "@/api/client";
 import { demoLogin } from "@/api/endpoints";
+import { googleSignInUrl } from "@/lib/oauthNonce";
 import { EASE } from "@/animations/variants";
 
 export default function LoginPage() {
@@ -29,7 +30,7 @@ export default function LoginPage() {
   }, [user, loading, navigate]);
 
   const handleGoogle = () => {
-    window.location.href = `${import.meta.env.VITE_API_URL || ""}/api/auth/google`;
+    window.location.href = googleSignInUrl();
   };
 
   const handleDemo = async () => {

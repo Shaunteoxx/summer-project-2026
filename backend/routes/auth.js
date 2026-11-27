@@ -35,6 +35,9 @@ const cookieOptions = {
   path: "/api/auth/google/callback",
 };
 const oauthFailure = `${env.clientUrl}/login?error=oauth`;
+// What the app may send as its sign-in nonce. No "." (it separates the nonce
+// inside the state) and nothing that would need escaping in the redirect.
+const NONCE_RE = /^[A-Za-z0-9_-]{16,128}$/;
 
 function readCookie(req, name) {
   const entry = (req.headers.cookie || "")
@@ -51,8 +54,13 @@ function validState(actual, expected) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// The app's nonce rides inside the state, so the cookie check covers it, and
+// goes back with the token. The app takes a token only with the nonce it made,
+// which stops a link carrying someone else's token from signing anyone in.
 router.get("/google", (req, res, next) => {
-  const state = crypto.randomBytes(32).toString("base64url");
+  const { nonce } = req.query;
+  if (typeof nonce !== "string" || !NONCE_RE.test(nonce)) return res.redirect(oauthFailure);
+  const state = `${crypto.randomBytes(32).toString("base64url")}.${nonce}`;
   res.cookie(stateCookie, state, cookieOptions);
   passport.authenticate("google", {
     scope: ["profile", "email"],
@@ -67,6 +75,7 @@ router.get(
     const expected = readCookie(req, stateCookie);
     res.clearCookie(stateCookie, { ...cookieOptions, maxAge: undefined });
     if (!validState(req.query.state, expected)) return res.redirect(oauthFailure);
+    res.locals.nonce = expected.split(".")[1];
     next();
   },
   passport.authenticate("google", { session: false, failureRedirect: oauthFailure }),

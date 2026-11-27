@@ -317,7 +317,7 @@ takes an `X-Cron-Secret` header instead.
 |--------|----------|-------------|
 | GET | `/healthz` | Liveness check |
 | GET | `/readyz` | Readiness check: 503 until MongoDB answers (also at `/api/health`) |
-| GET | `/api/auth/google` | Start Google OAuth |
+| GET | `/api/auth/google` | Start Google OAuth (needs `?nonce=`, returned with the token) |
 | GET | `/api/auth/google/callback` | OAuth callback → redirects with JWT |
 | POST | `/api/auth/demo` | Start a private demo sandbox and sign into it |
 | POST | `/api/auth/demo/sample` | Fill the demo sandbox with sample history (`replace: true` overwrites existing entries) |
