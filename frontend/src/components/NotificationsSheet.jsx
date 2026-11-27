@@ -1,9 +1,11 @@
-import { Share, SquarePlus } from "lucide-react";
+import { Share, SquarePlus, WifiOff } from "lucide-react";
 
 import BottomSheet from "@/components/BottomSheet";
+import EmptyState from "@/components/EmptyState";
 import SwitchRow from "@/components/SwitchRow";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { detectedTimeZone } from "@/lib/push";
 
 function formatHour(hour) {
@@ -13,9 +15,11 @@ function formatHour(hour) {
 
 export const DEFAULT_HOURS = { morningBudget: 8, dailyReminder: 21 };
 
-export function notificationsMeta({ status, types }, hours) {
+export function notificationsMeta({ status, types, choices }, hours) {
   if (status === "ios-install") return "Add to Home Screen to turn on";
   if (status === "blocked") return "Blocked in browser settings";
+  if (choices === "loading") return "Loading…";
+  if (choices === "failed") return "Couldn't Load";
   if (types.morningBudget && types.dailyReminder) return "Morning and evening";
   if (types.morningBudget) return `Morning · ${formatHour(hours.morningBudget)}`;
   if (types.dailyReminder) return `Evening · ${formatHour(hours.dailyReminder)}`;
@@ -35,7 +39,9 @@ const TIME_ZONES = (() => {
  * Home Screen step instead, because push doesn't exist until then.
  */
 export default function NotificationsSheet({ open, onClose, notifications, user, toast }) {
-  const { status, busy, types } = notifications;
+  const { status, busy, types, choices } = notifications;
+  // Blocked says enough on its own: nothing arrives whatever the server holds.
+  const unknown = status !== "blocked" && choices !== "known";
   const hours = { ...DEFAULT_HOURS, ...user?.notificationHours };
   const saved = user?.timezone || "";
   const detected = detectedTimeZone();
@@ -124,12 +130,37 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
               system settings, then reopen this page.
             </p>
           )}
+          {unknown && choices === "failed" && (
+            <EmptyState
+              icon={WifiOff}
+              // A sheet, not a page: the page's headroom would push the
+              // settings off the bottom.
+              className="pb-3 pt-2"
+              title="Couldn't Load Notifications"
+              body="Check your connection and try again."
+              action={
+                <Button className="mt-[22px] w-auto px-5" onClick={notifications.reload}>
+                  Try Again
+                </Button>
+              }
+            />
+          )}
           {OPTIONS.map((option) => (
             <SwitchRow
               key={option.type}
               checked={types[option.type]}
               onChange={(on) => toggle(option, on)}
-              disabled={busy || status === "blocked"}
+              disabled={busy || unknown || status === "blocked"}
+              // No switch drawn until the server has said: one in the off
+              // position would be a claim.
+              placeholder={
+                unknown &&
+                (choices === "loading" ? (
+                  <Skeleton className="h-7 w-[52px] shrink-0 rounded-full bg-surface-3" />
+                ) : (
+                  <span className="w-[52px] shrink-0" />
+                ))
+              }
               label={option.label}
               description={option.description}
             />

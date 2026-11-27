@@ -193,20 +193,17 @@ describe("this device's choices", () => {
 });
 
 describe("choices not loaded yet, or failed to load", () => {
-  // known bug, see drafts/t17/01-push-choices-read-off-when-unknown.md
-  it.fails("does not call notifications Off while this device's choices are still loading", async () => {
+  it("does not call notifications Off while this device's choices are still loading", async () => {
     await openSubscribed(BOTH, { fetchPushSubscription: never });
     expect(row()?.textContent).not.toBe("NotificationsOff");
   });
 
-  // known bug, see drafts/t17/01-push-choices-read-off-when-unknown.md
-  it.fails("does not call notifications Off when this device's choices failed to load", async () => {
+  it("does not call notifications Off when this device's choices failed to load", async () => {
     await openSubscribed(BOTH, { fetchPushSubscription: refusal(500) });
     expect(row()?.textContent).not.toBe("NotificationsOff");
   });
 
-  // known bug, see drafts/t17/01-push-choices-read-off-when-unknown.md
-  it.fails("turning the morning budget on after a failed load does not turn the evening reminder off", async () => {
+  it("turning the morning budget on after a failed load does not turn the evening reminder off", async () => {
     // The server holds both choices for this device; only reading them failed.
     const { server } = await openSubscribed(BOTH, { fetchPushSubscription: refusal(500) });
     await openSheet();
@@ -214,6 +211,43 @@ describe("choices not loaded yet, or failed to load", () => {
     for (const [body] of server.api.savePushSubscription.mock.calls) {
       expect(body.types.dailyReminder).toBe(true);
     }
+  });
+  it("neither switch can be tapped while loading", async () => {
+    const { server, device } = await openSubscribed(BOTH, { fetchPushSubscription: never });
+    expect(row()).toHaveTextContent("Loading");
+    await openSheet();
+    expect(morning()).toBeDisabled();
+    expect(evening()).toBeDisabled();
+    await tap(morning());
+    expect(device.requestPermission).not.toHaveBeenCalled();
+    expect(server.api.savePushSubscription).not.toHaveBeenCalled();
+  });
+
+  it.each([["a server error", refusal(500)], ["no network", refusal(0)], ["a rate limit", refusal(429, "Too many requests")]])(
+    "after %s says it couldn't load, stays signed in, and Try Again shows the choices",
+    async (_, fails) => {
+      let failing = true;
+      await openSubscribed(BOTH, { fetchPushSubscription: async () => (failing ? fails() : { types: BOTH }) });
+      expect(row()).toHaveTextContent("Couldn't Load");
+      const sheet = await openSheet();
+      expect(sheet).toHaveTextContent("Couldn't Load Notifications");
+      expect(morning()).toBeDisabled();
+      expect(evening()).toBeDisabled();
+      failing = false;
+      await tap(within(sheet).getByRole("button", { name: "Try Again" }));
+      expect(sheet).not.toHaveTextContent("Couldn't Load");
+      expect(morning()).toBeChecked();
+      expect(evening()).toBeChecked();
+      expect(row()).toHaveTextContent("Morning and evening");
+    },
+  );
+
+  it("a 404 is a real Off, and the switches work", async () => {
+    const { server } = await openMore({ push: { permission: "granted", subscribed: true } });
+    const sheet = await openSheet();
+    expect(sheet).not.toHaveTextContent("Couldn't Load");
+    await tap(morning());
+    expect(server.api.savePushSubscription.mock.calls[0][0]).toMatchObject({ types: MORNING_ONLY });
   });
 });
 

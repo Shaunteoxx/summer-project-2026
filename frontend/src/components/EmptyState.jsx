@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 /**
  * The one shape every "there's nothing here yet" moment takes: a 52px tile, a
  * line naming the gap, a sentence explaining what fills it, and at most one
@@ -8,9 +10,9 @@
  * need weight. The action is sized to its label instead of running full width,
  * so an empty screen doesn't look like a form waiting to be submitted.
  */
-export default function EmptyState({ icon: Icon, title, body, action }) {
+export default function EmptyState({ icon: Icon, title, body, action, className }) {
   return (
-    <div className="px-6 pt-[74px] text-center">
+    <div className={cn("px-6 pt-[74px] text-center", className)}>
       <span className="mx-auto grid h-[52px] w-[52px] place-items-center rounded-lg bg-surface-2 text-ink-3">
         <Icon className="h-6 w-6" strokeWidth={1.6} />
       </span>
