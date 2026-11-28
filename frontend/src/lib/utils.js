@@ -121,12 +121,17 @@ export function localToday() {
 // currencyDisplay: "narrowSymbol" } and thread a stored ISO 4217 code through.
 export const LOCALE = "en-SG";
 
+/**
+ * Whether `n` prints with a minus sign at `decimals` places. Anything that
+ * rounds to zero prints unsigned: -0 and float dust (0.3 - 0.1 - 0.2) would
+ * otherwise read as "-$0.00".
+ */
+export const showsMinus = (n, decimals = 2) =>
+  n < 0 && Math.round(Math.abs(n) * 10 ** decimals) > 0;
+
 export function formatMoney(value, currency = "$") {
   const n = Number(value) || 0;
-  // Anything that rounds to zero at two decimals prints unsigned: -0 and float
-  // dust (0.3 - 0.1 - 0.2) would otherwise read as "-$0.00".
-  const negative = Math.round(Math.abs(n) * 100) > 0 && n < 0;
-  return `${negative ? "-" : ""}${currency}${Math.abs(n).toLocaleString(LOCALE, {
+  return `${showsMinus(n) ? "-" : ""}${currency}${Math.abs(n).toLocaleString(LOCALE, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;

@@ -11,6 +11,18 @@ const DEMO_BLOCKED = { message: "Notifications aren't available in the demo." };
 export const MAX_SUBSCRIPTIONS_PER_USER = 10;
 const TYPE_NAMES = Object.keys(NOTIFICATION_TYPES);
 
+/** Past the cap, the least recently saved other devices make room. */
+async function makeRoomFor(userId, endpoint) {
+  const others = await PushSubscription.find({ userId, endpoint: { $ne: endpoint } })
+    .sort({ updatedAt: 1, _id: 1 })
+    .select("_id")
+    .lean();
+  const excess = others.length - (MAX_SUBSCRIPTIONS_PER_USER - 1);
+  if (excess > 0) {
+    await PushSubscription.deleteMany({ _id: { $in: others.slice(0, excess).map((o) => o._id) } });
+  }
+}
+
 const presentTypes = (sub) =>
   Object.fromEntries(TYPE_NAMES.map((name) => [name, !!sub?.types?.[name]]));
 
@@ -80,15 +92,7 @@ export async function saveSubscription(req, res) {
     { upsert: true, new: true, runValidators: true }
   ).lean();
 
-  // Past the cap, the least recently saved other devices make room.
-  const others = await PushSubscription.find({ userId: req.user._id, endpoint: { $ne: endpoint } })
-    .sort({ updatedAt: 1, _id: 1 })
-    .select("_id")
-    .lean();
-  const excess = others.length - (MAX_SUBSCRIPTIONS_PER_USER - 1);
-  if (excess > 0) {
-    await PushSubscription.deleteMany({ _id: { $in: others.slice(0, excess).map((o) => o._id) } });
-  }
+  await makeRoomFor(req.user._id, endpoint);
 
   if (timezone && timezone !== req.user.timezone) {
     req.user.timezone = timezone;

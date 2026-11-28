@@ -1,5 +1,5 @@
 import User from "../models/User.js";
-import { resolveClientToday, ymd } from "../lib/validation.js";
+import { isNonText, resolveClientToday, ymd } from "../lib/validation.js";
 import { loadPeriodContext } from "../lib/periodContext.js";
 import { lifetimeSavingsFor } from "../lib/lifetime.js";
 
@@ -10,7 +10,7 @@ const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** GET /api/friends/search?q= -> users matching username (excluding self & existing friends). */
 export async function searchUsers(req, res) {
   // ?q[$ne]=x or ?q=a&q=b arrive as an object or a list, not text.
-  if (req.query.q !== undefined && typeof req.query.q !== "string") {
+  if (isNonText(req.query.q)) {
     return res.status(400).json({ message: "q must be text" });
   }
   const q = (req.query.q || "").trim().slice(0, 50);

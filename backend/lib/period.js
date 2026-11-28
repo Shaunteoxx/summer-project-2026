@@ -82,6 +82,10 @@ export function termEnd(start, months) {
   return clamped ? next : addDaysYmd(next, -1);
 }
 
+/** The cycles of every term, in the order the terms are given. */
+export const cyclesOfTerms = (terms, savingsByMonth) =>
+  terms.flatMap((term) => cyclesOfTerm(term, savingsByMonth));
+
 export function savesForPeriod(days) {
   return Math.max(1, Math.round((BASE_SAVES * days) / BASE_SAVE_DAYS));
 }
@@ -289,7 +293,7 @@ export function createPeriodResolver({
   terms = [],
 } = {}) {
   if (mode === "term") {
-    return searcher(terms.flatMap((term) => cyclesOfTerm(term, savingsByMonth)));
+    return searcher(cyclesOfTerms(terms, savingsByMonth));
   }
   if (mode !== "days") {
     return (value) => monthPeriodOf(value, savingsByMonth);

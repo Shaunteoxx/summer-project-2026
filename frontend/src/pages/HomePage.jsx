@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Plus,
   Receipt,
-  WifiOff,
 } from "lucide-react";
 
 import PageWrapper from "@/components/PageWrapper";
@@ -17,6 +16,7 @@ import StreakCard from "@/components/StreakCard";
 import CategoryIcon from "@/components/CategoryIcon";
 import RepeatBadge from "@/components/RepeatBadge";
 import EntryAmount from "@/components/EntryAmount";
+import LoadFailed from "@/components/LoadFailed";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchHomeStats, fetchTransactions } from "@/api/endpoints";
@@ -338,16 +338,7 @@ export default function HomePage() {
       )}
 
       {statsFailed && !loading && (
-        <EmptyState
-          icon={WifiOff}
-          title="Couldn't Load Your Stats"
-          body="Check your connection and try again."
-          action={
-            <Button className="mt-[22px] w-auto px-5" onClick={loadStats}>
-              Try Again
-            </Button>
-          }
-        />
+        <LoadFailed title="Couldn't Load Your Stats" onRetry={loadStats} />
       )}
 
       {!newUser && !statsFailed && (

@@ -42,7 +42,12 @@ export async function sendToUser(
           body,
           // A phone that is off at 9pm still gets it when it wakes, but not the
           // next morning. `topic` collapses an undelivered backlog to one.
-          { timeout: SEND_TIMEOUT_MS, TTL: 6 * 60 * 60, urgency: "normal", ...(payload.tag ? { topic: payload.tag } : {}) }
+          {
+            timeout: SEND_TIMEOUT_MS,
+            TTL: 6 * 60 * 60,
+            urgency: "normal",
+            ...(payload.tag ? { topic: payload.tag } : {}),
+          }
         );
         sent += 1;
         await PushSubscription.updateOne({ _id: sub._id }, { $set: { lastSuccessAt: new Date() } });
