@@ -1,4 +1,4 @@
-import { createContext, useContext, useCallback, useRef, useState } from "react";
+import { createContext, useContext, useCallback, useMemo, useRef, useState } from "react";
 import ToastViewport from "@/components/ToastViewport";
 
 const ToastContext = createContext(null);
@@ -48,8 +48,15 @@ export function ToastProvider({ children }) {
   const error = useCallback((message, opts) => show({ message, variant: "error", ...opts }), [show]);
   const info = useCallback((message, opts) => show({ message, variant: "info", ...opts }), [show]);
 
+  // The same object from one toast to the next, so an effect that depends on
+  // `toast` doesn't run again because it showed one.
+  const value = useMemo(
+    () => ({ show, success, error, info, dismiss }),
+    [show, success, error, info, dismiss]
+  );
+
   return (
-    <ToastContext.Provider value={{ show, success, error, info, dismiss }}>
+    <ToastContext.Provider value={value}>
       {children}
       <ToastViewport toasts={toasts} onDismiss={dismiss} />
     </ToastContext.Provider>

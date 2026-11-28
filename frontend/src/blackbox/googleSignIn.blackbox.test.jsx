@@ -194,11 +194,7 @@ describe("when the account cannot be fetched after signing in (only a 401 ends a
 describe("a cancelled or failed Google sign-in", () => {
   const MESSAGE = "Google sign-in could not be completed. Please try again.";
 
-  // The bug below logs React's "Maximum update depth" on every pass.
-  const cancel = async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    await comeBack("/login?error=oauth");
-  };
+  const cancel = () => comeBack("/login?error=oauth");
 
   it("lands on the sign-in screen, signed out, and says what happened", async () => {
     await cancel();
@@ -212,8 +208,7 @@ describe("a cancelled or failed Google sign-in", () => {
     expect(screen.queryByText(MESSAGE)).not.toBeInTheDocument();
   });
 
-  // known bug, see drafts/t16/01-oauth-error-toast-loops-forever.md
-  it.fails("says it once", async () => {
+  it("says it once", async () => {
     await cancel();
     await waitFor(() => expect(screen.getAllByText(MESSAGE).length).toBeGreaterThan(0));
     expect(screen.getAllByText(MESSAGE)).toHaveLength(1);

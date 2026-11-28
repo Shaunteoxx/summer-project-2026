@@ -18,11 +18,14 @@ export default function LoginPage() {
   const [params] = useSearchParams();
   const [demoLoading, setDemoLoading] = useState(false);
 
+  // Said once per visit: StrictMode runs the effect twice on arrival, before
+  // the address has lost the reason.
+  const toldSignInFailed = useRef(false);
   useEffect(() => {
-    if (params.get("error") === "oauth") {
-      toast.error("Google sign-in could not be completed. Please try again.");
-      navigate("/login", { replace: true });
-    }
+    if (params.get("error") !== "oauth" || toldSignInFailed.current) return;
+    toldSignInFailed.current = true;
+    toast.error("Google sign-in could not be completed. Please try again.");
+    navigate("/login", { replace: true });
   }, [navigate, params, toast]);
 
   useEffect(() => {
@@ -49,9 +52,7 @@ export default function LoginPage() {
   // A visitor whose demo was retired to make room is told why, with a way
   // straight back in (ADR 0007). The request layer sends them here with the
   // reason in the address; it goes once said, like the sign-in error above.
-  // Said once per visit, not once per run of this effect: showing a toast
-  // re-renders with a new `toast`, which runs the effect again before the
-  // address has lost the reason.
+  // Said once per visit, for the same reason as above.
   const toldDemoFull = useRef(false);
   useEffect(() => {
     if (params.get("ended") !== "demo-full" || toldDemoFull.current) return;
