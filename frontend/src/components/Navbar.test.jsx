@@ -1,7 +1,7 @@
 // The demo banner's "Load Sample Data". Loading replaces every entry, so the
 // part worth pinning is that it asks first when there's something to lose.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
@@ -15,8 +15,9 @@ vi.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({ user: mockUser, logout: vi.fn() }),
 }));
 const toastError = vi.fn();
+const toastInfo = vi.fn();
 vi.mock("@/hooks/useToast", () => ({
-  useToast: () => ({ error: (...a) => toastError(...a) }),
+  useToast: () => ({ error: (...a) => toastError(...a), info: (...a) => toastInfo(...a) }),
 }));
 
 // Not under test, and it needs a ThemeProvider.
@@ -30,6 +31,7 @@ beforeEach(() => {
   mockUser = { isDemo: true, demoSampleLoaded: false };
   loadDemoSample.mockReset();
   toastError.mockReset();
+  toastInfo.mockReset();
   assign.mockReset();
   vi.stubGlobal("location", { ...window.location, assign });
 });
@@ -86,6 +88,34 @@ describe("the demo banner", () => {
 
     expect(loadDemoSample).toHaveBeenCalledTimes(1);
     expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("says a load is already running instead of asking to replace", async () => {
+    loadDemoSample.mockRejectedValue({ response: { status: 409, data: { loading: true } } });
+    const user = userEvent.setup();
+    show();
+
+    await user.click(screen.getByRole("button", { name: "Load Sample Data" }));
+
+    expect(toastInfo).toHaveBeenCalledWith("Sample data is already loading");
+    expect(toastError).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Load Sample Data" })).toBeEnabled();
+  });
+
+  it("closes the replace prompt if another load got there first", async () => {
+    loadDemoSample
+      .mockRejectedValueOnce({ response: { status: 409, data: { existing: 3 } } })
+      .mockRejectedValueOnce({ response: { status: 409, data: { loading: true } } });
+    const user = userEvent.setup();
+    show();
+
+    await user.click(screen.getByRole("button", { name: "Load Sample Data" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    await user.click(sheet.getByRole("button", { name: "Replace" }));
+
+    expect(toastInfo).toHaveBeenCalledWith("Sample data is already loading");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("says so when loading fails", async () => {
