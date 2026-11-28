@@ -43,6 +43,13 @@ export default function Navbar() {
       window.location.assign("/");
     } catch (err) {
       setLoadingSample(false);
+      // Another tab or a second tap got there first. Nothing to replace and
+      // nothing failed, so say that and drop any prompt that was open.
+      if (err?.response?.data?.loading) {
+        setReplacing(null);
+        toast.info("Sample data is already loading");
+        return;
+      }
       if (err?.response?.status === 409) {
         setReplacing(err.response.data?.existing ?? 0);
         return;
