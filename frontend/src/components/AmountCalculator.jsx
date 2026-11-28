@@ -122,6 +122,7 @@ export default function AmountCalculator({ initialValue, tone, onApply, onCancel
   }
   const canApply =
     rounded !== null && blockedReason === null && !isPartialZero && rounded > 0;
+  const applyLabel = canApply ? `Use ${formatMoney(rounded)}` : "Use Amount";
 
   // The sheet was already open when this mounted, so its focus effect has
   // been and gone — take focus here or the hardware keyboard has no target.
@@ -255,7 +256,18 @@ export default function AmountCalculator({ initialValue, tone, onApply, onCancel
           disabled={!canApply}
           className="flex-[2]"
         >
-          {canApply ? `Use ${formatMoney(rounded)}` : "Use Amount"}
+          {/* A size container, so the largest amounts shrink to the button
+              rather than widening it off a 320px screen. It reaches into the
+              padding to keep the type as large as it can. 0.56em is a little
+              more than one character, so the estimate errs towards fitting. */}
+          <span
+            style={{ "--label-chars": applyLabel.length }}
+            className="-mx-3 min-w-0 flex-1 [container-type:inline-size]"
+          >
+            <span className="block text-[length:min(15px,calc(100cqi/(var(--label-chars)*0.56)))]">
+              {applyLabel}
+            </span>
+          </span>
         </Button>
       </div>
     </motion.div>
