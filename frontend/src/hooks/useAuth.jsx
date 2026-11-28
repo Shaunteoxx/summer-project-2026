@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { fetchMe, refreshSession, endSession } from "@/api/endpoints";
 import { getToken, setToken, clearToken, tokenIsStale } from "@/api/client";
-import { currentSubscription } from "@/lib/push";
+import { dropSubscription } from "@/lib/push";
 
 const AuthContext = createContext(null);
 
@@ -74,11 +74,7 @@ export function AuthProvider({ children }) {
   const logout = useCallback(async () => {
     // The server drops this user's devices on sign-out; dropping the browser's
     // side too means whoever signs in next here starts with reminders off.
-    try {
-      await (await currentSubscription())?.unsubscribe();
-    } catch {
-      // Best effort.
-    }
+    await dropSubscription();
     try {
       await endSession();
     } catch {
