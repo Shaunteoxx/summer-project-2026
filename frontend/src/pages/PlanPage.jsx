@@ -93,7 +93,10 @@ export default function PlanPage() {
 
   // Not on a visit that came here for the pace card: the tour would start by
   // scrolling away from the one thing the reader tapped through to see.
-  useTour("plan", !loading && income > 0 && navState?.focus !== "pace");
+  useTour(
+    "plan",
+    !loading && !budgetPeriod.unknown && income > 0 && navState?.focus !== "pace"
+  );
 
   return (
     <PageWrapper>
@@ -109,7 +112,7 @@ export default function PlanPage() {
         </p>
       </motion.div>
 
-      {loading ? (
+      {loading || (budgetPeriod.unknown && !budgetPeriod.failed) ? (
         /* Same shapes as the real content: a bare centred figure, then three
            cards. Skeletons sized to what they replace so nothing jumps. */
         <div className="mt-[22px]">
@@ -132,6 +135,8 @@ export default function PlanPage() {
         </div>
       ) : failed ? (
         <LoadFailed title="Couldn't Load Your Plan" onRetry={load} />
+      ) : noPeriod && budgetPeriod.unknown ? (
+        <LoadFailed title="Couldn't Load Your Budget Period" onRetry={budgetPeriod.refresh} />
       ) : income <= 0 ? (
         /* Three different situations reach `income <= 0`, and one button can't
            be honest about all of them.

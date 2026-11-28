@@ -273,3 +273,34 @@ describe("Friends in the demo (ADR 0006)", () => {
     expect(screen.queryByRole("button", { name: /Friends/ })).not.toBeInTheDocument();
   });
 });
+
+describe("when the budget period isn't known", () => {
+  const guess = (failed, refresh = vi.fn()) => ({
+    ...monthPeriod(),
+    noun: "period",
+    current: null,
+    unknown: true,
+    failed,
+    refresh,
+  });
+
+  it("names no mode on either budget row, and a tap retries", async () => {
+    const refresh = vi.fn();
+    mockPeriod = guess(true, refresh);
+    renderAt();
+    const row = screen.getByRole("button", { name: /Budget Period/ });
+    expect(row).toHaveTextContent("Couldn't load");
+    expect(row).not.toHaveTextContent(/Month|Resets/);
+    const savings = screen.getByRole("button", { name: /Savings Target/ });
+    expect(savings).toHaveTextContent("Couldn't load");
+    await userEvent.setup().click(row);
+    expect(refresh).toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("says it is loading until the period answers", () => {
+    mockPeriod = guess(false);
+    renderAt();
+    expect(screen.getByRole("button", { name: /Budget Period/ })).toHaveTextContent("Loading…");
+  });
+});

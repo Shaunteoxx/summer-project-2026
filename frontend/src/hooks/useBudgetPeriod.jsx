@@ -18,7 +18,7 @@ const BudgetPeriodContext = createContext(null);
  * Until the period has loaded, and after a load that failed, the fields hold
  * month mode so the app isn't blocked, but `unknown` says it is a guess: a
  * screen whose words depend on the mode waits, or says `failed` and offers
- * `refresh`.
+ * `refresh`. `noun` is already safe to print: it says "period" while unknown.
  */
 export function BudgetPeriodProvider({ children }) {
   const { user } = useAuth();
@@ -73,8 +73,9 @@ export function BudgetPeriodProvider({ children }) {
     refresh: load,
     // Convenience for the many "this month" / "this period" strings. Term
     // cycles are calendar months, so they take the reader-familiar word too;
-    // only days mode budgets a window that isn't a month.
-    noun: state.mode === "days" ? "period" : "month",
+    // only days mode budgets a window that isn't a month. Unknown takes
+    // "period" as well, the one word that is true in every mode.
+    noun: !known || state.mode === "days" ? "period" : "month",
   };
 
   return (

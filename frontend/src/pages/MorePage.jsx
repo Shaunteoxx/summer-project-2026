@@ -135,8 +135,16 @@ export default function MorePage() {
     setEditOpen(true);
   };
 
+  // Both budget rows are about the mode. While it isn't known they say so, and
+  // a tap asks again rather than opening a sheet filled in for month mode.
+  const periodGap = period.unknown ? (period.failed ? "Couldn't load" : "Loading…") : null;
+  const retryPeriod = () => {
+    if (period.failed) period.refresh();
+  };
+
   const openSavings = () => {
     if (guard()) return;
+    if (period.unknown) return retryPeriod();
     // Days mode edits the running period's own target, so there's nothing to
     // edit while no period is running.
     if (isDays && !period.current) {
@@ -148,6 +156,7 @@ export default function MorePage() {
 
   const openPeriod = () => {
     if (guard()) return;
+    if (period.unknown) return retryPeriod();
     setPeriodOpen(true);
   };
 
@@ -277,7 +286,8 @@ export default function MorePage() {
           title="Budget Period"
           data-tour="more.period"
           meta={
-            !isDays && !isTerm
+            periodGap ??
+            (!isDays && !isTerm
               ? "Resets on the 1st"
               : period.current
                 ? isTerm
@@ -287,10 +297,10 @@ export default function MorePage() {
                   ? isTerm
                     ? "Ended — set up the next one"
                     : "Ended — start the next one"
-                  : "Not set up yet"
+                  : "Not set up yet")
           }
           value={
-            (isDays || isTerm) && period.status !== "active" ? (
+            periodGap ? null : (isDays || isTerm) && period.status !== "active" ? (
               <span className="shrink-0 rounded-xs bg-surface-2 px-1.5 py-[3px] text-[11px] font-medium text-ink-2">
                 Action Needed
               </span>
@@ -311,15 +321,16 @@ export default function MorePage() {
           title="Savings Target"
           data-tour="more.savings"
           meta={
-            isDays
+            periodGap ??
+            (isDays
               ? period.current
                 ? `${formatPeriodLabel(period.current)} · reserved first`
                 : "Start a period to set one"
               : repeatSavingsOn
                 ? `${monthName(now.getMonth())} · repeats monthly`
-                : `${monthName(now.getMonth())} · reserved first`
+                : `${monthName(now.getMonth())} · reserved first`)
           }
-          value={<RowValue strong>{formatMoney(currentSavings)}</RowValue>}
+          value={periodGap ? null : <RowValue strong>{formatMoney(currentSavings)}</RowValue>}
           onClick={openSavings}
         />
         <Row

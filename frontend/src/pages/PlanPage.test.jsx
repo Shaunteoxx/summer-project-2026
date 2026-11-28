@@ -229,3 +229,38 @@ describe("when the streak fails to load", () => {
     expect(screen.queryByText("Couldn't Load Your Plan")).not.toBeInTheDocument();
   });
 });
+
+describe("when the budget period isn't known", () => {
+  const guess = (over = {}) => ({
+    loading: false,
+    mode: "month",
+    noun: "period",
+    status: "active",
+    current: null,
+    term: null,
+    history: [],
+    unknown: true,
+    failed: true,
+    refresh: vi.fn(),
+    ...over,
+  });
+
+  it("says the period couldn't load rather than that none is set up", async () => {
+    await show({ period: null }, guess());
+    expect(await screen.findByText("Couldn't Load Your Budget Period")).toBeInTheDocument();
+    expect(screen.queryByText("No Budget Period Running Yet")).not.toBeInTheDocument();
+  });
+
+  it("names no month over an unfunded window", async () => {
+    await show({ periodExpenses: 20 }, guess());
+    expect(await screen.findByText("No Income This Period")).toBeInTheDocument();
+    expect(screen.queryByText(/this month|rest of your month/i)).not.toBeInTheDocument();
+  });
+
+  it("waits while the period is still loading", async () => {
+    await show({ period: null }, guess({ failed: false }));
+    await new Promise((done) => setTimeout(done, 0));
+    expect(screen.queryByText("No Budget Period Running Yet")).not.toBeInTheDocument();
+    expect(screen.queryByText(/No Income/)).not.toBeInTheDocument();
+  });
+});
