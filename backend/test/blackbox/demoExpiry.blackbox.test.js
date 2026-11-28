@@ -229,7 +229,7 @@ describe("a full demo pool evicts the oldest (ADR 0007)", () => {
     assert.equal((await entries(real.token)).length, 1);
   });
 
-  it("holds the cap when many visitors arrive at once", { todo: "known bug, see drafts/t20/01-demo-cap-overshoot.md" }, async () => {
+  it("holds the cap when many visitors arrive at once", async () => {
     await startDemos(CAP);
     const started = await Promise.all(
       Array.from({ length: CAP * 4 }, () => api.call("/api/auth/demo", null, "POST")),
@@ -237,6 +237,54 @@ describe("a full demo pool evicts the oldest (ADR 0007)", () => {
     for (const r of started) assert.equal(r.status, 200);
     const live = await api.models.User.countDocuments({ isDemo: true });
     assert.ok(live <= CAP, `${live} demos live, cap ${CAP}`);
+  });
+});
+
+// ADR 0007, amended 2026-11-28: a visitor whose sandbox was retired to make
+// room is told the demo was full, not just signed out.
+describe("a retired demo says why it ended", () => {
+  const me = (token) => api.call("/api/auth/me", token);
+
+  it("tells the oldest visitor the demo was full", async () => {
+    const [oldest] = await startDemos(CAP);
+    await startDemos(1);
+    const r = await me(oldest.token);
+    assert.equal(r.status, 401);
+    assert.equal(r.body.reason, "demo-full");
+  });
+
+  it("tells a newcomer retired in a burst the same", async () => {
+    await startDemos(CAP);
+    const started = await Promise.all(
+      Array.from({ length: CAP * 4 }, () => api.call("/api/auth/demo", null, "POST")),
+    );
+    const answers = await Promise.all(started.map((r) => me(r.body.token)));
+    const ended = answers.filter((r) => r.status !== 200);
+    assert.ok(ended.length >= CAP * 3, `${ended.length} ended`);
+    for (const r of ended) assert.deepEqual([r.status, r.body.reason], [401, "demo-full"]);
+  });
+
+  it("keeps the expired demo's own message", async () => {
+    const demo = await startDemo();
+    at(demo.born + TTL + 1);
+    const r = await me(demo.token);
+    assert.equal(r.status, 401);
+    assert.equal(r.body.message, "Demo expired, please start a new one");
+    assert.equal(r.body.reason, undefined);
+  });
+
+  it("says nothing of the kind once the visitor signs out", async () => {
+    const demo = await startDemo();
+    assert.equal((await api.call("/api/auth/logout", demo.token, "POST")).status < 300, true);
+    const r = await me(demo.token);
+    assert.equal(r.status, 401);
+    assert.equal(r.body.reason, undefined);
+  });
+
+  it("leaves no trace of the retired demo's id behind", async () => {
+    const [oldest] = await startDemos(CAP);
+    await startDemos(1);
+    assert.deepEqual(await traces(oldest.id), []);
   });
 });
 

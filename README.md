@@ -421,7 +421,8 @@ Optional:
 - `MORNING_BUDGET_HOUR` and `DAILY_REMINDER_HOUR` set the local hour each
   notification goes out (defaults 8 and 21).
 - `DEMO_MAX_LIVE` caps how many demo sandboxes can exist at once (default 200).
-  When it's reached, the oldest are deleted to make room.
+  When it's reached, the oldest are deleted to make room, and their visitors
+  are told on the sign-in screen that the demo was full.
 
 ### Rate limits
 

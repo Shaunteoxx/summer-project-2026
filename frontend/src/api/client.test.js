@@ -14,6 +14,7 @@ let base;
 let api;
 let setToken;
 let getToken;
+let signedOutPath;
 const seen = [];
 
 const ANSWERS = {
@@ -51,7 +52,7 @@ beforeAll(async () => {
   base = `http://127.0.0.1:${server.address().port}`;
   // Read once, when the client loads, so it has to be in place before.
   vi.stubEnv("VITE_API_URL", base);
-  ({ default: api, setToken, getToken } = await import("@/api/client"));
+  ({ default: api, setToken, getToken, signedOutPath } = await import("@/api/client"));
 });
 
 afterAll(() => {
@@ -137,6 +138,18 @@ describe("what comes back", () => {
     const err = await api.get("/signed-out").catch((e) => e);
     expect(err.response.status).toBe(401);
     expect(getToken()).toBeNull();
+  });
+
+  it("sends a visitor whose demo was retired to the sign-in screen with the reason", () => {
+    expect(signedOutPath({ message: "The demo was full", reason: "demo-full" })).toBe(
+      "/login?ended=demo-full"
+    );
+  });
+
+  it("sends anyone else signed out to the sign-in screen with no reason", () => {
+    for (const body of [{ message: "Not signed in" }, { message: "Demo expired, please start a new one" }, "", undefined]) {
+      expect(signedOutPath(body)).toBe("/login");
+    }
   });
 });
 
