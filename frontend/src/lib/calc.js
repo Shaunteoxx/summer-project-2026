@@ -10,6 +10,8 @@
  * user-controlled text, and there is no reason to hand it to a JS parser.
  */
 
+import { groupThousands } from "./utils.js";
+
 export const OPERATORS = ["÷", "×", "−", "+"];
 
 const OPERATOR_SET = new Set(OPERATORS);
@@ -65,9 +67,9 @@ export function evaluate(tokens) {
   return { value, error: null };
 }
 
-/** Human-readable expression for the display line, e.g. "12.50 + 8". */
+/** Human-readable expression for the display line, e.g. "1,200.50 + 8". */
 export function formatExpression(tokens) {
-  return tokens.join(" ");
+  return tokens.map(groupThousands).join(" ");
 }
 
 function pressDigit(tokens, digit) {

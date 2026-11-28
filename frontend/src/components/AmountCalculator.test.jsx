@@ -1,0 +1,65 @@
+// The keypad is where an amount is typed. ADR 0010: thousands are grouped as
+// you type, and what is handed back is the plain number.
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+
+import AmountCalculator from "@/components/AmountCalculator";
+
+const open = (initialValue = "") => {
+  const onApply = vi.fn();
+  const { container } = render(
+    <AmountCalculator initialValue={initialValue} onApply={onApply} onCancel={vi.fn()} />
+  );
+  const press = (...keys) =>
+    keys.forEach((key) => fireEvent.keyDown(container.firstChild, { key }));
+  const expression = () => container.querySelector("[aria-hidden='true']").textContent;
+  return { press, expression, onApply };
+};
+
+describe("typing an amount on the keypad", () => {
+  it("groups thousands as each digit goes in and comes out", () => {
+    const { press, expression } = open();
+    const seen = [];
+    for (const key of ["1", "0", "0", "0", "0", "Backspace", "Backspace"]) {
+      press(key);
+      seen.push(expression());
+    }
+
+    expect(seen).toEqual(["1", "10", "100", "1,000", "10,000", "1,000", "100"]);
+  });
+
+  it("leaves the decimals as typed", () => {
+    const { press, expression } = open();
+
+    press("1", "0", "0", "0", ".");
+    expect(expression()).toBe("1,000.");
+    press("0", "5");
+    expect(expression()).toBe("1,000.05");
+  });
+
+  it("groups every entry of a sum, and a result below zero", () => {
+    const { press, expression } = open();
+
+    press("1", "0", "0", "0", "-", "2", "5", "0", "0");
+    expect(expression()).toBe("1,000 − 2,500");
+    press("=");
+    expect(expression()).toBe("-1,500");
+  });
+
+  it("hands back the plain number", () => {
+    const { press, onApply } = open();
+
+    press("1", "0", "0", "0", ".", "5");
+    fireEvent.click(screen.getByRole("button", { name: "Use $1,000.50" }));
+
+    expect(onApply).toHaveBeenCalledWith(1000.5);
+  });
+
+  it("carries on from a saved amount in the thousands", () => {
+    const { press, expression } = open("1000");
+
+    expect(expression()).toBe("1,000");
+    press("+", "1");
+    expect(expression()).toBe("1,000 + 1");
+  });
+});
