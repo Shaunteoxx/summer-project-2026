@@ -255,8 +255,8 @@ describe("a change the server does not accept", () => {
   // A refusal with a reason shows the server's own message; the fallback is for
   // a request that never landed or came back without one.
   const cases = [
-    ["a server error", refusal(500), /^Couldn't turn that on\./],
-    ["no network", refusal(0), /^Couldn't turn that on\./],
+    ["a server error", refusal(500), /^Couldn't turn on Morning Budget\./],
+    ["no network", refusal(0), /^Couldn't turn on Morning Budget\./],
     ["a rate limit", refusal(429, "Too many requests"), "Too many requests"],
   ];
 
@@ -274,9 +274,16 @@ describe("a change the server does not accept", () => {
     await openSubscribed(BOTH, { savePushSubscription: refusal(500) });
     await openSheet();
     await tap(morning());
-    expect(await toast(/^Couldn't turn that off\./)).toBeInTheDocument();
+    expect(await toast(/^Couldn't turn off Morning Budget\./)).toBeInTheDocument();
     expect(morning()).toBeChecked();
     expect(evening()).toBeChecked();
+  });
+
+  it("names the evening reminder when it is the one that fails", async () => {
+    await openSubscribed(BOTH, { savePushSubscription: refusal(500) });
+    await openSheet();
+    await tap(evening());
+    expect(await toast("Couldn't turn off Evening Reminder. Please try again.")).toBeInTheDocument();
   });
 
   it("turning one off is refused with a reason: shows it", async () => {
@@ -291,7 +298,7 @@ describe("a change the server does not accept", () => {
     const { device } = await openSubscribed(MORNING_ONLY, { removePushSubscription: refusal(500) });
     await openSheet();
     await tap(morning());
-    expect(await toast(/^Couldn't turn that off\./)).toBeInTheDocument();
+    expect(await toast(/^Couldn't turn off Morning Budget\./)).toBeInTheDocument();
     expect(morning()).toBeChecked();
     expect(device.subscription).not.toBeNull();
   });

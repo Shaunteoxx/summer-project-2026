@@ -51,20 +51,22 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
   const OPTIONS = [
     {
       type: "morningBudget",
-      label: `Morning Budget · ${formatHour(hours.morningBudget)}`,
+      name: "Morning Budget",
+      hour: hours.morningBudget,
       description: "What you can spend today, first thing.",
       turnedOn: (when) => `Morning budget on. The first arrives ${when} at ${formatHour(hours.morningBudget)}.`,
     },
     {
       type: "dailyReminder",
-      label: `Evening Reminder · ${formatHour(hours.dailyReminder)}`,
+      name: "Evening Reminder",
+      hour: hours.dailyReminder,
       description: "Only on days you haven't logged anything.",
       turnedOn: (when) =>
         `Evening reminder on. The first can come ${when === "today" ? "tonight" : when} at ${formatHour(hours.dailyReminder)}.`,
     },
   ];
 
-  const toggle = ({ type, turnedOn }, on) => {
+  const toggle = ({ type, name, turnedOn }, on) => {
     // Called straight from the tap, so the permission prompt is allowed.
     notifications
       .setType(type, on)
@@ -82,7 +84,7 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
       .catch((err) =>
         toast.error(
           err?.response?.data?.message ||
-            `Couldn't turn that ${on ? "on" : "off"}. Please try again.`
+            `Couldn't turn ${on ? "on" : "off"} ${name}. Please try again.`
         )
       );
   };
@@ -166,7 +168,7 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
                   <span className="w-[52px] shrink-0" />
                 ))
               }
-              label={option.label}
+              label={`${option.name} · ${formatHour(option.hour)}`}
               description={option.description}
             />
           ))}
