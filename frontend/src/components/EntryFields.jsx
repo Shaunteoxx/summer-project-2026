@@ -201,6 +201,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
   const categoryList = orphanCategory ? [...liveCategories, orphanCategory] : liveCategories;
   const useGrid = categoryList.length <= CATEGORY_GRID_MAX;
   const selectedCategory = categoryList.find((c) => c.name === value);
+  const selectedColor = categoryCssColor(selectedCategory);
   const errorId = `${idPrefix}-category-error`;
 
   const handleAddCategory = async () => {
@@ -319,8 +320,8 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
                 <span
                   className="grid h-6 w-6 shrink-0 place-items-center rounded-[7px]"
                   style={{
-                    backgroundColor: tint(categoryCssColor(selectedCategory)),
-                    color: categoryCssColor(selectedCategory),
+                    backgroundColor: tint(selectedColor),
+                    color: selectedColor,
                   }}
                 >
                   <selectedCategory.icon className="h-3.5 w-3.5" />
