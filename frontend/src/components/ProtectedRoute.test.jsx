@@ -77,6 +77,14 @@ describe("opening the app while the account can't be loaded", () => {
     expect(await screen.findByText("Home Screen")).toBeInTheDocument();
   });
 
+  it("Try Again goes one surface darker when pressed, like every button", async () => {
+    fetchMe.mockRejectedValue(refused(429));
+    show();
+
+    const button = await screen.findByRole("button", { name: "Try Again" });
+    expect(button).toHaveClass("bg-ink", "active:bg-ink-2", "h-11");
+  });
+
   it("a failed request keeps the session and says it couldn't connect", async () => {
     fetchMe.mockRejectedValue(new Error("Network Error"));
     show();

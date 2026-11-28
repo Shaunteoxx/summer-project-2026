@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import BrandLoader from "@/components/BrandLoader";
+import { Button } from "@/components/ui/button";
 
 export default function ProtectedRoute({ children }) {
   const { user, loading, loadError, refresh } = useAuth();
@@ -37,14 +38,9 @@ export default function ProtectedRoute({ children }) {
               ? "You're still signed in. Try again in a moment."
               : "Check your connection and try again. You're still signed in."}
           </p>
-          <button
-            type="button"
-            className="h-11 rounded-md bg-ink px-5 font-semibold text-surface disabled:opacity-60"
-            onClick={tryAgain}
-            disabled={retrying}
-          >
+          <Button type="button" className="h-11" onClick={tryAgain} disabled={retrying}>
             Try Again
-          </button>
+          </Button>
         </div>
       </main>
     );
