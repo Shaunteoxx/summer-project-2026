@@ -252,13 +252,19 @@ describe("choices not loaded yet, or failed to load", () => {
 });
 
 describe("a change the server does not accept", () => {
-  const cases = [["a server error", refusal(500)], ["no network", refusal(0)], ["a rate limit", refusal(429, "Too many requests")]];
+  // A refusal with a reason shows the server's own message; the fallback is for
+  // a request that never landed or came back without one.
+  const cases = [
+    ["a server error", refusal(500), /^Couldn't turn that on\./],
+    ["no network", refusal(0), /^Couldn't turn that on\./],
+    ["a rate limit", refusal(429, "Too many requests"), "Too many requests"],
+  ];
 
-  it.each(cases)("turning on, %s: stays off, signed in, and says so", async (_, fails) => {
+  it.each(cases)("turning on, %s: stays off, signed in, and says so", async (_, fails, says) => {
     const { device } = await openMore({ overrides: { savePushSubscription: fails } });
     await openSheet();
     await tap(morning());
-    expect(await toast(/^Couldn't turn that on\./)).toBeInTheDocument();
+    expect(await toast(says)).toBeInTheDocument();
     expect(morning()).not.toBeChecked();
     expect(row()).toHaveTextContent("NotificationsOff");
     expect(device.subscription).toBeNull();
@@ -271,6 +277,14 @@ describe("a change the server does not accept", () => {
     expect(await toast(/^Couldn't turn that off\./)).toBeInTheDocument();
     expect(morning()).toBeChecked();
     expect(evening()).toBeChecked();
+  });
+
+  it("turning one off is refused with a reason: shows it", async () => {
+    await openSubscribed(BOTH, { savePushSubscription: refusal(429, "Too many requests") });
+    await openSheet();
+    await tap(morning());
+    expect(await toast("Too many requests")).toBeInTheDocument();
+    expect(morning()).toBeChecked();
   });
 
   it("turning the last one off fails: the device stays subscribed and the switch stays on", async () => {

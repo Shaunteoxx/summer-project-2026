@@ -79,7 +79,12 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
           toast.error("Notifications are blocked for this app.");
         }
       })
-      .catch(() => toast.error(`Couldn't turn that ${on ? "on" : "off"}. Please try again.`));
+      .catch((err) =>
+        toast.error(
+          err?.response?.data?.message ||
+            `Couldn't turn that ${on ? "on" : "off"}. Please try again.`
+        )
+      );
   };
 
   const test = () =>
