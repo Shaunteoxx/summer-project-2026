@@ -1,9 +1,6 @@
 import Transfer from "../models/Transfer.js";
-import {
-  parseTransactionDate,
-  parseYmd,
-  roundMoney,
-} from "../lib/validation.js";
+import { parseTransactionDate, parseYmd } from "../lib/validation.js";
+import { checkAmount } from "../lib/entryFields.js";
 import { dayFromYmd } from "../lib/period.js";
 
 /** An account of the user's own that can still be moved through. */
@@ -33,13 +30,8 @@ export async function createTransfer(req, res) {
     return res.status(400).json({ message: "Pick two different accounts" });
   }
 
-  const numericAmount = Number(amount);
-  if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-    return res.status(400).json({ message: "Amount must be greater than zero" });
-  }
-  if (numericAmount > 1e9) {
-    return res.status(400).json({ message: "Amount is too large" });
-  }
+  const checked = checkAmount(amount);
+  if (checked.message) return res.status(400).json({ message: checked.message });
 
   const when = parseTransactionDate(date);
   if (!when) return res.status(400).json({ message: "Invalid transfer date" });
@@ -48,7 +40,7 @@ export async function createTransfer(req, res) {
     userId: req.user._id,
     from: source._id,
     to: target._id,
-    amount: roundMoney(numericAmount),
+    amount: checked.value,
     date: when,
   });
   res.status(201).json(transfer);

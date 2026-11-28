@@ -204,6 +204,31 @@ describe("creating a transfer", () => {
     }
   });
 
+  it("refuses anything that isn't a number or numeric text, storing nothing", async () => {
+    const { user, token, dbs, trust } = await scenario();
+    for (const amount of [true, [5], { value: 5 }, null, "", "five"]) {
+      const res = await transfer(token, dbs, trust, amount);
+      assert.equal(res.status, 400, JSON.stringify(amount));
+      assert.equal(res.body.message, "Amount must be greater than zero", JSON.stringify(amount));
+    }
+    assert.equal(await Transfer.countDocuments({ userId: user._id }), 0);
+  });
+
+  it("refuses an amount that rounds to $0.00 with the entry message", async () => {
+    const { user, token, dbs, trust } = await scenario();
+    const res = await transfer(token, dbs, trust, 0.004);
+    assert.equal(res.status, 400);
+    assert.equal(res.body.message, "Amount must be greater than zero");
+    assert.equal(await Transfer.countDocuments({ userId: user._id }), 0);
+  });
+
+  it("takes numeric text, stored to the cent", async () => {
+    const { token, dbs, trust } = await scenario();
+    const res = await transfer(token, dbs, trust, "12.505");
+    assert.equal(res.status, 201);
+    assert.equal(res.body.amount, 12.51);
+  });
+
   it("refuses a future date", async () => {
     const { token, dbs, trust } = await scenario();
     const res = await transfer(token, dbs, trust, 50, shift(3));
