@@ -1,7 +1,7 @@
-import { Share, SquarePlus, WifiOff } from "lucide-react";
+import { Share, SquarePlus } from "lucide-react";
 
 import BottomSheet from "@/components/BottomSheet";
-import EmptyState from "@/components/EmptyState";
+import LoadFailed from "@/components/LoadFailed";
 import SwitchRow from "@/components/SwitchRow";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -142,18 +142,12 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
             </p>
           )}
           {unknown && choices === "failed" && (
-            <EmptyState
-              icon={WifiOff}
+            <LoadFailed
               // A sheet, not a page: the page's headroom would push the
               // settings off the bottom.
               className="pb-3 pt-2"
               title="Couldn't Load Notifications"
-              body="Check your connection and try again."
-              action={
-                <Button className="mt-[22px] w-auto px-5" onClick={notifications.reload}>
-                  Try Again
-                </Button>
-              }
+              onRetry={notifications.reload}
             />
           )}
           {OPTIONS.map((option) => (

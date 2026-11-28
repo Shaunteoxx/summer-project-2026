@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Plus, Receipt, Search, WifiOff } from "lucide-react";
+import { Plus, Receipt, Search } from "lucide-react";
 
 import PageWrapper from "@/components/PageWrapper";
+import LoadFailed from "@/components/LoadFailed";
 import AccountsCard from "@/components/AccountsCard";
 import AddTransactionSheet from "@/components/AddTransactionSheet";
 import EmptyState from "@/components/EmptyState";
@@ -328,21 +329,12 @@ export default function TransactionsPage() {
         {loading ? (
           <LedgerSkeleton />
         ) : failed ? (
-          <EmptyState
-            icon={WifiOff}
+          <LoadFailed
             title="Couldn't Load Transactions"
-            body="Check your connection and try again."
-            action={
-              <Button
-                className="mt-[22px] w-auto px-5"
-                onClick={() => {
-                  setLoading(true);
-                  load();
-                }}
-              >
-                Try Again
-              </Button>
-            }
+            onRetry={() => {
+              setLoading(true);
+              load();
+            }}
           />
         ) : !hasEntries && !newUser ? (
           // A returning user whose period has nothing in it yet — the first of
