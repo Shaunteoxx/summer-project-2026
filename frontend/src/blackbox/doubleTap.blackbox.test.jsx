@@ -90,13 +90,8 @@ async function doubleTap(surface) {
   await settle();
   expect(server.api[surface.request]).toHaveBeenCalledTimes(1);
 }
-const EDITED_ENTRY = "an edited entry";
-
 describe("double-tapping save", () => {
-  it.each(SURFACES.filter((s) => s.surface !== EDITED_ENTRY))("$surface is sent once", doubleTap, 20000);
-
-  // known bug, see drafts/t19/01-edit-entry-save-not-guarded.md
-  it.fails(`${EDITED_ENTRY} is sent once`, () => doubleTap(SURFACES.find((s) => s.surface === EDITED_ENTRY)), 20000);
+  it.each(SURFACES)("$surface is sent once", doubleTap, 20000);
 
   // The guard against the second tap must let go once the save is refused.
   it.each(SURFACES)("$surface can be sent again after a failed save", async (surface) => {
