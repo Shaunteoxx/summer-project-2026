@@ -82,9 +82,12 @@ export function AmountHero({ id, amount, type, error, shake, onOpen }) {
   // entry is, not a sum with an operator applied to it later.
   const amountSign = amountSet ? (type === "income" ? "+" : "−") : "";
   const errorId = `${id}-error`;
+  const figure = `${amountSign}$${amountDisplay}`;
 
   return (
-    <motion.div animate={shake} className="text-center">
+    // A size container, so the figure can shrink to the sheet's width: the
+    // largest amount at 44px is wider than a 320px phone.
+    <motion.div animate={shake} className="text-center [container-type:inline-size]">
       <p className={`text-overline ${error ? "text-negative" : "text-ink-3"}`}>Amount</p>
       <button
         type="button"
@@ -97,13 +100,16 @@ export function AmountHero({ id, amount, type, error, shake, onOpen }) {
         }
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
+        // 44px until the line would outgrow the sheet. 0.62em is a little more
+        // than one tabular figure, so the estimate errs towards fitting.
+        style={{ "--amount-chars": figure.length }}
         className={cn(
-          "num-display mt-1.5 w-full rounded-md py-1 text-[44px] leading-[1.1] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "num-display mt-1.5 w-full whitespace-nowrap rounded-md py-1 text-[length:min(44px,calc(100cqi/(var(--amount-chars)*0.62)))] leading-[1.1] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           !amountSet && "text-ink-3",
           amountSet && type === "income" && "text-positive"
         )}
       >
-        {amountSign}${amountDisplay}
+        {figure}
       </button>
       {error && (
         <FieldError id={errorId} className="justify-center">
