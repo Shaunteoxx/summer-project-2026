@@ -8,6 +8,7 @@ import {
   addDays,
   createPeriodResolver,
   cyclesOfTerm,
+  cyclesOfTerms,
   dayFromYmd,
   daysLeftInPeriod,
   periodStatus,
@@ -76,7 +77,7 @@ export function computeStreak(transactions, restoredDays, todayStr, config = {})
   // this directly hand over only the terms.
   const windows =
     config.mode === "term"
-      ? (config.terms ?? []).flatMap((t) => cyclesOfTerm(t, config.savingsByMonth ?? {}))
+      ? cyclesOfTerms(config.terms ?? [], config.savingsByMonth ?? {})
       : config.mode === "days"
         ? (config.periods ?? [])
         : [];

@@ -5,6 +5,7 @@ import { roundMoney } from "./validation.js";
 import {
   createPeriodResolver,
   cyclesOfTerm,
+  cyclesOfTerms,
   dayFromYmd,
   latestPeriodBefore,
   periodStatus,
@@ -127,7 +128,7 @@ export async function loadPeriodContext(user, todayYmd) {
   // A term's cycles are derived, so the windows that "exist" — the ones status
   // and the lapse message ask about — are the cycles, not the term rows.
   const windows =
-    mode === "term" ? terms.flatMap((t) => cyclesOfTerm(t, savingsByMonth)) : periods;
+    mode === "term" ? cyclesOfTerms(terms, savingsByMonth) : periods;
 
   // Only the active cycle needs its funding priced here; the streak walks the
   // rest itself, from history it already holds.
