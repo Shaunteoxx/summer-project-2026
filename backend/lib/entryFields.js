@@ -58,10 +58,7 @@ export function checkDescription(raw) {
 export function checkAmount(raw) {
   // A number, or text that reads as one ("12.5"). Number() would also coerce
   // true to 1 and [5] to 5, which are not amounts anyone typed.
-  if (typeof raw !== "number" && typeof raw !== "string") {
-    return { message: "Amount must be greater than zero" };
-  }
-  const amount = Number(raw);
+  const amount = typeof raw === "number" || typeof raw === "string" ? Number(raw) : NaN;
   if (!Number.isFinite(amount) || amount <= 0) {
     return { message: "Amount must be greater than zero" };
   }

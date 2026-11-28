@@ -1,6 +1,6 @@
 import Transaction from "../models/Transaction.js";
 import Transfer from "../models/Transfer.js";
-import { HEX_COLOR, resolveClientToday, roundMoney, ymd } from "../lib/validation.js";
+import { HEX_COLOR, isNonText, resolveClientToday, roundMoney, ymd } from "../lib/validation.js";
 import { dayFromYmd } from "../lib/period.js";
 import { loadPeriodContext } from "../lib/periodContext.js";
 import { ensureCurrentMonthSavings } from "../lib/savingsCarry.js";
@@ -219,7 +219,7 @@ const MAX_ACCOUNTS = 8;
 export async function addAccount(req, res) {
   const user = req.user;
   const { color } = req.body;
-  if (req.body.name !== undefined && typeof req.body.name !== "string") {
+  if (isNonText(req.body.name)) {
     return res.status(400).json({ message: "name must be text" });
   }
   const name = (req.body.name || "").trim();
@@ -257,7 +257,7 @@ export async function updateAccount(req, res) {
   const { name, color, archived } = req.body;
 
   if (name !== undefined) {
-    if (typeof name !== "string") return res.status(400).json({ message: "name must be text" });
+    if (isNonText(name)) return res.status(400).json({ message: "name must be text" });
     const next = name.trim();
     if (!next) return res.status(400).json({ message: "name is required" });
     if (next.length > 24) {
