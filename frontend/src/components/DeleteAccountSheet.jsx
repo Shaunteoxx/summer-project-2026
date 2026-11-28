@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
 import { deleteAccount } from "@/api/endpoints";
+import { dropSubscription } from "@/lib/push";
 
 /** The confirmation before an account and everything in it is deleted. */
 export default function DeleteAccountSheet({ open, onClose }) {
@@ -17,6 +18,9 @@ export default function DeleteAccountSheet({ open, onClose }) {
     setDeleting(true);
     try {
       await deleteAccount();
+      // The server dropped its rows with the account; this is the browser's
+      // side, as on sign-out. Only now, so a refused delete keeps push on.
+      await dropSubscription();
       // The user row is gone, so the token is already dead — skip the logout
       // call it would 401 on and just clear locally.
       clearSession();
