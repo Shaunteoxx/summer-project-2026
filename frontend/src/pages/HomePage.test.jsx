@@ -3,7 +3,7 @@
 // behind it — a component referenced but never defined shipped here once,
 // because `vite build` doesn't check identifiers and nothing rendered this page.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 vi.mock("@/lib/utils", async (importOriginal) => ({
@@ -773,15 +773,29 @@ describe("guided setup", () => {
   });
 
   // $0 is a real answer, and the figures read the same as never having set
-  // one. The mark is what tells them apart.
+  // one. The mark is what tells them apart. No spend yet, so the list is still
+  // up to be read.
   it("counts a $0 target once one has been saved", async () => {
-    await showWith(fakeTour({ marks: ["setup.begun", "setup.savings"] }));
-    expect(screen.getByText("3 of 3")).toBeInTheDocument();
+    await showWith(fakeTour({ marks: ["setup.begun", "setup.savings"] }), {}, [income]);
+    expect(screen.getByText("2 of 3")).toBeInTheDocument();
   });
 
   it("counts a target that shows in the figures without any mark", async () => {
-    await showWith(fakeTour({ marks: ["setup.begun"] }), { periodSavings: 300 });
-    expect(screen.getByText("3 of 3")).toBeInTheDocument();
+    await showWith(fakeTour({ marks: ["setup.begun"] }), { periodSavings: 300 }, [income]);
+    expect(screen.getByText("2 of 3")).toBeInTheDocument();
+  });
+
+  // Ticket 44: finished is finished for life, whether or not anything said so.
+  it("goes once every step is done, and saves that it did", async () => {
+    const tour = fakeTour({ marks: ["setup.begun"], off: true });
+    await showWith(tour, { periodSavings: 300 });
+    await waitFor(() => expect(tour.mark).toHaveBeenCalledWith(["setup.complete"]));
+    expect(screen.queryByText(/Set Up in/)).not.toBeInTheDocument();
+  });
+
+  it("stays gone on that mark, with the steps unticked again", async () => {
+    await showWith(fakeTour({ marks: ["setup.begun", "setup.complete"] }));
+    expect(screen.queryByText(/Set Up in/)).not.toBeInTheDocument();
   });
 
   it("opens a step with the guide beside it when tips are on", async () => {

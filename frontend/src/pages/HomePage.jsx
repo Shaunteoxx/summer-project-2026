@@ -162,7 +162,7 @@ export default function HomePage() {
   useTour("setup.welcome", !loading && !period.loading && newUser && !quest.begun);
   useTour(
     "setup.finish",
-    !loading && !newUser && quest.begun && quest.allDone && !quest.finished
+    !loading && !newUser && quest.begun && quest.allDone && !quest.answered
   );
   useTour("home", !loading && !statsFailed && !newUser && !noPeriod && !quest.visible);
   useTour("tip.overspent", !loading && !newUser && overspent);

@@ -344,16 +344,14 @@ describe("the setup checklist is derived from the account's data", () => {
     expect(checklist()).toBeNull();
   });
 
-  // known bug, see drafts/t18/01-finished-setup-comes-back.md
-  it.fails("with tips off, a finished checklist goes away", async () => {
+  it("with tips off, a finished checklist goes away", async () => {
     await open({ ...begun, ...RETURNING });
     expect(screen.getByText("Left to Spend This Month")).toBeInTheDocument();
     expect(checklist()).toBeNull();
   });
 
   // The same account, finished in March and opened again in April.
-  // known bug, see drafts/t18/01-finished-setup-comes-back.md
-  it.fails.each([
+  it.each([
     ["with tips off", true],
     ["closed before answering You're All Set", false],
   ])("a setup finished %s does not come back next month", async (_, toursOff) => {

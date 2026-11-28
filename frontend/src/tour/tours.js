@@ -51,7 +51,12 @@ const noun = (ctx) => ctx.noun ?? "month";
 function reward({ target, title, body }) {
   return {
     route: "/",
-    target: (ctx) => (ctx.exists(target) ? target : "quest.card"),
+    // After the last move the setup card has gone too; the reward then stands
+    // on its own rather than waiting for either.
+    target: (ctx) => {
+      if (ctx.exists(target) && (target !== "quest.card" || !ctx.quest?.allDone)) return target;
+      return ctx.quest?.allDone ? null : "quest.card";
+    },
     title,
     body,
     haptic: "success",
@@ -724,7 +729,11 @@ export const ALL_TOURS = [
 /** Setup markers that aren't tours: kept in the same saved list. */
 export const MARKS = {
   begun: "setup.begun",
+  // "You're All Set" answered, or the list hidden by hand.
   done: "setup.done",
+  // Every step has been done once. The list never comes back after this, even
+  // in a new window where the steps would read unticked again (ADR 0002).
+  complete: "setup.complete",
   savings: "setup.savings",
   savingsSkipped: "setup.savings-skipped",
 };
