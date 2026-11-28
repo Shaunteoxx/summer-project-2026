@@ -20,6 +20,10 @@ const userSchema = new mongoose.Schema(
     // A sandbox starts empty; this is set once the visitor asks for the sample
     // history, so the client can stop offering it.
     demoSampleLoaded: { type: Boolean, default: false },
+    // Set while a sample load is under way, so two at once can't both seed
+    // (ticket 37). A time rather than a flag, so a load that died part way
+    // stops counting once it is clearly not running.
+    demoSampleLockedAt: { type: Date, default: null },
     // Bumped on sign-out to invalidate every token already issued to this user.
     // Tokens carry the version they were signed with; a mismatch fails auth.
     tokenVersion: { type: Number, default: 0 },

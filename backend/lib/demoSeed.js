@@ -6,6 +6,7 @@ import BudgetPeriod from "../models/BudgetPeriod.js";
 import BudgetTerm from "../models/BudgetTerm.js";
 import MonthlySummary from "../models/MonthlySummary.js";
 import PushSubscription from "../models/PushSubscription.js";
+import RetiredDemo, { retiredDemoKey } from "../models/RetiredDemo.js";
 
 // Identity of the legacy single shared demo account, kept so the sweep can
 // recognise and retire one left over from before demos became per-visitor.
@@ -285,24 +286,40 @@ export async function retireDemoUser(userId) {
 export const MAX_LIVE_DEMOS = Number(process.env.DEMO_MAX_LIVE) || 200;
 
 /**
- * Keep live per-session demos under `cap`, evicting the oldest (and their data)
- * to make room rather than turning a new visitor away. Only per-session
- * accounts count — the shared demo seeded by scripts/seedDemo.js has a null
- * `demoExpiresAt` and is never touched. Oldest = smallest expiry, which tracks
- * creation order since every sandbox gets the same fixed TTL.
+ * Keep live per-session demos at or under `cap`, retiring the oldest (and their
+ * data) rather than turning a new visitor away. Only per-session accounts count:
+ * the shared demo seeded by scripts/seedDemo.js has a null `demoExpiresAt` and
+ * is never touched. Oldest = smallest expiry, which tracks creation order since
+ * every sandbox gets the same fixed TTL; the id breaks a tie in a burst.
+ *
+ * Runs after a sandbox is created, not before, and keeps the newest `cap`
+ * rather than counting and removing the difference. Counting first let a burst
+ * of starts all see the same free room and all create (ticket 36). Keeping the
+ * newest `cap` is safe to run concurrently: whichever call reads last sees every
+ * sandbox made so far, and an earlier call only ever removes sandboxes that
+ * already had `cap` newer ones, so between them the pool settles at the cap.
  */
 export async function evictDemosToCap(cap = MAX_LIVE_DEMOS) {
-  const q = { isDemo: true, demoExpiresAt: { $ne: null } };
-  const count = await User.countDocuments(q);
-  const over = count - (cap - 1); // leave room for the one about to be created
-  if (over <= 0) return 0;
-  const oldest = await User.find(q)
-    .sort({ demoExpiresAt: 1 })
-    .limit(over)
-    .select("_id")
+  const retired = await User.find({ isDemo: true, demoExpiresAt: { $ne: null } })
+    .sort({ demoExpiresAt: -1, _id: -1 })
+    .skip(cap)
+    .select("_id demoExpiresAt")
     .lean();
-  await purgeUsers(oldest.map((u) => u._id));
-  return oldest.length;
+  if (retired.length === 0) return 0;
+  // Remembered first, so a visitor is never signed out without the reason.
+  // An upsert, since two overlapping calls can retire the same sandbox.
+  await RetiredDemo.bulkWrite(
+    retired.map((u) => ({
+      updateOne: {
+        filter: { key: retiredDemoKey(u._id) },
+        update: { $setOnInsert: { expiresAt: u.demoExpiresAt } },
+        upsert: true,
+      },
+    })),
+    { ordered: false }
+  );
+  await purgeUsers(retired.map((u) => u._id));
+  return retired.length;
 }
 
 /**
@@ -321,9 +338,6 @@ export async function evictDemosToCap(cap = MAX_LIVE_DEMOS) {
  * `isDemo` users, so a crowd of them never shows up in either.
  */
 export async function createDemoUser() {
-  // Bound the total before adding one more, so a burst can't grow the table
-  // without limit between sweeps.
-  await evictDemosToCap();
   const tag = crypto.randomBytes(5).toString("hex");
   const user = await User.create({
     googleId: `demo-${tag}`,
@@ -333,6 +347,10 @@ export async function createDemoUser() {
     isDemo: true,
     demoExpiresAt: new Date(Date.now() + DEMO_TTL_MS),
   });
+  // Bound the total once this one exists, so a burst can't grow the table
+  // past the cap between sweeps. In a burst bigger than the cap this can
+  // retire a sandbox made moments ago, even this one (ADR 0007).
+  await evictDemosToCap();
   return user;
 }
 

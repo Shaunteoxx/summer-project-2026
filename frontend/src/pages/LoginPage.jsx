@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Eye, Loader2 } from "lucide-react";
@@ -33,7 +33,7 @@ export default function LoginPage() {
     window.location.href = googleSignInUrl();
   };
 
-  const handleDemo = async () => {
+  const handleDemo = useCallback(async () => {
     setDemoLoading(true);
     try {
       const { token } = await demoLogin();
@@ -44,7 +44,24 @@ export default function LoginPage() {
       setDemoLoading(false);
       toast.error("Couldn't start the demo. Please try again.");
     }
-  };
+  }, [navigate, refresh, toast]);
+
+  // A visitor whose demo was retired to make room is told why, with a way
+  // straight back in (ADR 0007). The request layer sends them here with the
+  // reason in the address; it goes once said, like the sign-in error above.
+  // Said once per visit, not once per run of this effect: showing a toast
+  // re-renders with a new `toast`, which runs the effect again before the
+  // address has lost the reason.
+  const toldDemoFull = useRef(false);
+  useEffect(() => {
+    if (params.get("ended") !== "demo-full" || toldDemoFull.current) return;
+    toldDemoFull.current = true;
+    navigate("/login", { replace: true });
+    toast.info("The demo was full, so your sandbox ended.", {
+      duration: 8000,
+      action: { label: "New Demo", onClick: handleDemo },
+    });
+  }, [handleDemo, navigate, params, toast]);
 
   return (
     // Left-aligned and uncarded. A card here framed the only thing on the

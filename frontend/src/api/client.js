@@ -29,6 +29,17 @@ export function clearToken() {
   sessionStorage.removeItem(TOKEN_KEY);
 }
 
+/**
+ * Where a 401 sends you: the sign-in screen, saying why when the server said.
+ * A demo retired to make room in a full pool answers `reason: "demo-full"`, and
+ * its visitor is told so there (ADR 0007). In the address rather than in
+ * storage: leaving a page renders the sign-in route once before the reload
+ * lands, and a one-shot note would be read and lost on that first render.
+ */
+export function signedOutPath(body) {
+  return body?.reason === "demo-full" ? "/login?ended=demo-full" : "/login";
+}
+
 /** The token's claims, or null if it has none that parse. */
 function tokenClaims(token) {
   try {
@@ -145,8 +156,12 @@ async function request(method, url, { params, data } = {}) {
   // Signed out on the server: drop the token and go to the login page.
   if (res.status === 401) {
     clearToken();
-    if (window.location.pathname !== "/login") {
-      window.location.href = "/login";
+    const to = signedOutPath(parsed);
+    // Already there with nothing new to say: nowhere to send you. A visitor
+    // retired the moment their demo started is on this screen, and still goes,
+    // so the reload carries the reason.
+    if (window.location.pathname !== "/login" || to !== "/login") {
+      window.location.href = to;
     }
   }
   throw failure(`Request failed with status code ${res.status}`, response);

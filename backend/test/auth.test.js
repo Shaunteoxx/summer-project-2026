@@ -386,9 +386,10 @@ describe("the demo sandbox", () => {
       month: when.getUTCMonth(),
     });
 
-    // A cap of 3 leaves room for one more, so exactly the oldest is evicted —
-    // and its transactions go with it (the same cascade the sweep uses).
-    const removed = await evictDemosToCap(3);
+    // It runs once a new sandbox exists, so a cap of 2 keeps the newest two:
+    // exactly the oldest is evicted, and its transactions go with it (the same
+    // cascade the sweep uses).
+    const removed = await evictDemosToCap(2);
     assert.equal(removed, 1);
     assert.equal(await User.countDocuments({ _id: oldest._id }), 0);
     assert.equal(await Transaction.countDocuments({ userId: oldest._id }), 0);

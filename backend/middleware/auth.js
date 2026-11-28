@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import RetiredDemo, { retiredDemoKey } from "../models/RetiredDemo.js";
 import { env } from "../config/env.js";
 
 const JWT_SIGN_OPTIONS = {
@@ -60,6 +61,14 @@ export async function requireAuth(req, res, next) {
     const user = await User.findById(payload.id).select("-__v");
 
     if (!user) {
+      // A demo retired to make room in a full pool says so, so the app can
+      // tell its visitor why their demo ended (ADR 0007).
+      if (await RetiredDemo.exists({ key: retiredDemoKey(payload.id) })) {
+        return res.status(401).json({
+          message: "The demo was full, so your sandbox ended. Start a new one.",
+          reason: "demo-full",
+        });
+      }
       return res.status(401).json({ message: "User no longer exists" });
     }
 

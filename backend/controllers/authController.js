@@ -63,6 +63,10 @@ export async function demoLogin(req, res) {
   res.json({ token });
 }
 
+// How long a sample load may hold its claim before another may take it over.
+// A load takes well under a second; this only matters for one that died.
+const SAMPLE_LOCK_STALE_MS = 2 * 60 * 1000;
+
 /**
  * POST /api/auth/demo/sample { replace? } -> fill the sandbox with sample history.
  *
@@ -77,21 +81,48 @@ export async function demoSample(req, res) {
     return res.status(403).json({ message: "Sample data is only available in the demo" });
   }
 
-  if (req.body?.replace !== true) {
-    const [transactions, transfers] = await Promise.all([
-      Transaction.countDocuments({ userId: user._id }),
-      Transfer.countDocuments({ userId: user._id }),
-    ]);
-    const existing = transactions + transfers;
-    if (existing > 0) {
-      return res
-        .status(409)
-        .json({ message: "Loading sample data replaces your entries", existing });
-    }
+  // One load at a time per sandbox. The count below and the insert are two
+  // steps, so two loads at once (two tabs) both found it empty and both seeded,
+  // doubling every figure. Claimed with a conditional update, so exactly one
+  // of them gets it.
+  const now = new Date();
+  const claimed = await User.updateOne(
+    {
+      _id: user._id,
+      $or: [
+        { demoSampleLockedAt: null },
+        { demoSampleLockedAt: { $lte: new Date(now - SAMPLE_LOCK_STALE_MS) } },
+      ],
+    },
+    { $set: { demoSampleLockedAt: now } }
+  );
+  if (claimed.modifiedCount === 0) {
+    return res.status(409).json({ message: "Sample data is already loading", loading: true });
   }
 
-  const { transactions } = await loadDemoSample(user);
-  res.json({ message: "Sample data loaded", transactions });
+  try {
+    if (req.body?.replace !== true) {
+      const [transactions, transfers] = await Promise.all([
+        Transaction.countDocuments({ userId: user._id }),
+        Transfer.countDocuments({ userId: user._id }),
+      ]);
+      const existing = transactions + transfers;
+      if (existing > 0) {
+        return res
+          .status(409)
+          .json({ message: "Loading sample data replaces your entries", existing });
+      }
+    }
+
+    const { transactions } = await loadDemoSample(user);
+    res.json({ message: "Sample data loaded", transactions });
+  } finally {
+    // Released however it ended, so a failed load can be tried again.
+    await User.updateOne(
+      { _id: user._id, demoSampleLockedAt: now },
+      { $set: { demoSampleLockedAt: null } }
+    );
+  }
 }
 
 /**
