@@ -129,6 +129,14 @@ export const LOCALE = "en-SG";
 export const showsMinus = (n, decimals = 2) =>
   n < 0 && Math.round(Math.abs(n) * 10 ** decimals) > 0;
 
+/**
+ * Group the thousands of a number still being typed. Only the first run of
+ * digits changes, so a half-typed "1000." or "1000.50" stays as typed.
+ * Display only: never feed the result back into Number().
+ */
+export const groupThousands = (text) =>
+  text.replace(/\d+/, (digits) => Number(digits).toLocaleString(LOCALE));
+
 export function formatMoney(value, currency = "$") {
   const n = Number(value) || 0;
   return `${showsMinus(n) ? "-" : ""}${currency}${Math.abs(n).toLocaleString(LOCALE, {
