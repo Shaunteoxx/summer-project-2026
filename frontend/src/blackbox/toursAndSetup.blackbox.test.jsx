@@ -394,8 +394,7 @@ describe("the setup checklist while its data is not there", () => {
 });
 
 describe("the streak card on a failed load (found while testing the checklist)", () => {
-  // known bug, see drafts/t18/03-failed-streak-asks-for-income.md
-  it.fails("does not ask for income that is already logged", async () => {
+  it("does not ask for income that is already logged", async () => {
     await open({ income: true, spend: true, toursOff: true, overrides: { fetchStreak: broken } });
     expect(screen.getByText("Left to Spend This Month")).toBeInTheDocument();
     expect(pageText()).not.toContain("Add your income for this month");
