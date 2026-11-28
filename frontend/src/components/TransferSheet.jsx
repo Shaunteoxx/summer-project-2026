@@ -12,7 +12,7 @@ import { useAccounts } from "@/hooks/useAccounts";
 import { useToast } from "@/hooks/useToast";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
-import { cn, formatMoney, localToday } from "@/lib/utils";
+import { cn, figureUnits, formatMoney, groupThousands, localToday } from "@/lib/utils";
 
 /**
  * Move money between two of the user's own accounts.
@@ -49,8 +49,12 @@ export default function TransferSheet({ open, onClose, onTransferred }) {
   }, [open]);
 
   const amountNumber = Number(amount);
+  // Thousands grouped, as on the entry sheet (ADR 0010). Display only.
   const amountDisplay =
-    amount !== "" && Number.isFinite(amountNumber) ? amountNumber.toFixed(2) : "";
+    amount !== "" && Number.isFinite(amountNumber)
+      ? groupThousands(amountNumber.toFixed(2))
+      : "";
+  const amountShown = amountDisplay || "0.00";
 
   /** Choosing the same account on both sides swaps them rather than refusing. */
   const pickFrom = (id) => {
@@ -130,13 +134,19 @@ export default function TransferSheet({ open, onClose, onTransferred }) {
                   }
                   className="flex h-11 w-full items-center justify-between gap-2 rounded-md border border-hairline-strong bg-surface px-3 py-2 text-base transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
-                  <span
-                    className={cn(
-                      "truncate tabular-nums",
-                      !amountDisplay && "text-ink-3"
-                    )}
-                  >
-                    {amountDisplay || "0.00"}
+                  {/* A size container, so the largest amount shrinks to this
+                      half-width button on a 320px screen instead of being cut
+                      off. Anything that fits stays at 16px. */}
+                  <span className="min-w-0 flex-1 text-left [container-type:inline-size]">
+                    <span
+                      style={{ "--amount-chars": figureUnits(amountShown) }}
+                      className={cn(
+                        "block whitespace-nowrap tabular-nums text-[length:min(16px,calc(100cqi/(var(--amount-chars)*0.57)))]",
+                        !amountDisplay && "text-ink-3"
+                      )}
+                    >
+                      {amountShown}
+                    </span>
                   </span>
                 </button>
               ) : (

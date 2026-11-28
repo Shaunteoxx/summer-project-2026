@@ -63,3 +63,63 @@ describe("typing an amount on the keypad", () => {
     expect(expression()).toBe("1,000 + 1");
   });
 });
+
+// ADR 0010: the app shows commas as separators, so a typed one is ignored.
+describe("a comma typed on a hardware keyboard", () => {
+  it("reads 1,000 as one thousand", () => {
+    const { press, onApply } = open();
+
+    press(..."1,000");
+    fireEvent.click(screen.getByRole("button", { name: "Use $1,000.00" }));
+
+    expect(onApply).toHaveBeenCalledWith(1000);
+  });
+
+  it("is ignored wherever it lands", () => {
+    const { press, expression } = open();
+
+    press(","); // before any digit
+    expect(expression().trim()).toBe("");
+    press(..."1,0,0,");
+    expect(expression()).toBe("100");
+  });
+
+  it("leaves . as the decimal point", () => {
+    const { press, onApply } = open();
+
+    press(..."1,000.5");
+    fireEvent.click(screen.getByRole("button", { name: "Use $1,000.50" }));
+
+    expect(onApply).toHaveBeenCalledWith(1000.5);
+  });
+});
+
+// jsdom has no layout, so what's pinned is what the sizing depends on: the
+// result line is told how long it is and may break rather than run off the
+// sheet. Whether it fits at 320px is checked in a real browser.
+describe("a result far over the cap", () => {
+  const huge = [..."999999999999*999999999999"];
+  const shown = "−$999,999,999,998,000,000,000,000.00";
+
+  it("is sized for its width and may break onto another line", () => {
+    const { press } = open();
+
+    press(...huge);
+
+    const result = screen.getByRole("status");
+    expect(result).toHaveTextContent(shown);
+    // 36 characters, with each comma or point counting as half.
+    expect(result.style.getPropertyValue("--result-chars")).toBe("32");
+    expect(result).toHaveClass("break-all");
+  });
+
+  it("still can't be used", () => {
+    const { press, onApply } = open();
+
+    press(...huge, "Enter");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Keep it under $1,000,000,000.");
+    expect(screen.getByRole("button", { name: "Use Amount" })).toBeDisabled();
+    expect(onApply).not.toHaveBeenCalled();
+  });
+});

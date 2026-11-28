@@ -137,6 +137,12 @@ export const showsMinus = (n, decimals = 2) =>
 export const groupThousands = (text) =>
   text.replace(/\d+/, (digits) => Number(digits).toLocaleString(LOCALE));
 
+/**
+ * A figure's width in digits, for shrinking it to fit: a comma or point takes
+ * about half of one.
+ */
+export const figureUnits = (text) => text.length - text.replace(/[^,.]/g, "").length / 2;
+
 export function formatMoney(value, currency = "$") {
   const n = Number(value) || 0;
   return `${showsMinus(n) ? "-" : ""}${currency}${Math.abs(n).toLocaleString(LOCALE, {
