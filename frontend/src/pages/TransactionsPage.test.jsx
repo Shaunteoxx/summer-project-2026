@@ -1857,7 +1857,7 @@ describe("when the budget period isn't known", () => {
   it("says it couldn't load, not that no period is running", async () => {
     guess(true);
     renderPage();
-    expect(await screen.findByText(/Budget period couldn't load/)).toBeInTheDocument();
+    expect(await screen.findByText(/Budget Period Couldn't Load/)).toBeInTheDocument();
     expect(screen.queryByText(/No Budget Period Running/)).not.toBeInTheDocument();
   });
 

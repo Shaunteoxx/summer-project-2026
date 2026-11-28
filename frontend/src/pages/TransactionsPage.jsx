@@ -247,7 +247,7 @@ export default function TransactionsPage() {
         <p className="mt-1 text-[13px] text-ink-3">
           {budgetPeriod.unknown
             ? budgetPeriod.failed
-              ? "Budget period couldn't load"
+              ? "Budget Period Couldn't Load"
               : "Loading…"
             : current
               ? `${formatPeriodLabel(current, { mode: budgetPeriod.mode })} · this ${budgetPeriod.noun}`

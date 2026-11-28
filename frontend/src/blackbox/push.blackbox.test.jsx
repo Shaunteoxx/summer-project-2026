@@ -228,7 +228,7 @@ describe("choices not loaded yet, or failed to load", () => {
     async (_, fails) => {
       let failing = true;
       await openSubscribed(BOTH, { fetchPushSubscription: async () => (failing ? fails() : { types: BOTH }) });
-      expect(row()).toHaveTextContent("Couldn't Load");
+      expect(row()).toHaveTextContent("Couldn't load");
       const sheet = await openSheet();
       expect(sheet).toHaveTextContent("Couldn't Load Notifications");
       expect(morning()).toBeDisabled();

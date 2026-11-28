@@ -19,7 +19,7 @@ export function notificationsMeta({ status, types, choices }, hours) {
   if (status === "ios-install") return "Add to Home Screen to turn on";
   if (status === "blocked") return "Blocked in browser settings";
   if (choices === "loading") return "Loading…";
-  if (choices === "failed") return "Couldn't Load";
+  if (choices === "failed") return "Couldn't load";
   if (types.morningBudget && types.dailyReminder) return "Morning and evening";
   if (types.morningBudget) return `Morning · ${formatHour(hours.morningBudget)}`;
   if (types.dailyReminder) return `Evening · ${formatHour(hours.dailyReminder)}`;
