@@ -63,3 +63,33 @@ describe("typing an amount on the keypad", () => {
     expect(expression()).toBe("1,000 + 1");
   });
 });
+
+// ADR 0010: the app shows commas as separators, so a typed one is ignored.
+describe("a comma typed on a hardware keyboard", () => {
+  it("reads 1,000 as one thousand", () => {
+    const { press, onApply } = open();
+
+    press(..."1,000");
+    fireEvent.click(screen.getByRole("button", { name: "Use $1,000.00" }));
+
+    expect(onApply).toHaveBeenCalledWith(1000);
+  });
+
+  it("is ignored wherever it lands", () => {
+    const { press, expression } = open();
+
+    press(","); // before any digit
+    expect(expression().trim()).toBe("");
+    press(..."1,0,0,");
+    expect(expression()).toBe("100");
+  });
+
+  it("leaves . as the decimal point", () => {
+    const { press, onApply } = open();
+
+    press(..."1,000.5");
+    fireEvent.click(screen.getByRole("button", { name: "Use $1,000.50" }));
+
+    expect(onApply).toHaveBeenCalledWith(1000.5);
+  });
+});

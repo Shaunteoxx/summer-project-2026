@@ -61,7 +61,10 @@ const KEYS = [
   { key: "=", tone: "equals", ariaLabel: "Equals" },
 ];
 
-/** Hardware-keyboard equivalents, for anyone using this on a desktop. */
+/**
+ * Hardware-keyboard equivalents, for anyone using this on a desktop. No comma:
+ * amounts show it as a thousands separator, so a typed one is ignored (ADR 0010).
+ */
 const PHYSICAL_KEYS = {
   "*": "×",
   x: "×",
@@ -71,7 +74,6 @@ const PHYSICAL_KEYS = {
   "+": "+",
   "=": "=",
   ".": ".",
-  ",": ".",
 };
 
 /** Shrink the result as it grows so −$1,000,000,000.00 still fits a small phone. */
