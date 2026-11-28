@@ -14,6 +14,15 @@ import { AVATARS, avatarSrc } from "@/lib/avatars";
 import { updateProfile } from "@/api/endpoints";
 import { SHAKE } from "@/animations/variants";
 
+/** Mirrors the server's username rules, so problems surface inline, not as a toast. */
+function usernameError(name) {
+  if (!name) return "Enter a display name.";
+  if (name.length < 3) return "Use at least 3 characters.";
+  if (name.length > 20) return "Keep it to 20 characters or fewer.";
+  if (!/^[A-Za-z0-9_]+$/.test(name)) return "Only letters, numbers and underscores.";
+  return "";
+}
+
 /** The More page's Edit Profile sheet: an avatar and a display name. */
 export default function EditProfileSheet({ open, onClose }) {
   const { user, refresh } = useAuth();
@@ -40,14 +49,7 @@ export default function EditProfileSheet({ open, onClose }) {
 
   const handleSave = async () => {
     const trimmed = name.trim();
-    // Mirror the server's username rules so problems surface inline, not as a toast.
-    let error = "";
-    if (isDemo) error = "";
-    else if (!trimmed) error = "Enter a display name.";
-    else if (trimmed.length < 3) error = "Use at least 3 characters.";
-    else if (trimmed.length > 20) error = "Keep it to 20 characters or fewer.";
-    else if (!/^[A-Za-z0-9_]+$/.test(trimmed))
-      error = "Only letters, numbers and underscores.";
+    const error = isDemo ? "" : usernameError(trimmed);
     if (error) {
       setNameError(error);
       nameShake.start(SHAKE);
