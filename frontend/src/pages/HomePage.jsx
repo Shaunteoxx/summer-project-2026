@@ -268,7 +268,10 @@ export default function HomePage() {
         {loading ? (
           <Skeleton className="h-[17px] w-[56%]" />
         ) : (
-          <h1 className="text-title">
+          // A username is one unbroken word, up to 20 characters. Left whole, a
+          // wide one widens the page, and a phone then lays the fixed dock out
+          // to that width, with the + off the screen.
+          <h1 className="break-words text-title">
             {/* "Welcome back" is wrong for someone who has never logged
                 anything — there is no back to come to yet. An empty period
                 is not that: they have been here before. */}
