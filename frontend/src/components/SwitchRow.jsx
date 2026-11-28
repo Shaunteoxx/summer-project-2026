@@ -21,7 +21,15 @@ import { haptic } from "@/lib/haptics";
  * sits in the add sheet, where a framer layout animation once kept a closed
  * sheet mounted over the page.
  */
-export default function SwitchRow({ checked, onChange, label, description, disabled }) {
+export default function SwitchRow({
+  checked,
+  onChange,
+  label,
+  description,
+  disabled,
+  // Drawn instead of the switch when its position isn't known.
+  placeholder,
+}) {
   const id = useId();
 
   return (
@@ -55,7 +63,7 @@ export default function SwitchRow({ checked, onChange, label, description, disab
           </span>
         )}
       </span>
-      <SwitchTrack checked={checked} />
+      {placeholder || <SwitchTrack checked={checked} />}
     </button>
   );
 }

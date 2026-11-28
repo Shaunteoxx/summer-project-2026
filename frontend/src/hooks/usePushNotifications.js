@@ -44,11 +44,17 @@ const withTimeout = (promise, ms) =>
  *                  is added to the Home Screen
  *   "blocked"      the user denied notifications for this site
  *   "ready"        `types` says which notifications this device gets
+ *
+ * choices: whether `types` can be believed. "loading" and "failed" mean the
+ * server hasn't said, which is not the same as nothing turned on; `reload`
+ * asks again.
  */
 export function usePushNotifications(user, refresh) {
   const keyRef = useRef(undefined);
   const [keyLoaded, setKeyLoaded] = useState(false);
   const [types, setTypes] = useState(NONE_ON);
+  const [choices, setChoices] = useState("loading");
+  const [attempt, setAttempt] = useState(0);
   const [permission, setPermission] = useState(() =>
     typeof Notification === "undefined" ? "default" : Notification.permission
   );
@@ -66,13 +72,32 @@ export function usePushNotifications(user, refresh) {
         keyRef.current = null;
       })
       .finally(() => !cancelled && setKeyLoaded(true));
-    currentSubscription()
-      .then((sub) => sub && fetchPushSubscription(sub.endpoint))
-      .then((known) => !cancelled && known && setTypes(known.types))
-      .catch(() => {});
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    currentSubscription()
+      .then((sub) => sub && fetchPushSubscription(sub.endpoint))
+      .then((known) => {
+        if (cancelled) return;
+        if (known) setTypes(known.types);
+        setChoices("known");
+      })
+      .catch((err) => {
+        // 404: the server doesn't know this device, so nothing is on.
+        if (!cancelled) setChoices(err?.response?.status === 404 ? "known" : "failed");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
+
+  const reload = useCallback(() => {
+    setChoices("loading");
+    setAttempt((n) => n + 1);
   }, []);
 
   let status;
@@ -170,5 +195,5 @@ export function usePushNotifications(user, refresh) {
     [refresh]
   );
 
-  return { status, busy, types, setType, sendTest, setTimeZone };
+  return { status, busy, types, choices, reload, setType, sendTest, setTimeZone };
 }

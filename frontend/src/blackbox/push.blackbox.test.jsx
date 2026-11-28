@@ -193,20 +193,17 @@ describe("this device's choices", () => {
 });
 
 describe("choices not loaded yet, or failed to load", () => {
-  // known bug, see drafts/t17/01-push-choices-read-off-when-unknown.md
-  it.fails("does not call notifications Off while this device's choices are still loading", async () => {
+  it("does not call notifications Off while this device's choices are still loading", async () => {
     await openSubscribed(BOTH, { fetchPushSubscription: never });
     expect(row()?.textContent).not.toBe("NotificationsOff");
   });
 
-  // known bug, see drafts/t17/01-push-choices-read-off-when-unknown.md
-  it.fails("does not call notifications Off when this device's choices failed to load", async () => {
+  it("does not call notifications Off when this device's choices failed to load", async () => {
     await openSubscribed(BOTH, { fetchPushSubscription: refusal(500) });
     expect(row()?.textContent).not.toBe("NotificationsOff");
   });
 
-  // known bug, see drafts/t17/01-push-choices-read-off-when-unknown.md
-  it.fails("turning the morning budget on after a failed load does not turn the evening reminder off", async () => {
+  it("turning the morning budget on after a failed load does not turn the evening reminder off", async () => {
     // The server holds both choices for this device; only reading them failed.
     const { server } = await openSubscribed(BOTH, { fetchPushSubscription: refusal(500) });
     await openSheet();
@@ -215,16 +212,59 @@ describe("choices not loaded yet, or failed to load", () => {
       expect(body.types.dailyReminder).toBe(true);
     }
   });
+  it("neither switch can be tapped while loading", async () => {
+    const { server, device } = await openSubscribed(BOTH, { fetchPushSubscription: never });
+    expect(row()).toHaveTextContent("Loading");
+    await openSheet();
+    expect(morning()).toBeDisabled();
+    expect(evening()).toBeDisabled();
+    await tap(morning());
+    expect(device.requestPermission).not.toHaveBeenCalled();
+    expect(server.api.savePushSubscription).not.toHaveBeenCalled();
+  });
+
+  it.each([["a server error", refusal(500)], ["no network", refusal(0)], ["a rate limit", refusal(429, "Too many requests")]])(
+    "after %s says it couldn't load, stays signed in, and Try Again shows the choices",
+    async (_, fails) => {
+      let failing = true;
+      await openSubscribed(BOTH, { fetchPushSubscription: async () => (failing ? fails() : { types: BOTH }) });
+      expect(row()).toHaveTextContent("Couldn't Load");
+      const sheet = await openSheet();
+      expect(sheet).toHaveTextContent("Couldn't Load Notifications");
+      expect(morning()).toBeDisabled();
+      expect(evening()).toBeDisabled();
+      failing = false;
+      await tap(within(sheet).getByRole("button", { name: "Try Again" }));
+      expect(sheet).not.toHaveTextContent("Couldn't Load");
+      expect(morning()).toBeChecked();
+      expect(evening()).toBeChecked();
+      expect(row()).toHaveTextContent("Morning and evening");
+    },
+  );
+
+  it("a 404 is a real Off, and the switches work", async () => {
+    const { server } = await openMore({ push: { permission: "granted", subscribed: true } });
+    const sheet = await openSheet();
+    expect(sheet).not.toHaveTextContent("Couldn't Load");
+    await tap(morning());
+    expect(server.api.savePushSubscription.mock.calls[0][0]).toMatchObject({ types: MORNING_ONLY });
+  });
 });
 
 describe("a change the server does not accept", () => {
-  const cases = [["a server error", refusal(500)], ["no network", refusal(0)], ["a rate limit", refusal(429, "Too many requests")]];
+  // A refusal with a reason shows the server's own message; the fallback is for
+  // a request that never landed or came back without one.
+  const cases = [
+    ["a server error", refusal(500), /^Couldn't turn that on\./],
+    ["no network", refusal(0), /^Couldn't turn that on\./],
+    ["a rate limit", refusal(429, "Too many requests"), "Too many requests"],
+  ];
 
-  it.each(cases)("turning on, %s: stays off, signed in, and says so", async (_, fails) => {
+  it.each(cases)("turning on, %s: stays off, signed in, and says so", async (_, fails, says) => {
     const { device } = await openMore({ overrides: { savePushSubscription: fails } });
     await openSheet();
     await tap(morning());
-    expect(await toast(/^Couldn't turn that on\./)).toBeInTheDocument();
+    expect(await toast(says)).toBeInTheDocument();
     expect(morning()).not.toBeChecked();
     expect(row()).toHaveTextContent("NotificationsOff");
     expect(device.subscription).toBeNull();
@@ -237,6 +277,14 @@ describe("a change the server does not accept", () => {
     expect(await toast(/^Couldn't turn that off\./)).toBeInTheDocument();
     expect(morning()).toBeChecked();
     expect(evening()).toBeChecked();
+  });
+
+  it("turning one off is refused with a reason: shows it", async () => {
+    await openSubscribed(BOTH, { savePushSubscription: refusal(429, "Too many requests") });
+    await openSheet();
+    await tap(morning());
+    expect(await toast("Too many requests")).toBeInTheDocument();
+    expect(morning()).toBeChecked();
   });
 
   it("turning the last one off fails: the device stays subscribed and the switch stays on", async () => {
@@ -259,8 +307,7 @@ describe("what the failure toasts say", () => {
     ["changing the time zone", () => openSubscribed(BOTH, { updateProfile: refusal(0) }), async () => { fireEvent.change(screen.getByRole("combobox"), { target: { value: "Europe/London" } }); await settle(300); }],
   ];
 
-  // known bug, see drafts/t17/02-push-toasts-miss-please-try-again.md
-  it.fails.each(failures)("%s: ends with 'Please try again.'", async (_, open, act) => {
+  it.each(failures)("%s: ends with 'Please try again.'", async (_, open, act) => {
     await open();
     await openSheet();
     await act();
@@ -269,12 +316,19 @@ describe("what the failure toasts say", () => {
 
   const LIMIT = "Too many test notifications. Try again in an hour.";
 
-  // known bug, see drafts/t17/03-push-refusal-reason-hidden.md
-  it.fails("a refused test notification shows the server's reason", async () => {
+  it("a refused test notification shows the server's reason", async () => {
     await openSubscribed(BOTH, { sendTestPush: refusal(429, LIMIT) });
     await openSheet();
     await tap(screen.getByRole("button", { name: "Send a Test Notification" }));
     expect(screen.getByText(LIMIT)).toBeInTheDocument();
+  });
+
+  it("a rate-limited test notification leaves the user signed in", async () => {
+    await openSubscribed(BOTH, { sendTestPush: refusal(429, LIMIT) });
+    await openSheet();
+    await tap(screen.getByRole("button", { name: "Send a Test Notification" }));
+    expect(screen.queryByRole("button", { name: "Continue with Google" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send a Test Notification" })).toBeEnabled();
   });
 });
 

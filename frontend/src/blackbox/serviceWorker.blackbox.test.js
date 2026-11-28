@@ -91,6 +91,46 @@ describe("the service worker", () => {
     expect(win.navigate).toHaveBeenCalledWith(`${ORIGIN}/transactions`);
     expect(worker.openWindow).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["an app path", "/", `${ORIGIN}/`],
+    ["the app's own full address", `${ORIGIN}/transactions`, `${ORIGIN}/transactions`],
+  ])("a tap opens %s", async (_, url, expected) => {
+    const worker = startWorker();
+    await worker.push({ title: "Reminder", url });
+    await worker.tap(worker.shown[0]);
+    expect(worker.openWindow).toHaveBeenCalledWith(expected);
+  });
+
+  const FOREIGN = [
+    ["another site", "https://evil.example/login"],
+    ["a protocol-relative address", "//evil.example/login"],
+    ["backslashes posing as a path", "/\\evil.example"],
+    ["a look-alike host", `${ORIGIN}.evil.example/`],
+    ["the same host over http", "http://app.example/"],
+    ["a javascript: URL", "javascript:alert(1)"],
+    ["a data: URL", "data:text/html,hi"],
+    ["a malformed URL", "http://["],
+    ["a number", 7],
+    ["an object", { href: "https://evil.example" }],
+  ];
+
+  it.each(FOREIGN)("a tap on %s opens the app's home page instead", async (_, url) => {
+    const worker = startWorker();
+    await worker.push({ title: "Reminder", url });
+    await worker.tap(worker.shown[0]);
+    expect(worker.openWindow.mock.calls).toEqual([[`${ORIGIN}/`]]);
+  });
+
+  it("a foreign URL sends an open window to the app's home page", async () => {
+    const win = { url: `${ORIGIN}/transactions`, focus: vi.fn(async () => win), navigate: vi.fn(async () => win) };
+    const worker = startWorker({ windows: [win] });
+    await worker.push({ title: "Reminder", url: "https://evil.example/" });
+    await worker.tap(worker.shown[0]);
+    expect(win.focus).toHaveBeenCalled();
+    expect(win.navigate.mock.calls).toEqual([[`${ORIGIN}/`]]);
+    expect(worker.openWindow).not.toHaveBeenCalled();
+  });
 });
 
 describe("registration", () => {
