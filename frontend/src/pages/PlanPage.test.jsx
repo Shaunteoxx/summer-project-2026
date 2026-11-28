@@ -28,9 +28,6 @@ vi.mock("react-router-dom", async (importOriginal) => ({
   useNavigate: () => navigate,
 }));
 
-vi.mock("@/hooks/useToast", () => ({
-  useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }),
-}));
 vi.mock("@/hooks/useCountUp", () => ({ useCountUp: (value) => value }));
 
 let mockPeriod;
@@ -178,5 +175,57 @@ describe("with income logged", () => {
     await show({ periodIncome: 1200, periodExpenses: 300 });
     expect(await screen.findByText(/What if I buy/i)).toBeInTheDocument();
     expect(screen.queryByText("Nothing Logged Yet")).not.toBeInTheDocument();
+  });
+});
+
+// A failed load must never look like an empty one: without the streak there is
+// no daily budget, and $0 is not a stand-in for it.
+describe("when the streak fails to load", () => {
+  const funded = stats({ periodIncome: 1200, periodExpenses: 300 });
+  const open = (statsResult = Promise.resolve(funded)) => {
+    mockPeriod = {
+      loading: false,
+      mode: "month",
+      noun: "month",
+      status: "active",
+      current: month,
+      term: null,
+      history: [],
+    };
+    fetchHomeStats.mockReturnValue(statsResult);
+    render(
+      <MemoryRouter>
+        <PlanPage />
+      </MemoryRouter>
+    );
+  };
+
+  it.each([500, 429])("says so on a %i, and works nothing out from zero", async (status) => {
+    fetchStreak.mockRejectedValue({ response: { status } });
+    open();
+    expect(await screen.findByText("Couldn't Load Your Plan")).toBeInTheDocument();
+    expect(screen.queryByText(/What if I buy/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Nothing Logged Yet")).not.toBeInTheDocument();
+  });
+
+  it("says the same when the month's figures are what failed", async () => {
+    fetchStreak.mockResolvedValue({ today: { budget: 36, spent: 6 } });
+    const rejected = Promise.reject({ response: { status: 500 } });
+    rejected.catch(() => {});
+    open(rejected);
+    expect(await screen.findByText("Couldn't Load Your Plan")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing Logged Yet")).not.toBeInTheDocument();
+  });
+
+  it("loads the planners on Try Again, with the streak's budget", async () => {
+    const user = userEvent.setup();
+    fetchStreak
+      .mockRejectedValueOnce({ response: { status: 500 } })
+      .mockResolvedValue({ today: { budget: 36, spent: 6 } });
+    open();
+    await user.click(await screen.findByRole("button", { name: "Try Again" }));
+    await user.type(await screen.findByLabelText("Price"), "10");
+    expect(screen.getByText("$20.00")).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't Load Your Plan")).not.toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeftRight, CalendarRange, Plus, Receipt } from "lucide-react";
@@ -6,6 +6,7 @@ import { ArrowLeftRight, CalendarRange, Plus, Receipt } from "lucide-react";
 import PageWrapper from "@/components/PageWrapper";
 import AnimatedNumber from "@/components/AnimatedNumber";
 import EmptyState from "@/components/EmptyState";
+import LoadFailed from "@/components/LoadFailed";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +16,6 @@ import { fetchHomeStats, fetchStreak } from "@/api/endpoints";
 import { cn, formatMoney, localToday } from "@/lib/utils";
 import { addDaysYmd, formatDay, noWindowCopy } from "@/lib/period";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
-import { useToast } from "@/hooks/useToast";
 import { useTour } from "@/tour/TourProvider";
 import { staggerContainer, fadeUp } from "@/animations/variants";
 
@@ -25,11 +25,11 @@ import { staggerContainer, fadeUp } from "@/animations/variants";
  */
 export default function PlanPage() {
   const navigate = useNavigate();
-  const toast = useToast();
   const budgetPeriod = useBudgetPeriod();
   const [stats, setStats] = useState(null);
   const [streak, setStreak] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   // Home's pace verdict links here. Centre the card it was talking about rather
   // than dropping the reader at the top of the page to find it themselves —
@@ -46,19 +46,22 @@ export default function PlanPage() {
     });
   }, [navState, loading, reduceMotion]);
 
-  useEffect(() => {
-    Promise.all([
-      fetchHomeStats(localToday()),
-      fetchStreak(localToday()).catch(() => null),
-    ])
+  // Both or neither: every planner but the hero needs the streak's daily budget,
+  // and a $0 stand-in would read as a real one.
+  const load = useCallback(() => {
+    setFailed(false);
+    setLoading(true);
+    Promise.all([fetchHomeStats(localToday()), fetchStreak(localToday())])
       .then(([s, st]) => {
         setStats(s);
         setStreak(st);
       })
-      .catch(() => toast.error("Couldn't load your budget. Please try again."))
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const period = stats?.period ?? budgetPeriod.current;
   const noun = budgetPeriod.noun;
@@ -127,6 +130,8 @@ export default function PlanPage() {
             ))}
           </div>
         </div>
+      ) : failed ? (
+        <LoadFailed title="Couldn't Load Your Plan" onRetry={load} />
       ) : income <= 0 ? (
         /* Three different situations reach `income <= 0`, and one button can't
            be honest about all of them.
