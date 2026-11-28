@@ -117,3 +117,17 @@ describe("what gets saved", () => {
     expect(ALL_TOURS.some((id) => id.startsWith("setup."))).toBe(false);
   });
 });
+
+// Ticket 44: the setup card goes as soon as every step is done, so the card
+// closing the last move can't be hung on it.
+describe("the end of a setup move once the setup card has gone", () => {
+  const end = TOURS["setup.period"].steps.at(-1);
+
+  it("stands on its own when that was the last move", () => {
+    expect(end.target({ exists: () => false, quest: { allDone: true } })).toBeNull();
+  });
+
+  it("still waits for the setup card while moves are left", () => {
+    expect(end.target({ exists: () => false, quest: { allDone: false } })).toBe("quest.card");
+  });
+});

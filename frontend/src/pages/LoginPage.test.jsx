@@ -73,6 +73,24 @@ describe("a demo retired because the demo was full", () => {
   });
 });
 
+// Ticket 42: a cancelled or failed Google sign-in lands here with
+// ?error=oauth, and is told once.
+describe("a Google sign-in that did not complete", () => {
+  it("says so once, as the app runs it, and takes the reason out of the address", () => {
+    render(
+      <StrictMode>
+        <MemoryRouter initialEntries={["/login?error=oauth"]}>
+          <Routes>
+            <Route path="/login" element={<><LoginPage /><Where /></>} />
+          </Routes>
+        </MemoryRouter>
+      </StrictMode>
+    );
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("where").textContent).toBe("/login");
+  });
+});
+
 function Where() {
   const { pathname, search } = useLocation();
   return <span data-testid="where">{pathname + search}</span>;

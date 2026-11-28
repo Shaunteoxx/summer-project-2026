@@ -20,7 +20,8 @@ const COUNT = ["", "One", "Two", "Three", "Four", "Five"];
  * set to $0 (indistinguishable from none), and skipping savings altogether.
  *
  * Where it shows: always for a new user, as the checklist it
- * replaced; and after that, until every step is done or it's dismissed — but
+ * replaced; and after that, until every step has been done once or it's
+ * dismissed — but
  * only for an account that started setup here. An account that already had
  * entries when this shipped never began it, and isn't handed a checklist for
  * an app it has been using.
@@ -53,8 +54,12 @@ export function useSetupQuest({ mode, hasWindow, needsPeriod, stats, hasExpense,
   const next = moves.find((m) => !m.done) ?? null;
   const doneCount = moves.filter((m) => m.done).length;
   const begun = tour.has(MARKS.begun);
-  const finished = tour.has(MARKS.done);
-  const visible = !loading && (newUser || (begun && !finished));
+  const allDone = !next;
+  // Whether "You're All Set" is still owed is a separate question from whether
+  // setup is finished: closing the app over that card finishes it all the same.
+  const answered = tour.has(MARKS.done);
+  const finished = answered || tour.has(MARKS.complete);
+  const visible = !loading && (newUser || (begun && !finished && !allDone));
 
   // Guided when tours are on: the step opens with the guide beside it.
   // Otherwise each one simply opens the thing it describes, as it always did.
@@ -86,14 +91,23 @@ export function useSetupQuest({ mode, hasWindow, needsPeriod, stats, hasExpense,
     moves,
     next,
     doneCount,
-    allDone: !next,
+    allDone,
     begun,
+    answered,
     finished,
     visible,
     start,
     skipSavings: () => tour.mark([MARKS.savingsSkipped]),
     dismiss: () => tour.mark([MARKS.done]),
   };
+
+  // Saved the moment it's true, with tips on or off: the steps are read off
+  // the current window, so next month they would not say it.
+  const { mark } = tour;
+  const justCompleted = !loading && begun && allDone && !finished;
+  useEffect(() => {
+    if (justCompleted) mark([MARKS.complete]);
+  }, [justCompleted, mark]);
 
   // The guide's end-of-move cards ask Home what's next, so Home keeps the
   // provider's copy current.

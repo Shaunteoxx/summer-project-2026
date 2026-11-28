@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Trophy, AlertTriangle } from "lucide-react";
@@ -13,6 +13,7 @@ import RollingNumber from "@/components/RollingNumber";
 import StreakPrompt from "@/components/StreakPrompt";
 import StreakRestores from "@/components/StreakRestores";
 import StreakSkeleton from "@/components/StreakSkeleton";
+import LoadFailed from "@/components/LoadFailed";
 import { fetchStreak, restoreStreak } from "@/api/endpoints";
 import { useToast } from "@/hooks/useToast";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
@@ -48,7 +49,12 @@ export default function StreakCard() {
   const [moment, setMoment] = useState(null);
   const [rolled, setRolled] = useState(false);
 
-  useEffect(() => {
+  // A failed load is kept apart from "no income": asking for income that is
+  // already logged gets it logged twice.
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    setFailed(false);
+    setLoading(true);
     fetchStreak(localToday())
       .then((d) => {
         // Only an active streak is worth remembering or celebrating. Set only
@@ -60,9 +66,12 @@ export default function StreakCard() {
         }
         setData(d);
       })
-      .catch(() => setData(null))
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   useEffect(() => {
     if (!moment) return;
@@ -103,6 +112,8 @@ export default function StreakCard() {
 
   if (loading) return <StreakSkeleton />;
 
+  if (failed) return <LoadFailed title="Couldn't Load Your Streak" onRetry={load} />;
+
   // No window running (days or term mode, lapsed or never set up): nothing to
   // budget across, so point at the settings rather than the ledger. The words
   // are the ones Home, Tracker and Plan use for the same gap (ADR 0001); only
@@ -127,7 +138,7 @@ export default function StreakCard() {
   }
 
   // Needs income logged this period for a daily budget to exist.
-  if (!data || !data.hasIncome) {
+  if (!data?.hasIncome) {
     return (
       <StreakPrompt
         title="Start a Spending Streak"

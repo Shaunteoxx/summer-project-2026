@@ -440,3 +440,35 @@ describe("streak badges", () => {
     expect(row("Platinum")).not.toHaveTextContent(/Earned|Current|to go/);
   });
 });
+
+// Ticket 43: a failed load is not "no income yet".
+describe("when the streak did not load", () => {
+  it.each([
+    ["the request failed", 500],
+    ["the request was rate limited", 429],
+  ])("says so and offers a retry, not the income prompt, when %s", async (_, status) => {
+    const user = (await import("@testing-library/user-event")).default.setup();
+    fetchStreak.mockRejectedValueOnce({ response: { status } });
+    fetchStreak.mockResolvedValueOnce(streak());
+    render(<StreakCard />);
+
+    expect(await screen.findByText("Couldn't Load Your Streak")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add Income" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Try Again" }));
+    expect(await screen.findByText("days on budget")).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't Load Your Streak")).not.toBeInTheDocument();
+  });
+
+  it("still asks for income when none is logged", async () => {
+    fetchStreak.mockResolvedValue(streak({ hasIncome: false }));
+    render(<StreakCard />);
+    expect(await screen.findByRole("button", { name: "Add Income" })).toBeInTheDocument();
+  });
+
+  it("shows neither while the streak is still loading", () => {
+    fetchStreak.mockReturnValue(new Promise(() => {}));
+    render(<StreakCard />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});

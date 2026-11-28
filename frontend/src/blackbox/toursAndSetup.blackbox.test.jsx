@@ -344,16 +344,14 @@ describe("the setup checklist is derived from the account's data", () => {
     expect(checklist()).toBeNull();
   });
 
-  // known bug, see drafts/t18/01-finished-setup-comes-back.md
-  it.fails("with tips off, a finished checklist goes away", async () => {
+  it("with tips off, a finished checklist goes away", async () => {
     await open({ ...begun, ...RETURNING });
     expect(screen.getByText("Left to Spend This Month")).toBeInTheDocument();
     expect(checklist()).toBeNull();
   });
 
   // The same account, finished in March and opened again in April.
-  // known bug, see drafts/t18/01-finished-setup-comes-back.md
-  it.fails.each([
+  it.each([
     ["with tips off", true],
     ["closed before answering You're All Set", false],
   ])("a setup finished %s does not come back next month", async (_, toursOff) => {
@@ -380,8 +378,7 @@ describe("the setup checklist while its data is not there", () => {
     expect(checklist()).toBe("Four");
   });
 
-  // known bug, see drafts/t18/02-checklist-guesses-month-mode.md
-  it.fails.each([
+  it.each([
     ["days", "still loading", never],
     ["days", "failed to load", broken],
     ["term", "still loading", never],
@@ -393,9 +390,46 @@ describe("the setup checklist while its data is not there", () => {
   });
 });
 
+// Ticket 45: not knowing the period is said, with a way to try again.
+describe("the setup checklist when the period failed to load", () => {
+  const FAILED = "Couldn't Load Your Budget Period";
+
+  it.each([
+    ["a new user", { toursOff: true }],
+    ["someone part-way through setup", { tours: ["setup.begun"], toursOff: true, income: true, running: true }],
+  ])("tells %s, and shows that mode's steps after a retry", async (_, options) => {
+    let down = true;
+    const acct = account({ mode: "days", ...options });
+    const real = acct.server.api.fetchPeriod;
+    acct.server.api.fetchPeriod = vi.fn((...args) => (down ? broken() : real(...args)));
+    setDeviceDate(MARCH);
+    renderAt("/", acct.server);
+    await settle();
+    expect(screen.getByText(FAILED)).toBeInTheDocument();
+    expect(checklist()).toBeNull();
+
+    down = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
+    await settle();
+    expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
+    expect(checklist()).toBe("Four");
+  });
+
+  it("holds the welcome while the period is loading", async () => {
+    await open({ mode: "days", overrides: { fetchPeriod: never } });
+    expect(tourCards()).toHaveLength(0);
+    expect(checklist()).toBeNull();
+    expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
+  });
+
+  it("says nothing about it to someone with no checklist to show", async () => {
+    await open({ ...RETURNING, toursOff: true, overrides: { fetchPeriod: broken } });
+    expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
+  });
+});
+
 describe("the streak card on a failed load (found while testing the checklist)", () => {
-  // known bug, see drafts/t18/03-failed-streak-asks-for-income.md
-  it.fails("does not ask for income that is already logged", async () => {
+  it("does not ask for income that is already logged", async () => {
     await open({ income: true, spend: true, toursOff: true, overrides: { fetchStreak: broken } });
     expect(screen.getByText("Left to Spend This Month")).toBeInTheDocument();
     expect(pageText()).not.toContain("Add your income for this month");
