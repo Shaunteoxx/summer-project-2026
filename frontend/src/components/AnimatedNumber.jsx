@@ -1,5 +1,5 @@
 import { useCountUp } from "@/hooks/useCountUp";
-import { LOCALE } from "@/lib/utils";
+import { LOCALE, showsMinus } from "@/lib/utils";
 
 /**
  * Renders a number that counts up from 0 on first sight and tweens from the
@@ -30,9 +30,7 @@ export default function AnimatedNumber({
   // string rather than as minus one hundred and sixty dollars. formatMoney
   // already puts the sign first; this matches it, so the same amount looks the
   // same wherever it appears.
-  // Rounds to zero at the shown decimals means no sign: "-$0.00" is never right.
-  const scale = 10 ** decimals;
-  const negative = display < 0 && Math.round(Math.abs(display) * scale) > 0;
+  const negative = showsMinus(display, decimals);
   const formatted = Math.abs(display).toLocaleString(LOCALE, {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
