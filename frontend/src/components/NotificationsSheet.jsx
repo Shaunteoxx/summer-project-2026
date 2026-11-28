@@ -39,7 +39,7 @@ const TIME_ZONES = (() => {
  * Home Screen step instead, because push doesn't exist until then.
  */
 export default function NotificationsSheet({ open, onClose, notifications, user, toast }) {
-  const { status, busy, types, choices } = notifications;
+  const { status, busy, types, choices, failure } = notifications;
   // Blocked says enough on its own: nothing arrives whatever the server holds.
   const unknown = status !== "blocked" && choices !== "known";
   const hours = { ...DEFAULT_HOURS, ...user?.notificationHours };
@@ -149,6 +149,7 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
               // settings off the bottom.
               className="pb-3 pt-2"
               title="Couldn't Load Notifications"
+              reason={failure}
               onRetry={notifications.reload}
             />
           )}

@@ -208,6 +208,15 @@ describe("when the streak fails to load", () => {
     expect(screen.queryByText("Nothing Logged Yet")).not.toBeInTheDocument();
   });
 
+  it.each([
+    [500, "Check your connection and try again."],
+    [429, "The server is busy. Try again in a moment."],
+  ])("on a %i the body reads: %s", async (status, body) => {
+    fetchStreak.mockRejectedValue({ response: { status } });
+    open();
+    expect(await screen.findByText(body)).toBeInTheDocument();
+  });
+
   it("says the same when the month's figures are what failed", async () => {
     fetchStreak.mockResolvedValue({ today: { budget: 36, spent: 6 } });
     const rejected = Promise.reject({ response: { status: 500 } });

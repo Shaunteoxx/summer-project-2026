@@ -242,6 +242,13 @@ describe("choices not loaded yet, or failed to load", () => {
     },
   );
 
+  it("a rate-limited load says the server is busy, not to check the connection", async () => {
+    await openSubscribed(BOTH, { fetchPushSubscription: refusal(429, "Too many requests") });
+    const sheet = await openSheet();
+    expect(sheet).toHaveTextContent("The server is busy. Try again in a moment.");
+    expect(sheet).not.toHaveTextContent("Check your connection");
+  });
+
   it("a 404 is a real Off, and the switches work", async () => {
     const { server } = await openMore({ push: { permission: "granted", subscribed: true } });
     const sheet = await openSheet();

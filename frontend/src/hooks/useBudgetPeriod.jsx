@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { fetchPeriod } from "@/api/endpoints";
 import { useAuth } from "@/hooks/useAuth";
 import { localToday } from "@/lib/utils";
+import { failureReason } from "@/lib/failure";
 
 const BudgetPeriodContext = createContext(null);
 
@@ -43,9 +44,9 @@ export function BudgetPeriodProvider({ children }) {
     try {
       setState(await fetchPeriod(localToday()));
       setKnown(true);
-    } catch {
+    } catch (err) {
       setKnown(false);
-      setFailed(true);
+      setFailed(failureReason(err));
       // Fall back to month mode rather than blocking the app; the server stays
       // the authority and the next load will correct this.
       setState({

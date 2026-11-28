@@ -25,6 +25,7 @@ import { useAccounts } from "@/hooks/useAccounts";
 import { useLedgerDeletes } from "@/hooks/useLedgerDeletes";
 import { useTour } from "@/tour/TourProvider";
 import { DUR, fadeUp } from "@/animations/variants";
+import { failureReason } from "@/lib/failure";
 
 // Let the sheet finish leaving before the page moves under it, so the scroll
 // to a new row reads as a second step rather than a lurch behind the sheet.
@@ -110,8 +111,8 @@ export default function TransactionsPage() {
         setTransactions(txns);
         setTransfers(moves);
       })
-      .catch(() => {
-        setFailed(true);
+      .catch((err) => {
+        setFailed(failureReason(err));
         toast.error("Couldn't load transactions. Please try again.");
       })
       .finally(() => setLoading(false));
@@ -335,6 +336,7 @@ export default function TransactionsPage() {
         ) : failed ? (
           <LoadFailed
             title="Couldn't Load Transactions"
+            reason={failed}
             onRetry={() => {
               setLoading(true);
               load();

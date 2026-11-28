@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback } from "rea
 import { fetchMe, refreshSession, endSession } from "@/api/endpoints";
 import { getToken, setToken, clearToken, tokenIsStale } from "@/api/client";
 import { dropSubscription } from "@/lib/push";
+import { failureReason } from "@/lib/failure";
 
 const AuthContext = createContext(null);
 
@@ -30,7 +31,7 @@ export function AuthProvider({ children }) {
       } else {
         // Keep whoever is already signed in; with nobody yet, the route shows
         // the reason and a retry instead of the login screen.
-        setLoadError(err?.response?.status === 429 ? "busy" : "failed");
+        setLoadError(failureReason(err));
       }
     } finally {
       setLoading(false);

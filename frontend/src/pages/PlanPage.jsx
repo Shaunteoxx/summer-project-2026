@@ -18,6 +18,7 @@ import { addDaysYmd, formatDay, noWindowCopy } from "@/lib/period";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
 import { useTour } from "@/tour/TourProvider";
 import { staggerContainer, fadeUp } from "@/animations/variants";
+import { failureReason } from "@/lib/failure";
 
 /**
  * Live planners driven by this period's real numbers (home stats + the streak's
@@ -56,7 +57,7 @@ export default function PlanPage() {
         setStats(s);
         setStreak(st);
       })
-      .catch(() => setFailed(true))
+      .catch((err) => setFailed(failureReason(err)))
       .finally(() => setLoading(false));
   }, []);
   useEffect(() => {
@@ -134,9 +135,13 @@ export default function PlanPage() {
           </div>
         </div>
       ) : failed ? (
-        <LoadFailed title="Couldn't Load Your Plan" onRetry={load} />
+        <LoadFailed title="Couldn't Load Your Plan" reason={failed} onRetry={load} />
       ) : noPeriod && budgetPeriod.unknown ? (
-        <LoadFailed title="Couldn't Load Your Budget Period" onRetry={budgetPeriod.refresh} />
+        <LoadFailed
+          title="Couldn't Load Your Budget Period"
+          reason={budgetPeriod.failed}
+          onRetry={budgetPeriod.refresh}
+        />
       ) : income <= 0 ? (
         /* Three different situations reach `income <= 0`, and one button can't
            be honest about all of them.

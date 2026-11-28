@@ -25,6 +25,7 @@ import { formatDay, noWindowCopy } from "@/lib/period";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
 import { useTour } from "@/tour/TourProvider";
 import { fadeUp } from "@/animations/variants";
+import { failureReason } from "@/lib/failure";
 
 // Long enough for the card to have faded in, so the rise happens where you're
 // already looking instead of during the arrival.
@@ -74,7 +75,7 @@ export default function StreakCard() {
         }
         setData(d);
       })
-      .catch(() => setFailed(true))
+      .catch((err) => setFailed(failureReason(err)))
       .finally(() => setLoading(false));
   }, []);
   useEffect(() => {
@@ -120,7 +121,7 @@ export default function StreakCard() {
 
   if (loading) return <StreakSkeleton />;
 
-  if (failed) return <LoadFailed title="Couldn't Load Your Streak" onRetry={load} />;
+  if (failed) return <LoadFailed title="Couldn't Load Your Streak" reason={failed} onRetry={load} />;
 
   // No window running (days or term mode, lapsed or never set up): nothing to
   // budget across, so point at the settings rather than the ledger. The words

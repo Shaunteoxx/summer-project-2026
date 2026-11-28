@@ -30,6 +30,7 @@ import { SETUP } from "@/lib/setup";
 import { SetupCard, useSetupQuest } from "@/tour/SetupQuest";
 import { useTour } from "@/tour/TourProvider";
 import { fadeUp } from "@/animations/variants";
+import { failureReason } from "@/lib/failure";
 
 /** How many recent entries the home list shows. */
 const RECENT_COUNT = 4;
@@ -62,9 +63,9 @@ export default function HomePage() {
     setStatsLoading(true);
     fetchHomeStats(localToday())
       .then(setStats)
-      .catch(() => {
+      .catch((err) => {
         setStats(null);
-        setStatsFailed(true);
+        setStatsFailed(failureReason(err));
         toast.error("Couldn't load your stats. Please try again.");
       })
       .finally(() => setStatsLoading(false));
@@ -157,7 +158,11 @@ export default function HomePage() {
   // Said where the checklist would have been, and only to someone who would
   // have had one.
   const periodFailed = period.failed && !loading && (
-    <LoadFailed title="Couldn't Load Your Budget Period" onRetry={period.refresh} />
+    <LoadFailed
+      title="Couldn't Load Your Budget Period"
+      reason={period.failed}
+      onRetry={period.refresh}
+    />
   );
   // Title, sentence and button for the missing window come from lib/period so
   // Tracker and Plan say the same thing about the same gap. Only the checklist
@@ -358,7 +363,7 @@ export default function HomePage() {
       )}
 
       {statsFailed && !loading && (
-        <LoadFailed title="Couldn't Load Your Stats" onRetry={loadStats} />
+        <LoadFailed title="Couldn't Load Your Stats" reason={statsFailed} onRetry={loadStats} />
       )}
 
       {!newUser && !statsFailed && (
