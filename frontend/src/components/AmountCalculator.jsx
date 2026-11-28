@@ -4,7 +4,7 @@ import { Delete } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { haptic } from "@/lib/haptics";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn, figureUnits, formatMoney } from "@/lib/utils";
 import { applyKey, evaluate, formatExpression, roundMoney, stateFromValue } from "@/lib/calc";
 
 /** Matches the ceiling the transaction form validates against. */
@@ -76,11 +76,11 @@ const PHYSICAL_KEYS = {
   ".": ".",
 };
 
-/** Shrink the result as it grows so −$1,000,000,000.00 still fits a small phone. */
-function resultSizeClass(text) {
-  if (text.length > 14) return "text-[26px]";
-  if (text.length > 11) return "text-[32px]";
-  return "text-[40px]";
+/** The result's type size when it fits; it steps down as the figure grows. */
+function resultSize(text) {
+  if (text.length > 14) return "26px";
+  if (text.length > 11) return "32px";
+  return "40px";
 }
 
 /**
@@ -195,20 +195,28 @@ export default function AmountCalculator({ initialValue, tone, onApply, onCancel
         >
           {expression || " "}
         </div>
-        <div
-          role="status"
-          aria-live="polite"
-          className={cn(
-            "num-display text-right leading-tight",
-            resultSizeClass(resultText),
-            rounded === null || isPartialZero
-              ? "text-ink-3"
-              : blockedReason !== null || rounded < 0
-                ? "text-negative"
-                : palette.text
-          )}
-        >
-          {resultText}
+        {/* A size container, so a sum far over the cap shrinks to the sheet
+            instead of running off it, and past 14px breaks onto more lines.
+            Anything that already fits keeps its size. */}
+        <div className="[container-type:inline-size]">
+          <div
+            role="status"
+            aria-live="polite"
+            style={{
+              "--result-chars": figureUnits(resultText),
+              "--result-size": resultSize(resultText),
+            }}
+            className={cn(
+              "num-display break-all text-right text-[length:clamp(14px,calc(100cqi/(var(--result-chars)*0.57)),var(--result-size))]",
+              rounded === null || isPartialZero
+                ? "text-ink-3"
+                : blockedReason !== null || rounded < 0
+                  ? "text-negative"
+                  : palette.text
+            )}
+          >
+            {resultText}
+          </div>
         </div>
       </div>
 

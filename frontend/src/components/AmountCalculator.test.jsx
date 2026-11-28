@@ -93,3 +93,33 @@ describe("a comma typed on a hardware keyboard", () => {
     expect(onApply).toHaveBeenCalledWith(1000.5);
   });
 });
+
+// jsdom has no layout, so what's pinned is what the sizing depends on: the
+// result line is told how long it is and may break rather than run off the
+// sheet. Whether it fits at 320px is checked in a real browser.
+describe("a result far over the cap", () => {
+  const huge = [..."999999999999*999999999999"];
+  const shown = "−$999,999,999,998,000,000,000,000.00";
+
+  it("is sized for its width and may break onto another line", () => {
+    const { press } = open();
+
+    press(...huge);
+
+    const result = screen.getByRole("status");
+    expect(result).toHaveTextContent(shown);
+    // 36 characters, with each comma or point counting as half.
+    expect(result.style.getPropertyValue("--result-chars")).toBe("32");
+    expect(result).toHaveClass("break-all");
+  });
+
+  it("still can't be used", () => {
+    const { press, onApply } = open();
+
+    press(...huge, "Enter");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Keep it under $1,000,000,000.");
+    expect(screen.getByRole("button", { name: "Use Amount" })).toBeDisabled();
+    expect(onApply).not.toHaveBeenCalled();
+  });
+});
