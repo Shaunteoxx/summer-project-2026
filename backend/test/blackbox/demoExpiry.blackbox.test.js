@@ -328,11 +328,32 @@ describe("loading the demo sample data", () => {
     assert.deepEqual(await entries(token), before);
   });
 
-  it("loads the sample once when asked twice at the same moment", { todo: "known bug, see drafts/t20/02-demo-sample-loads-twice.md" }, async () => {
+  it("loads the sample once when asked twice at the same moment", async () => {
     const [one, two] = await startDemos(2);
     await sample(one.token, {});
     await Promise.all([sample(two.token, {}), sample(two.token, {})]);
     assert.equal((await entries(two.token)).length, (await entries(one.token)).length);
+  });
+
+  it("refuses a load while another is under way, and loads once it has finished", async () => {
+    const { token, id } = await startDemo();
+    await api.models.User.updateOne({ _id: id }, { demoSampleLockedAt: new Date() });
+    const busy = await sample(token, { replace: true });
+    assert.equal(busy.status, 409);
+    assert.deepEqual(await entries(token), []);
+    await api.models.User.updateOne({ _id: id }, { $unset: { demoSampleLockedAt: 1 } });
+    assert.equal((await sample(token, {})).status, 200);
+    assert.ok((await entries(token)).length > 0);
+  });
+
+  it("is not left unable to load by a load that died part way", async () => {
+    const { token, id } = await startDemo();
+    // A load that never finished, from long enough ago that it isn't running.
+    await api.models.User.updateOne({ _id: id }, { demoSampleLockedAt: new Date(Date.now() - 10 * 60_000) });
+    const r = await sample(token, {});
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.ok((await entries(token)).length > 0);
+    assert.equal((await sample(token, {})).status, 409, "a finished load releases its claim but still counts");
   });
 
   it("overwrites existing entries with replace: true", async () => {
