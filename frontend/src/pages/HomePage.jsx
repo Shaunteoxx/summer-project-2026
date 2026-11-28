@@ -47,7 +47,11 @@ export default function HomePage() {
   const [hasExpense, setHasExpense] = useState(false);
   const [statsLoading, setStatsLoading] = useState(true);
   const [listLoading, setListLoading] = useState(true);
-  const loading = statsLoading || listLoading;
+  // The page's words depend on the budget mode, so it waits to know it. A
+  // failed period request ends the wait: the figures still show, in words
+  // that fit any mode.
+  const periodPending = Boolean(period.unknown) && !period.failed;
+  const loading = statsLoading || listLoading || periodPending;
 
   // The stats request failed. Every figure and the new-user flag come from it,
   // so without them the page could only show zeros, which says "you have no
@@ -367,7 +371,12 @@ export default function HomePage() {
         animate="animate"
         className="mt-[25px]"
       >
-        {!loading && noPeriod ? (
+        {!loading && noPeriod && period.unknown ? (
+          // No window from the stats and no mode to explain why: which gap
+          // this is isn't known, so it isn't named. The checklist's copy of
+          // this message covers a setup still under way.
+          !quest.begun || quest.finished ? periodFailed : null
+        ) : !loading && noPeriod ? (
           /* The same shape as the other two empty states on this page, rather
              than a sentence with a full-width button under it. A page-wide
              button reads as the primary action of a form; this is a gap being

@@ -245,9 +245,13 @@ export default function TransactionsPage() {
             fortnight, so dropping the dates would make the emptiness read as
             bigger than it is. */}
         <p className="mt-1 text-[13px] text-ink-3">
-          {current
-            ? `${formatPeriodLabel(current, { mode: budgetPeriod.mode })} · this ${budgetPeriod.noun}`
-            : "No Budget Period Running"}
+          {budgetPeriod.unknown
+            ? budgetPeriod.failed
+              ? "Budget period couldn't load"
+              : "Loading…"
+            : current
+              ? `${formatPeriodLabel(current, { mode: budgetPeriod.mode })} · this ${budgetPeriod.noun}`
+              : "No Budget Period Running"}
           {loading || failed
             ? ""
             : hasEntries
@@ -340,7 +344,8 @@ export default function TransactionsPage() {
           // A returning user whose period has nothing in it yet — the first of
           // a new cycle, say. One line, not the welcome (ADR 0002).
           <p className="px-6 pt-[74px] text-center text-[13.5px] leading-relaxed text-ink-3">
-            {emptyThisPeriodLine(budgetPeriod.mode)}
+            {/* A guessed month mode would call a days period a month. */}
+            {emptyThisPeriodLine(budgetPeriod.unknown ? "days" : budgetPeriod.mode)}
           </p>
         ) : !hasEntries ? (
           // The same shape Home uses for the same situation, rather than a

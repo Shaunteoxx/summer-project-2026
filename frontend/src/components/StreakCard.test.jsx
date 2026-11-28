@@ -472,3 +472,21 @@ describe("when the streak did not load", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
+
+describe("when the budget period failed to load", () => {
+  it("dates an ended window by its days, not as a month", async () => {
+    Object.assign(budgetPeriod, { mode: "month", noun: "period", unknown: true, failed: true });
+    fetchStreak.mockResolvedValue(
+      streak({
+        breakDay: {
+          date: "2026-08-10",
+          inActivePeriod: false,
+          period: { start: "2026-08-01", end: "2026-08-15" },
+        },
+      })
+    );
+    render(<StreakCard />);
+    expect(await screen.findByText(/Your streak stops at/)).toHaveTextContent("1 – 15 Aug");
+    Object.assign(budgetPeriod, { unknown: false, failed: false });
+  });
+});

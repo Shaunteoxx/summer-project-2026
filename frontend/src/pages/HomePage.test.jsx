@@ -885,3 +885,55 @@ describe("guided setup", () => {
     expect(settled.request).toHaveBeenCalledWith("home");
   });
 });
+
+// The period request failed, or hasn't answered: nothing on the page may name
+// the mode's window (ticket 54).
+describe("when the budget period isn't known", () => {
+  const guess = (over = {}) => ({
+    current: null,
+    noun: "period",
+    mode: "month",
+    status: "active",
+    term: null,
+    unknown: true,
+    failed: true,
+    refresh: vi.fn(),
+    ...over,
+  });
+  const render_ = (period, statsOver = {}) => {
+    mockPeriod = period;
+    fetchHomeStats.mockResolvedValue({ ...stats, ...statsOver });
+    fetchTransactions.mockResolvedValue([entry]);
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+  };
+
+  it("uses neutral words over the figures the stats did return", async () => {
+    render_(guess(), { mode: "days" });
+    expect(await screen.findByText("Left to Spend This Period")).toBeInTheDocument();
+    expect(screen.getByText(/of the period passed/)).toBeInTheDocument();
+    expect(screen.queryByText(/this month|the month/i)).not.toBeInTheDocument();
+  });
+
+  it("says the period couldn't load rather than that none is set up", async () => {
+    const refresh = vi.fn();
+    render_(guess({ refresh }), { mode: "days", period: null });
+    expect(await screen.findByText("Couldn't Load Your Budget Period")).toBeInTheDocument();
+    expect(screen.queryByText("No Budget Period Running Yet")).not.toBeInTheDocument();
+    (await import("@testing-library/user-event")).default
+      .setup()
+      .click(screen.getByRole("button", { name: "Try Again" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it("waits for the period before wording the figures", async () => {
+    render_(guess({ failed: false }), { mode: "days" });
+    await waitFor(() => expect(fetchTransactions).toHaveBeenCalled());
+    await new Promise((done) => setTimeout(done, 0));
+    expect(screen.queryByText(/Left to Spend/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Welcome back/)).not.toBeInTheDocument();
+  });
+});

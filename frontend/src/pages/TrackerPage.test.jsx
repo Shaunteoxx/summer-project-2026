@@ -424,3 +424,46 @@ describe("naming the missing window", () => {
     expect(screen.getAllByText(/No Budget Period Running/)).toHaveLength(1);
   });
 });
+
+describe("when the budget period isn't known", () => {
+  const guess = (over = {}) => ({
+    loading: false,
+    mode: "month",
+    noun: "period",
+    status: "active",
+    current: null,
+    term: null,
+    history: [],
+    unknown: true,
+    failed: true,
+    refresh: vi.fn(),
+    ...over,
+  });
+  const open = (period) => {
+    mockPeriod = period;
+    render(
+      <MemoryRouter>
+        <TrackerPage />
+      </MemoryRouter>
+    );
+  };
+
+  it("says the period couldn't load, under a title that names no mode", async () => {
+    const refresh = vi.fn();
+    open(guess({ refresh }));
+    expect(screen.getByText("Couldn't Load Your Budget Period")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Tracker" })).toBeInTheDocument();
+    expect(screen.queryByText("No Budget Period Running Yet")).not.toBeInTheDocument();
+    await (await import("@testing-library/user-event")).default
+      .setup()
+      .click(screen.getByRole("button", { name: "Try Again" }));
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("claims neither a mode nor a missing window while loading", () => {
+    open(guess({ failed: false }));
+    expect(screen.getByRole("heading", { name: "Tracker" })).toBeInTheDocument();
+    expect(screen.queryByText("No Budget Period Running Yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't Load Your Budget Period")).not.toBeInTheDocument();
+  });
+});

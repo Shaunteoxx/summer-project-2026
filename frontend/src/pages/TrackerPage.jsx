@@ -8,6 +8,7 @@ import SpendingTabs from "@/components/SpendingTabs";
 import DailySpendingCard from "@/components/DailySpendingCard";
 import EmptyState from "@/components/EmptyState";
 import SavingsGoalCard from "@/components/SavingsGoalCard";
+import LoadFailed from "@/components/LoadFailed";
 import SavedVsSpentCard from "@/components/SavedVsSpentCard";
 import CategoryCard from "@/components/CategoryCard";
 import TermCard from "@/components/TermCard";
@@ -156,7 +157,11 @@ export default function TrackerPage() {
         <h1 className="text-title-lg">
           {/* Term cycles are calendar months, so "Period Tracker" over a
               heading reading "September 2026" just contradicted itself. */}
-          {budgetPeriod.mode === "days" ? "Period Tracker" : "Monthly Tracker"}
+          {budgetPeriod.unknown
+            ? "Tracker"
+            : budgetPeriod.mode === "days"
+              ? "Period Tracker"
+              : "Monthly Tracker"}
         </h1>
         {current && (
           // "· day by day" names the scope: one window in detail here, every
@@ -168,7 +173,12 @@ export default function TrackerPage() {
         )}
       </motion.div>
 
-      {!budgetPeriod.loading && !current ? (
+      {budgetPeriod.failed ? (
+        <LoadFailed
+          title="Couldn't Load Your Budget Period"
+          onRetry={budgetPeriod.refresh}
+        />
+      ) : !budgetPeriod.loading && !budgetPeriod.unknown && !current ? (
         /* The shared EmptyState, and the same words Home uses for the identical
            situation — this used to be a hand-rolled card with no icon, saying
            the same thing differently on the two screens that show it. */
@@ -195,7 +205,7 @@ export default function TrackerPage() {
             }
           />
         </motion.div>
-      ) : !loading && !hasData ? (
+      ) : !loading && !budgetPeriod.unknown && !hasData ? (
         /* One empty state, not five empty cards.
            
            With a window running but nothing in it, this page used to render the
@@ -227,7 +237,7 @@ export default function TrackerPage() {
             }
           />
         </motion.div>
-      ) : loading ? (
+      ) : loading || budgetPeriod.unknown ? (
         /* Skeletons stand at the true height of what they replace, so nothing
            jumps when the data lands — including the two donut cards, which are
            now a fixed-size ring beside a value list rather than a tall chart. */

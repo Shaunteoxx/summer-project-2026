@@ -2,7 +2,7 @@
 // the description is optional and the amount, category, date and account are
 // each one press — all easy to break without noticing, because the form still
 // *works* afterwards, it just costs more taps or saves a blank-looking row.
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -39,8 +39,10 @@ vi.mock("@/api/endpoints", () => ({
   // nothing anyway.
   fetchAccountTotals: () => Promise.resolve({ period: null, accounts: [], totals: {} }),
 }));
+// Reassigned where whether the account is new is the subject.
+let mockUser = { savingsByMonth: {} };
 vi.mock("@/hooks/useAuth", () => ({
-  useAuth: () => ({ user: { savingsByMonth: {} } }),
+  useAuth: () => ({ user: mockUser }),
 }));
 const showToast = vi.fn();
 const successToast = vi.fn();
@@ -1843,5 +1845,37 @@ describe("when nothing matches", () => {
 
     await user.click(screen.getByRole("button", { name: "Clear Filters" }));
     expect(screen.getByText("Lunch")).toBeInTheDocument();
+  });
+});
+
+describe("when the budget period isn't known", () => {
+  const was = { ...mockPeriod };
+  const guess = (failed) =>
+    Object.assign(mockPeriod, { current: null, noun: "period", unknown: true, failed });
+  afterEach(() => Object.assign(mockPeriod, was, { unknown: false, failed: false }));
+
+  it("says it couldn't load, not that no period is running", async () => {
+    guess(true);
+    renderPage();
+    expect(await screen.findByText(/Budget period couldn't load/)).toBeInTheDocument();
+    expect(screen.queryByText(/No Budget Period Running/)).not.toBeInTheDocument();
+  });
+
+  it("calls an empty window a period, not a month", async () => {
+    guess(true);
+    const [user, rows] = [mockUser, mockTransactions];
+    mockUser = { savingsByMonth: {}, newUser: false };
+    mockTransactions = [];
+    renderPage();
+    expect(await screen.findByText("Nothing logged this period yet.")).toBeInTheDocument();
+    mockUser = user;
+    mockTransactions = rows;
+  });
+
+  it("claims nothing about the window while it loads", async () => {
+    guess(false);
+    renderPage();
+    await screen.findByRole("heading", { name: "Transactions" });
+    expect(screen.queryByText(/No Budget Period Running/)).not.toBeInTheDocument();
   });
 });

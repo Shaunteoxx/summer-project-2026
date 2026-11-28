@@ -437,9 +437,11 @@ export default function TourRunner({ run, ctxRef, onAdvance, onBack, onEnd, onSh
               </button>
             )}
           </div>
+          {/* The welcome title carries a username, which is one unbroken word
+              of up to 20 characters: wide enough to run off a 320px card. */}
           <h2
             id={titleId}
-            className="mt-1.5 text-[16px] font-semibold leading-snug tracking-[-0.015em]"
+            className="mt-1.5 break-words text-[16px] font-semibold leading-snug tracking-[-0.015em]"
           >
             {title}
           </h2>
