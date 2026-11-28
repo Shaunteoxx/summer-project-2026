@@ -383,3 +383,56 @@ describe("logging out", () => {
     await waitFor(() => expect(device.handle.unsubscribe).toHaveBeenCalled());
   });
 });
+
+// ADR 0009: deleting an account turns push off here, as signing out does.
+describe("deleting the account", () => {
+  const deleteAccount = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Delete Account" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete Account" }));
+  };
+  const signedOut = () => screen.findByRole("button", { name: "Continue with Google" }, { timeout: 6000 });
+  const subscriptionLeft = async () =>
+    (await navigator.serviceWorker.getRegistration()).pushManager.getSubscription();
+
+  it("leaves this browser with no push subscription", async () => {
+    const { server } = await openSubscribed(BOTH);
+    await deleteAccount();
+    await signedOut();
+    expect(server.api.deleteAccount).toHaveBeenCalled();
+    expect(await subscriptionLeft()).toBeNull();
+  });
+
+  it("keeps the subscription when the deletion fails", async () => {
+    const { device } = await openSubscribed(BOTH, { deleteAccount: refusal(500) });
+    await deleteAccount();
+    expect(await toast(/^Couldn't delete account/)).toBeInTheDocument();
+    expect(await subscriptionLeft()).toBe(device.handle);
+  });
+
+  it("deletes the account when unsubscribing fails", async () => {
+    const { device } = await openSubscribed(BOTH);
+    device.handle.unsubscribe.mockRejectedValue(new Error("push service down"));
+    await deleteAccount();
+    await signedOut();
+    expect(localStorage.getItem("bnm_token")).toBe(null);
+  });
+
+  it("deletes the account when unsubscribing never answers", async () => {
+    const { device } = await openSubscribed(BOTH);
+    device.handle.unsubscribe.mockImplementation(never);
+    await deleteAccount();
+    await signedOut();
+    expect(localStorage.getItem("bnm_token")).toBe(null);
+  }, 15000);
+
+  it.each([
+    ["with no subscription", {}],
+    ["without push support", null],
+  ])("deletes the account in a browser %s", async (_, push) => {
+    const { server } = await openMore({ push });
+    await deleteAccount();
+    await signedOut();
+    expect(server.api.deleteAccount).toHaveBeenCalled();
+    expect(localStorage.getItem("bnm_token")).toBe(null);
+  });
+});

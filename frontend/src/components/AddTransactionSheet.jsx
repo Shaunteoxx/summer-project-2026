@@ -114,6 +114,10 @@ export default function AddTransactionSheet({
   useEffect(() => {
     openNow.current = type !== null;
   });
+  // Set once a save is sent. A ref, because the sheet that's sliding away is
+  // the last one rendered while open: an edit closes before `submitting` can
+  // disable its button, and only a ref reaches that copy's second tap.
+  const sent = useRef(false);
   // Which figure the keypad is entering — "amount" or "paidBack" — or false
   // while the form shows. The keypad replaces the form rather than stacking
   // below it and pushing the submit button off screen.
@@ -160,6 +164,7 @@ export default function AddTransactionSheet({
   // it's reopening on a save that failed, which puts the draft back.
   useEffect(() => {
     if (type === null) return;
+    sent.current = false;
     setForm(
       restore?.form ?? (editing ? formFrom(editing) : emptyForm(defaultAccountId()))
     );
@@ -207,8 +212,9 @@ export default function AddTransactionSheet({
       haptic("warning");
       return;
     }
-    if (guard()) return;
+    if (guard() || sent.current) return;
 
+    sent.current = true;
     setErrors({});
     setFormError("");
     setSubmitting(true);

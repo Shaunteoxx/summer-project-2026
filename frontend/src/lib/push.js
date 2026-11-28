@@ -49,3 +49,12 @@ export async function currentSubscription() {
     return null;
   }
 }
+
+/**
+ * Turn push off in this browser. Never throws, and gives up after `ms`: a push
+ * service that fails or never answers mustn't hold up whatever comes next.
+ */
+export async function dropSubscription(ms = 3000) {
+  const drop = async () => (await currentSubscription())?.unsubscribe();
+  await Promise.race([drop().catch(() => {}), new Promise((resolve) => setTimeout(resolve, ms))]);
+}
