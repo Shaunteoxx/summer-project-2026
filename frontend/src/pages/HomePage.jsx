@@ -147,8 +147,14 @@ export default function HomePage() {
     stats,
     hasExpense,
     newUser,
-    loading,
+    // The steps differ by mode, so they wait for it to be known.
+    loading: loading || Boolean(period.unknown),
   });
+  // Said where the checklist would have been, and only to someone who would
+  // have had one.
+  const periodFailed = period.failed && !loading && (
+    <LoadFailed title="Couldn't Load Your Budget Period" onRetry={period.refresh} />
+  );
   // Title, sentence and button for the missing window come from lib/period so
   // Tracker and Plan say the same thing about the same gap. Only the checklist
   // below is Home's own.
@@ -159,12 +165,18 @@ export default function HomePage() {
   // setup. Once everything in it is done: the card that closes it. Otherwise,
   // once there's something on this page to explain: its tour — but not while
   // setup is still under way, which has its own guide.
-  useTour("setup.welcome", !loading && !period.loading && newUser && !quest.begun);
+  useTour(
+    "setup.welcome",
+    !loading && !period.loading && !period.unknown && newUser && !quest.begun
+  );
   useTour(
     "setup.finish",
     !loading && !newUser && quest.begun && quest.allDone && !quest.answered
   );
-  useTour("home", !loading && !statsFailed && !newUser && !noPeriod && !quest.visible);
+  useTour(
+    "home",
+    !loading && !statsFailed && !period.unknown && !newUser && !noPeriod && !quest.visible
+  );
   useTour("tip.overspent", !loading && !newUser && overspent);
 
   // The pace bar. Fill is how much of the period's budget has gone; the tick is
@@ -291,7 +303,8 @@ export default function HomePage() {
 
           So the action offered is whichever step is actually first, and the
           card below lists all of them in order. */}
-      {newUser && (
+      {newUser && periodFailed}
+      {newUser && !period.unknown && (
         <motion.div variants={fadeUp} initial="initial" animate="animate">
           {needsPeriod ? (
             <EmptyState
@@ -622,6 +635,7 @@ export default function HomePage() {
       {/* Setup, still under way. Below the figures rather than above them:
           the hero is what the last step just changed, and the reason to look
           at this page at all. */}
+      {!newUser && quest.begun && !quest.finished && periodFailed}
       {quest.visible && (
         <div className="mt-4">
           <SetupCard quest={quest} newUser={false} />

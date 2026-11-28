@@ -14,6 +14,11 @@ const BudgetPeriodContext = createContext(null);
  *   active   — a period covers today (always true in month mode)
  *   lapsed   — days or term mode, the last window has ended
  *   none     — days or term mode, nothing set up yet
+ *
+ * Until the period has loaded, and after a load that failed, the fields hold
+ * month mode so the app isn't blocked, but `unknown` says it is a guess: a
+ * screen whose words depend on the mode waits, or says `failed` and offers
+ * `refresh`.
  */
 export function BudgetPeriodProvider({ children }) {
   const { user } = useAuth();
@@ -26,15 +31,21 @@ export function BudgetPeriodProvider({ children }) {
     term: null,
   });
   const [loading, setLoading] = useState(true);
+  const [known, setKnown] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) {
       setLoading(false);
       return;
     }
+    setFailed(false);
     try {
       setState(await fetchPeriod(localToday()));
+      setKnown(true);
     } catch {
+      setKnown(false);
+      setFailed(true);
       // Fall back to month mode rather than blocking the app; the server stays
       // the authority and the next load will correct this.
       setState({
@@ -57,6 +68,8 @@ export function BudgetPeriodProvider({ children }) {
   const value = {
     ...state,
     loading,
+    unknown: !known,
+    failed,
     refresh: load,
     // Convenience for the many "this month" / "this period" strings. Term
     // cycles are calendar months, so they take the reader-familiar word too;
