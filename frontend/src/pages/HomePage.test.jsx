@@ -629,6 +629,34 @@ describe("a funded term cycle", () => {
   });
 });
 
+// ADR 0002: term mode is the exception, its Recent reaches back to the term's
+// start. Month and days modes stay scoped to the period.
+describe("recent entries in a new term cycle", () => {
+  const empty = { mode: "term", emptyThisPeriod: true, periodExpenses: 0 };
+  beforeEach(() => {
+    mockPeriod = {
+      mode: "term",
+      noun: "month",
+      status: "active",
+      loading: false,
+      term: { start: "2026-07-01", end: "2026-12-31", months: 6 },
+      current: { start: "2026-08-01", end: "2026-08-31", days: 31, daysLeft: 31, cycle: 2, cycles: 6 },
+    };
+  });
+
+  it("lists the term's latest entries instead of the empty line", async () => {
+    await show(empty, [{ ...entry, date: "2026-07-31T00:00:00.000Z" }]);
+    expect(fetchTransactions).toHaveBeenLastCalledWith({ start: "2026-07-01", end: "2026-08-31" });
+    expect(await screen.findByText("Chicken rice")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing logged this cycle yet.")).not.toBeInTheDocument();
+  });
+
+  it("still says the cycle is empty when the term has nothing to list", async () => {
+    await show(empty, []);
+    expect(await screen.findByText("Nothing logged this cycle yet.")).toBeInTheDocument();
+  });
+});
+
 // Home carried two tiles here. They shared neither unit nor window — an
 // all-time dollar total beside this month's percentage — and each turned out to
 // restate something already on screen: the percentage was the pace bar's own

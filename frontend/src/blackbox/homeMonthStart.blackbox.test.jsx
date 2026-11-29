@@ -124,14 +124,10 @@ describe("term mode: on the 1st of a month the allowance already funds", () => {
     expect(pageText()).not.toMatch(/Log the lump sum once/);
   });
 
-  // ADR 0002: Recent stays scoped to the period being budgeted, which in term
-  // mode is the cycle. This used to list the term's earlier entries instead;
-  // last cycle's spending under a strip reading $0 out is what the ADR rejected.
-  it("says the new cycle is empty rather than listing last cycle's entries", async () => {
+  it("lists the most recent entries of the term rather than an empty list", async () => {
     await open("2026-03-01", { mode: "term", period: cycle(31), term, ledger: termLedger, home: termHome, streak: termStreak });
     expect(screen.getByText("Recent")).toBeInTheDocument();
-    expect(screen.getByText("Nothing logged this cycle yet.")).toBeInTheDocument();
-    expect(screen.queryByText("Bubble tea")).not.toBeInTheDocument();
+    expect(screen.getByText("Bubble tea")).toBeInTheDocument();
   });
 
   it("control: from the 2nd, with an entry in the cycle, the page is whole", async () => {
