@@ -289,8 +289,11 @@ export const MAX_LIVE_DEMOS = Number(process.env.DEMO_MAX_LIVE) || 200;
  * Keep live per-session demos at or under `cap`, retiring the oldest (and their
  * data) rather than turning a new visitor away. Only per-session accounts count:
  * the shared demo seeded by scripts/seedDemo.js has a null `demoExpiresAt` and
- * is never touched. Oldest = smallest expiry, which tracks creation order since
- * every sandbox gets the same fixed TTL; the id breaks a tie in a burst.
+ * is never touched. Nor are expired ones a failed sweep left behind: they take
+ * no place under the cap and keep their row, so their token still answers that
+ * the demo expired; the next sweep removes them. Oldest = smallest expiry,
+ * which tracks creation order since every sandbox gets the same fixed TTL; the
+ * id breaks a tie in a burst.
  *
  * Runs after a sandbox is created, not before, and keeps the newest `cap`
  * rather than counting and removing the difference. Counting first let a burst
@@ -300,7 +303,8 @@ export const MAX_LIVE_DEMOS = Number(process.env.DEMO_MAX_LIVE) || 200;
  * already had `cap` newer ones, so between them the pool settles at the cap.
  */
 export async function evictDemosToCap(cap = MAX_LIVE_DEMOS) {
-  const retired = await User.find({ isDemo: true, demoExpiresAt: { $ne: null } })
+  // `$gt` also leaves out the shared demo, whose expiry is null.
+  const retired = await User.find({ isDemo: true, demoExpiresAt: { $gt: new Date() } })
     .sort({ demoExpiresAt: -1, _id: -1 })
     .skip(cap)
     .select("_id demoExpiresAt")
