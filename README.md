@@ -440,9 +440,9 @@ each instance's memory: they reset when Cloud Run starts a fresh instance and mu
 runs several.
 
 These limits stop one person from overwhelming the API. They don't bound the total, so they
-are not what keeps hosting free. The Google Cloud bill is held at $0 by a Cloud Run spend cap,
-max instances, an Artifact Registry cleanup policy and a billing-account alert, all set
-outside the code; see `docs/adr/0008-google-cloud-costs-nothing.md`.
+are not what keeps hosting cheap. The Google Cloud bill is kept to a few cents a month by a $3
+Cloud Run spend cap, max instances, an Artifact Registry cleanup policy and a billing-account
+alert, all set outside the code; see `docs/adr/0008-google-cloud-costs-nothing.md`.
 
 Configure `VITE_API_URL` independently in each Vercel Production/Preview environment.
 `CLIENT_URL` must exactly match the deployed frontend origin, and Google Cloud must list the exact callback
