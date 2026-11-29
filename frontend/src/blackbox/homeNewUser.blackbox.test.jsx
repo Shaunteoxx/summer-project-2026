@@ -209,7 +209,7 @@ describe("states", () => {
   it("request failed: a returning user's failed stats on an empty month isn't taken for a new user", async () => {
     await open("2026-03-01", monthOpts({ me: { toursOff: false }, overrides: { fetchHomeStats: async () => { throw new Error("Network Error"); } } }));
     await settle(900);
-    expect(pageText()).toContain("Couldn't load your stats. Please try again.");
+    expect(screen.getByRole("heading", { name: "Couldn't Load Your Stats" })).toBeInTheDocument();
     expect(screen.queryByText("Nothing Logged Yet"), pageText()).not.toBeInTheDocument();
     expect(screen.queryByText(/Add Your First Entry/)).not.toBeInTheDocument();
     expect(screen.queryByText("Welcome, shaunteo")).not.toBeInTheDocument();
@@ -225,7 +225,7 @@ describe("states", () => {
     expect(screen.queryByText("Welcome back, shaunteo")).not.toBeInTheDocument();
     // Only the greeting changes: the failed-stats block stays, with no welcome
     // tour and no onboarding.
-    expect(pageText()).toContain("Couldn't load your stats. Please try again.");
+    expect(screen.getByRole("heading", { name: "Couldn't Load Your Stats" })).toBeInTheDocument();
     expect(screen.queryByText("Nothing Logged Yet"), pageText()).not.toBeInTheDocument();
     expect(screen.queryByText(/Add Your First Entry/)).not.toBeInTheDocument();
     expect(pageText()).not.toMatch(WELCOME_TOUR);

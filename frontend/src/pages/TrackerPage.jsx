@@ -176,6 +176,7 @@ export default function TrackerPage() {
       {budgetPeriod.failed ? (
         <LoadFailed
           title="Couldn't Load Your Budget Period"
+          reason={budgetPeriod.failed}
           onRetry={budgetPeriod.refresh}
         />
       ) : !budgetPeriod.loading && !budgetPeriod.unknown && !current ? (

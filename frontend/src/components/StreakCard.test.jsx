@@ -460,6 +460,15 @@ describe("when the streak did not load", () => {
     expect(screen.queryByText("Couldn't Load Your Streak")).not.toBeInTheDocument();
   });
 
+  it.each([
+    [500, "Check your connection and try again."],
+    [429, "The server is busy. Try again in a moment."],
+  ])("on a %i the body reads: %s", async (status, body) => {
+    fetchStreak.mockRejectedValueOnce({ response: { status } });
+    render(<StreakCard />);
+    expect(await screen.findByText(body)).toBeInTheDocument();
+  });
+
   it("still asks for income when none is logged", async () => {
     fetchStreak.mockResolvedValue(streak({ hasIncome: false }));
     render(<StreakCard />);

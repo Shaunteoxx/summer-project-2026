@@ -15,6 +15,7 @@ import {
   pushSupported,
   urlBase64ToUint8Array,
 } from "@/lib/push";
+import { failureReason } from "@/lib/failure";
 
 export const NOTIFICATION_TYPES = ["morningBudget", "dailyReminder"];
 const NONE_ON = { morningBudget: false, dailyReminder: false };
@@ -54,6 +55,8 @@ export function usePushNotifications(user, refresh) {
   const [keyLoaded, setKeyLoaded] = useState(false);
   const [types, setTypes] = useState(NONE_ON);
   const [choices, setChoices] = useState("loading");
+  // Why the choices didn't load, for the retry screen's wording.
+  const [failure, setFailure] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [permission, setPermission] = useState(() =>
     typeof Notification === "undefined" ? "default" : Notification.permission
@@ -88,7 +91,9 @@ export function usePushNotifications(user, refresh) {
       })
       .catch((err) => {
         // 404: the server doesn't know this device, so nothing is on.
-        if (!cancelled) setChoices(err?.response?.status === 404 ? "known" : "failed");
+        if (cancelled) return;
+        setFailure(failureReason(err));
+        setChoices(err?.response?.status === 404 ? "known" : "failed");
       });
     return () => {
       cancelled = true;
@@ -195,5 +200,5 @@ export function usePushNotifications(user, refresh) {
     [refresh]
   );
 
-  return { status, busy, types, choices, reload, setType, sendTest, setTimeZone };
+  return { status, busy, types, choices, failure, reload, setType, sendTest, setTimeZone };
 }

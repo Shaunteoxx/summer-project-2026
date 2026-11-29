@@ -50,3 +50,23 @@ describe("the window's noun", () => {
     expect(await screen.findByText(words)).toBeInTheDocument();
   });
 });
+
+// Ticket 66: a rate limit isn't a connection problem, so screens need to know.
+describe("why the period failed", () => {
+  function Why() {
+    return <p>{useBudgetPeriod().failed || "none"}</p>;
+  }
+
+  it.each([
+    [429, "busy"],
+    [500, "failed"],
+  ])("a %i reads as %s", async (status, reason) => {
+    fetchPeriod.mockRejectedValue({ response: { status } });
+    render(
+      <BudgetPeriodProvider>
+        <Why />
+      </BudgetPeriodProvider>
+    );
+    expect(await screen.findByText(reason)).toBeInTheDocument();
+  });
+});

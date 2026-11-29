@@ -17,7 +17,6 @@ import { ledgerView, rowKey } from "@/lib/ledger";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { fetchTransactions, fetchTransfers } from "@/api/endpoints";
-import { useToast } from "@/hooks/useToast";
 import { emptyThisPeriodLine, formatPeriodLabel } from "@/lib/period";
 import { useAuth } from "@/hooks/useAuth";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
@@ -25,6 +24,7 @@ import { useAccounts } from "@/hooks/useAccounts";
 import { useLedgerDeletes } from "@/hooks/useLedgerDeletes";
 import { useTour } from "@/tour/TourProvider";
 import { DUR, fadeUp } from "@/animations/variants";
+import { failureReason } from "@/lib/failure";
 
 // Let the sheet finish leaving before the page moves under it, so the scroll
 // to a new row reads as a second step rather than a lurch behind the sheet.
@@ -34,7 +34,6 @@ const AFTER_SHEET_MS = DUR.sheet * 1000 + 40;
 const LANDED_MS = 2800;
 
 export default function TransactionsPage() {
-  const toast = useToast();
   const { active: accounts, hasAccounts, getAccount } = useAccounts();
   const [transactions, setTransactions] = useState([]);
   const [transfers, setTransfers] = useState([]);
@@ -110,9 +109,8 @@ export default function TransactionsPage() {
         setTransactions(txns);
         setTransfers(moves);
       })
-      .catch(() => {
-        setFailed(true);
-        toast.error("Couldn't load transactions. Please try again.");
+      .catch((err) => {
+        setFailed(failureReason(err));
       })
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -247,7 +245,7 @@ export default function TransactionsPage() {
         <p className="mt-1 text-[13px] text-ink-3">
           {budgetPeriod.unknown
             ? budgetPeriod.failed
-              ? "Budget period couldn't load"
+              ? "Budget Period Couldn't Load"
               : "Loading…"
             : current
               ? `${formatPeriodLabel(current, { mode: budgetPeriod.mode })} · this ${budgetPeriod.noun}`
@@ -335,6 +333,7 @@ export default function TransactionsPage() {
         ) : failed ? (
           <LoadFailed
             title="Couldn't Load Transactions"
+            reason={failed}
             onRetry={() => {
               setLoading(true);
               load();

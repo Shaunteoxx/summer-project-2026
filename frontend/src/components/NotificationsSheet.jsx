@@ -19,7 +19,7 @@ export function notificationsMeta({ status, types, choices }, hours) {
   if (status === "ios-install") return "Add to Home Screen to turn on";
   if (status === "blocked") return "Blocked in browser settings";
   if (choices === "loading") return "Loading…";
-  if (choices === "failed") return "Couldn't Load";
+  if (choices === "failed") return "Couldn't load";
   if (types.morningBudget && types.dailyReminder) return "Morning and evening";
   if (types.morningBudget) return `Morning · ${formatHour(hours.morningBudget)}`;
   if (types.dailyReminder) return `Evening · ${formatHour(hours.dailyReminder)}`;
@@ -39,7 +39,7 @@ const TIME_ZONES = (() => {
  * Home Screen step instead, because push doesn't exist until then.
  */
 export default function NotificationsSheet({ open, onClose, notifications, user, toast }) {
-  const { status, busy, types, choices } = notifications;
+  const { status, busy, types, choices, failure } = notifications;
   // Blocked says enough on its own: nothing arrives whatever the server holds.
   const unknown = status !== "blocked" && choices !== "known";
   const hours = { ...DEFAULT_HOURS, ...user?.notificationHours };
@@ -51,20 +51,22 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
   const OPTIONS = [
     {
       type: "morningBudget",
-      label: `Morning Budget · ${formatHour(hours.morningBudget)}`,
+      name: "Morning Budget",
+      hour: hours.morningBudget,
       description: "What you can spend today, first thing.",
       turnedOn: (when) => `Morning budget on. The first arrives ${when} at ${formatHour(hours.morningBudget)}.`,
     },
     {
       type: "dailyReminder",
-      label: `Evening Reminder · ${formatHour(hours.dailyReminder)}`,
+      name: "Evening Reminder",
+      hour: hours.dailyReminder,
       description: "Only on days you haven't logged anything.",
       turnedOn: (when) =>
         `Evening reminder on. The first can come ${when === "today" ? "tonight" : when} at ${formatHour(hours.dailyReminder)}.`,
     },
   ];
 
-  const toggle = ({ type, turnedOn }, on) => {
+  const toggle = ({ type, name, turnedOn }, on) => {
     // Called straight from the tap, so the permission prompt is allowed.
     notifications
       .setType(type, on)
@@ -82,7 +84,7 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
       .catch((err) =>
         toast.error(
           err?.response?.data?.message ||
-            `Couldn't turn that ${on ? "on" : "off"}. Please try again.`
+            `Couldn't turn ${on ? "on" : "off"} ${name}. Please try again.`
         )
       );
   };
@@ -147,6 +149,7 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
               // settings off the bottom.
               className="pb-3 pt-2"
               title="Couldn't Load Notifications"
+              reason={failure}
               onRetry={notifications.reload}
             />
           )}
@@ -166,7 +169,7 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
                   <span className="w-[52px] shrink-0" />
                 ))
               }
-              label={option.label}
+              label={`${option.name} · ${formatHour(option.hour)}`}
               description={option.description}
             />
           ))}
