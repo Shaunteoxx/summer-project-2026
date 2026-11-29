@@ -8,7 +8,7 @@ import {
   addDays,
   createPeriodResolver,
   cyclesOfTerm,
-  cyclesOfTerms,
+  windowsOf,
   dayFromYmd,
   daysLeftInPeriod,
   periodStatus,
@@ -72,16 +72,10 @@ export function computeStreak(transactions, restoredDays, todayStr, config = {})
   const todayKey = ymd(today);
 
   const activePeriod = resolve(todayKey);
-  // Status asks which windows exist, the same question loadPeriodContext asks:
-  // a term's windows are its cycles, derived here because callers that drive
-  // this directly hand over only the terms.
-  const windows =
-    config.mode === "term"
-      ? cyclesOfTerms(config.terms ?? [], config.savingsByMonth ?? {})
-      : config.mode === "days"
-        ? (config.periods ?? [])
-        : [];
-  const status = periodStatus(todayKey, activePeriod, windows);
+  // Status asks which windows exist, the same question loadPeriodContext asks;
+  // derived here because callers that drive this directly hand over only the
+  // stored windows.
+  const status = periodStatus(todayKey, activePeriod, windowsOf(config));
 
   // Aggregate: expenses per day, and both sides per period. Income logged on an
   // untracked day belongs to no period, so it funds no daily budget — it still
