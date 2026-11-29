@@ -1,5 +1,5 @@
 import { FIXED_CATEGORY_NAMES } from "../lib/entryFields.js";
-import { HEX_COLOR, isNonText } from "../lib/validation.js";
+import { HEX_COLOR, refusedNonText } from "../lib/validation.js";
 
 const MAX_CUSTOM_CATEGORIES = 20;
 
@@ -7,9 +7,7 @@ const MAX_CUSTOM_CATEGORIES = 20;
 export async function addCategory(req, res) {
   const user = req.user;
   const { type, color } = req.body;
-  if (isNonText(req.body.name)) {
-    return res.status(400).json({ message: "name must be text" });
-  }
+  if (refusedNonText(res, "name", req.body.name)) return;
   const name = (req.body.name || "").trim();
 
   if (!name || !type || !color) {

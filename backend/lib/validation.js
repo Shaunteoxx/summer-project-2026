@@ -51,3 +51,10 @@ export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
 /** A text field that was sent as something else, such as ?q[$ne]=x. Absent is fine. */
 export const isNonText = (value) => value !== undefined && typeof value !== "string";
+
+/** Answers 400 when `value` isNonText, and says whether it did. */
+export function refusedNonText(res, field, value) {
+  if (!isNonText(value)) return false;
+  res.status(400).json({ message: `${field} must be text` });
+  return true;
+}
