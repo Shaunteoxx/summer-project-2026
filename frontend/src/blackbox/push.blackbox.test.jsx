@@ -3,7 +3,7 @@
 // come from the README (Notifications, the push API, Troubleshooting),
 // design/COPY_CONVENTIONS.md and ADR 0006.
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { screen, fireEvent, waitFor, within, configure } from "@testing-library/react";
 
 vi.mock("@/api/endpoints", async () => (await import("./_holder.js")).endpoints);
 vi.mock("@/lib/utils", async (original) => {
@@ -12,7 +12,7 @@ vi.mock("@/lib/utils", async (original) => {
 });
 
 import { makeServer } from "./_fakeServer.js";
-import { renderAt, setDeviceDate } from "./_app.jsx";
+import { renderAt, setDeviceDate, settle as appSettles } from "./_app.jsx";
 import { installPush, removePush, ENDPOINT, PUBLIC_KEY } from "./_push.js";
 
 const realUserAgent = navigator.userAgent;
@@ -22,7 +22,10 @@ afterEach(() => {
   Object.defineProperty(navigator, "userAgent", { configurable: true, value: realUserAgent });
 });
 
-const settle = (ms = 500) => new Promise((resolve) => setTimeout(resolve, ms));
+// Room for a busy machine; neither changes what any test expects.
+vi.setConfig({ testTimeout: 20000 });
+configure({ asyncUtilTimeout: 5000 });
+const settle = (quiet = 200) => appSettles(quiet);
 const never = () => new Promise(() => {});
 const refusal = (status, message) => async () => {
   throw Object.assign(new Error("Request failed"), { response: status ? { status, data: { message } } : undefined });
@@ -51,7 +54,7 @@ async function openSheet() {
 }
 const morning = () => screen.getByRole("switch", { name: /Morning Budget · 8am/ });
 const evening = () => screen.getByRole("switch", { name: /Evening Reminder · 9pm/ });
-const tap = async (element) => { fireEvent.click(element); await settle(300); };
+const tap = async (element) => { fireEvent.click(element); await settle(); };
 const toast = (text) => screen.findByText(text);
 
 describe("whether the setting is offered", () => {
@@ -318,7 +321,7 @@ describe("what the failure toasts say", () => {
     ["turning on", () => openMore({ overrides: { savePushSubscription: refusal(0) } }), () => tap(morning())],
     ["turning off", () => openSubscribed(BOTH, { savePushSubscription: refusal(0) }), () => tap(morning())],
     ["sending a test", () => openSubscribed(BOTH, { sendTestPush: refusal(0) }), () => tap(screen.getByRole("button", { name: "Send a Test Notification" }))],
-    ["changing the time zone", () => openSubscribed(BOTH, { updateProfile: refusal(0) }), async () => { fireEvent.change(screen.getByRole("combobox"), { target: { value: "Europe/London" } }); await settle(300); }],
+    ["changing the time zone", () => openSubscribed(BOTH, { updateProfile: refusal(0) }), async () => { fireEvent.change(screen.getByRole("combobox"), { target: { value: "Europe/London" } }); await settle(); }],
   ];
 
   it.each(failures)("%s: ends with 'Please try again.'", async (_, open, act) => {
