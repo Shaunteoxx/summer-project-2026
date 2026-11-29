@@ -74,10 +74,10 @@ export default function HomePage() {
   // Recent entries come from the window the user is budgeting in, not from the
   // calendar month. Asking the list endpoint for no range means "this calendar
   // month", which on the 1st is wrong for a days period that began last month.
-  // In term mode that window is the cycle, not the whole term: last cycle's
-  // spending under a strip reading $0 out this month is what ADR 0002 rejected.
-  // An empty window says so in a line of its own (see emptyThisPeriod below).
-  const listStart = period.current?.start;
+  // Term mode is the exception (ADR 0002): a term is one sum spread over its
+  // months, so the list reaches back to the term's start, and a new cycle
+  // still shows the entries before it.
+  const listStart = period.term?.start ?? period.current?.start;
   const listEnd = period.current?.end;
   useEffect(() => {
     if (period.loading) return undefined;
@@ -125,8 +125,10 @@ export default function HomePage() {
   const greetName = stats?.username ?? (statsFailed ? user?.username : undefined);
   const greetAsNew = !loading && (statsFailed ? user?.newUser === true : newUser);
   // A returning user whose period has no entries yet. They get the whole page,
-  // and Recent says the period is empty rather than looking broken.
-  const emptyThisPeriod = !loading && stats?.emptyThisPeriod === true;
+  // and Recent says the period is empty rather than looking broken — unless
+  // it has the term's earlier entries to list.
+  const showEmptyLine =
+    !loading && stats?.emptyThisPeriod === true && !(period.term && recent.length > 0);
   const daysLeft = activePeriod?.daysLeft ?? 0;
   const noun = period.noun;
   // Month mode's window is the calendar, so there is always one. The other two
@@ -717,7 +719,7 @@ export default function HomePage() {
             {/* A returning user's empty period, said in one line rather than
                 an empty list — and not the new user's "Nothing Logged Yet",
                 which this isn't (ADR 0002). */}
-            {emptyThisPeriod && (
+            {showEmptyLine && (
               <li className="border-t border-hairline px-4 py-3.5 text-[13px] text-ink-3 first:border-t-0">
                 {emptyThisPeriodLine(stats?.mode ?? period.mode)}
               </li>

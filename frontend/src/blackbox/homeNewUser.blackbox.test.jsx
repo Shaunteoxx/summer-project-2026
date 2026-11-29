@@ -95,15 +95,14 @@ describe("a returning user on the first day of a budget period with no entries",
     expect(screen.queryByText("Groceries run")).not.toBeInTheDocument();
   });
 
-  it("term mode: welcomed back to the funded month, with Recent saying the cycle is empty", async () => {
+  it("term mode: welcomed back to the funded month, with Recent listing the term's latest entries", async () => {
     await open("2026-03-01", termOpts());
     notTreatedAsNew();
     expect(screen.getByText("Left to Spend This Month")).toBeInTheDocument();
     expect(pageText()).toContain("Month 3 of 6");
     expect(pageText()).toMatch(/59\s*days on budget/);
-    expect(screen.getByText("Nothing logged this cycle yet.")).toBeInTheDocument();
-    // Last cycle's spending would sit under a strip reading $0 out.
-    expect(screen.queryByText("Bubble tea")).not.toBeInTheDocument();
+    expect(screen.getByText("Bubble tea")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing logged this cycle yet.")).not.toBeInTheDocument();
   });
 });
 
@@ -145,7 +144,8 @@ describe("calendar edges", () => {
     }));
     notTreatedAsNew();
     expect(pageText()).toContain("Month 5 of 6");
-    expect(screen.getByText("Nothing logged this cycle yet.")).toBeInTheDocument();
+    expect(screen.getByText("Christmas gifts")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing logged this cycle yet.")).not.toBeInTheDocument();
   });
 });
 
