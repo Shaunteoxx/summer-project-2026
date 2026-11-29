@@ -24,6 +24,9 @@ const TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 // after this you re-authenticate with Google.
 const MAX_SESSION_SECONDS = 30 * 24 * 60 * 60;
 
+// Why a retired demo was signed out. The app reads it (frontend api/client.js).
+const DEMO_FULL = "demo-full";
+
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 /**
@@ -66,7 +69,7 @@ export async function requireAuth(req, res, next) {
       if (await RetiredDemo.exists({ key: retiredDemoKey(payload.id) })) {
         return res.status(401).json({
           message: "The demo was full, so your sandbox ended. Start a new one.",
-          reason: "demo-full",
+          reason: DEMO_FULL,
         });
       }
       return res.status(401).json({ message: "User no longer exists" });

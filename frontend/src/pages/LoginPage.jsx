@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import BrandMark from "@/components/BrandMark";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
-import { setToken } from "@/api/client";
+import { DEMO_FULL, setToken } from "@/api/client";
 import { demoLogin } from "@/api/endpoints";
 import { googleSignInUrl } from "@/lib/oauthNonce";
 import { EASE } from "@/animations/variants";
@@ -55,7 +55,7 @@ export default function LoginPage() {
   // Said once per visit, for the same reason as above.
   const toldDemoFull = useRef(false);
   useEffect(() => {
-    if (params.get("ended") !== "demo-full" || toldDemoFull.current) return;
+    if (params.get("ended") !== DEMO_FULL || toldDemoFull.current) return;
     toldDemoFull.current = true;
     navigate("/login", { replace: true });
     toast.info("The demo was full, so your sandbox ended.", {

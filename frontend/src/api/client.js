@@ -30,6 +30,12 @@ export function clearToken() {
 }
 
 /**
+ * The server's reason for ending a demo retired to make room, and the same word
+ * in the sign-in address (backend middleware/auth.js).
+ */
+export const DEMO_FULL = "demo-full";
+
+/**
  * Where a 401 sends you: the sign-in screen, saying why when the server said.
  * A demo retired to make room in a full pool answers `reason: "demo-full"`, and
  * its visitor is told so there (ADR 0007). In the address rather than in
@@ -37,7 +43,7 @@ export function clearToken() {
  * lands, and a one-shot note would be read and lost on that first render.
  */
 export function signedOutPath(body) {
-  return body?.reason === "demo-full" ? "/login?ended=demo-full" : "/login";
+  return body?.reason === DEMO_FULL ? `/login?ended=${DEMO_FULL}` : "/login";
 }
 
 /** The token's claims, or null if it has none that parse. */
