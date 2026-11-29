@@ -71,6 +71,8 @@ export function BudgetPeriodProvider({ children }) {
     loading,
     unknown: !known,
     failed,
+    // Unknown and still on its way: wait. Once failed, screens stop waiting.
+    pending: !known && !failed,
     refresh: load,
     // Convenience for the many "this month" / "this period" strings. Term
     // cycles are calendar months, so they take the reader-familiar word too;

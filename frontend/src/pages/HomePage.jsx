@@ -49,8 +49,7 @@ export default function HomePage() {
   // The page's words depend on the budget mode, so it waits to know it. A
   // failed period request ends the wait: the figures still show, in words
   // that fit any mode.
-  const periodPending = Boolean(period.unknown) && !period.failed;
-  const loading = statsLoading || listLoading || periodPending;
+  const loading = statsLoading || listLoading || Boolean(period.pending);
 
   // The stats request failed. Every figure and the new-user flag come from it,
   // so without them the page could only show zeros, which says "you have no
