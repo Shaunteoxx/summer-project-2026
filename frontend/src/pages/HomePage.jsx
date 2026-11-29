@@ -21,7 +21,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchHomeStats, fetchTransactions } from "@/api/endpoints";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/useToast";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
 import { useCategories } from "@/hooks/useCategories";
 import { formatMoney, localToday } from "@/lib/utils";
@@ -37,7 +36,6 @@ const RECENT_COUNT = 4;
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const toast = useToast();
   const { user } = useAuth();
   const period = useBudgetPeriod();
   const { getCategory } = useCategories();
@@ -66,13 +64,11 @@ export default function HomePage() {
       .catch((err) => {
         setStats(null);
         setStatsFailed(failureReason(err));
-        toast.error("Couldn't load your stats. Please try again.");
       })
       .finally(() => setStatsLoading(false));
   };
   useEffect(() => {
     loadStats();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Recent entries come from the window the user is budgeting in, not from the

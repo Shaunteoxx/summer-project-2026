@@ -215,8 +215,14 @@ describe("home: the hero", () => {
 
   it("when the stats request fails, it says so rather than 'Nothing Logged Yet'", async () => {
     await open("/", "2026-03-10", monthOpts({ overrides: { fetchHomeStats: async () => { throw new Error("Network Error"); } } }));
-    expect(pageText()).toContain("Couldn't load your stats. Please try again.");
+    expect(screen.getByRole("heading", { name: "Couldn't Load Your Stats" })).toBeInTheDocument();
     expect(screen.queryByText("Nothing Logged Yet"), pageText()).not.toBeInTheDocument();
+  });
+
+  it.each([500, 429])("when the stats request fails with a %i, no toast repeats the retry block", async (status) => {
+    await open("/", "2026-03-10", monthOpts({ overrides: { fetchHomeStats: async () => { throw { response: { status } }; } } }));
+    expect(screen.getByRole("button", { name: "Try Again" })).toBeInTheDocument();
+    expect(pageText()).not.toContain("Please try again.");
   });
 
   it("term mode names the allowance apart from money that came in", async () => {
@@ -350,12 +356,17 @@ describe("transactions page", () => {
 
   it("a failed load says so", async () => {
     await open("/transactions", "2026-03-10", monthOpts({ overrides: offline }));
-    expect(pageText()).toContain("Couldn't load transactions. Please try again.");
+    expect(screen.getByRole("heading", { name: "Couldn't Load Transactions" })).toBeInTheDocument();
+  });
+
+  it.each([500, 429])("a load that fails with a %i shows no toast beside the retry block", async (status) => {
+    await open("/transactions", "2026-03-10", monthOpts({ overrides: { fetchTransactions: async () => { throw { response: { status } }; } } }));
+    expect(screen.getByRole("button", { name: "Try Again" })).toBeInTheDocument();
+    expect(pageText()).not.toContain("Please try again.");
   });
 
   it("a failed load does not pretend the ledger is empty", async () => {
-    // The toast goes away after a few seconds; what stays on the page must not
-    // tell someone with a full ledger that they have never logged anything.
+    // What stays on the page must not tell someone with a full ledger that they have never logged anything.
     await open("/transactions", "2026-03-10", monthOpts({ overrides: offline }));
     expect(pageText()).not.toMatch(/Nothing Logged Yet/);
     expect(pageText()).not.toMatch(/Add Your First Entry/);

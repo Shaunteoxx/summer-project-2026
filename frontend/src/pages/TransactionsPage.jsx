@@ -17,7 +17,6 @@ import { ledgerView, rowKey } from "@/lib/ledger";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { fetchTransactions, fetchTransfers } from "@/api/endpoints";
-import { useToast } from "@/hooks/useToast";
 import { emptyThisPeriodLine, formatPeriodLabel } from "@/lib/period";
 import { useAuth } from "@/hooks/useAuth";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
@@ -35,7 +34,6 @@ const AFTER_SHEET_MS = DUR.sheet * 1000 + 40;
 const LANDED_MS = 2800;
 
 export default function TransactionsPage() {
-  const toast = useToast();
   const { active: accounts, hasAccounts, getAccount } = useAccounts();
   const [transactions, setTransactions] = useState([]);
   const [transfers, setTransfers] = useState([]);
@@ -113,7 +111,6 @@ export default function TransactionsPage() {
       })
       .catch((err) => {
         setFailed(failureReason(err));
-        toast.error("Couldn't load transactions. Please try again.");
       })
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
