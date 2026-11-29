@@ -46,7 +46,7 @@ const withTimeout = (promise, ms) =>
  *   "blocked"      the user denied notifications for this site
  *   "ready"        `types` says which notifications this device gets
  *
- * choices: whether `types` can be believed. "loading" and "failed" mean the
+ * choicesStatus: whether `types` can be believed. "loading" and "failed" mean the
  * server hasn't said, which is not the same as nothing turned on; `reload`
  * asks again.
  */
@@ -54,7 +54,7 @@ export function usePushNotifications(user, refresh) {
   const keyRef = useRef(undefined);
   const [keyLoaded, setKeyLoaded] = useState(false);
   const [types, setTypes] = useState(NONE_ON);
-  const [choices, setChoices] = useState("loading");
+  const [choicesStatus, setChoicesStatus] = useState("loading");
   // Why the choices didn't load, for the retry screen's wording.
   const [failure, setFailure] = useState(null);
   const [attempt, setAttempt] = useState(0);
@@ -87,13 +87,13 @@ export function usePushNotifications(user, refresh) {
       .then((known) => {
         if (cancelled) return;
         if (known) setTypes(known.types);
-        setChoices("known");
+        setChoicesStatus("known");
       })
       .catch((err) => {
         // 404: the server doesn't know this device, so nothing is on.
         if (cancelled) return;
         setFailure(failureReason(err));
-        setChoices(err?.response?.status === 404 ? "known" : "failed");
+        setChoicesStatus(err?.response?.status === 404 ? "known" : "failed");
       });
     return () => {
       cancelled = true;
@@ -101,7 +101,7 @@ export function usePushNotifications(user, refresh) {
   }, [attempt]);
 
   const reload = useCallback(() => {
-    setChoices("loading");
+    setChoicesStatus("loading");
     setAttempt((n) => n + 1);
   }, []);
 
@@ -200,5 +200,5 @@ export function usePushNotifications(user, refresh) {
     [refresh]
   );
 
-  return { status, busy, types, choices, failure, reload, setType, sendTest, setTimeZone };
+  return { status, busy, types, choicesStatus, failure, reload, setType, sendTest, setTimeZone };
 }

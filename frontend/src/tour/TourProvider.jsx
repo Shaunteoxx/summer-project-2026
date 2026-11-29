@@ -155,7 +155,7 @@ export function TourProvider({ children, startDelay = 650 }) {
     () =>
       onTour("savings:saved", () => {
         const s = savedRef.current;
-        if (s.has(MARKS.begun) && !s.has(MARKS.done)) mark([MARKS.savings]);
+        if (s.has(MARKS.begun) && !s.has(MARKS.answered)) mark([MARKS.savings]);
       }),
     [mark]
   );

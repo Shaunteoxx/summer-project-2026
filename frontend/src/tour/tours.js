@@ -730,7 +730,7 @@ export const ALL_TOURS = [
 export const MARKS = {
   begun: "setup.begun",
   // "You're All Set" answered, or the list hidden by hand.
-  done: "setup.done",
+  answered: "setup.done",
   // Every step has been done once. The list never comes back after this, even
   // in a new window where the steps would read unticked again (ADR 0002).
   complete: "setup.complete",
