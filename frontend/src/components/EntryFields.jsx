@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/useToast";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { useCategories } from "@/hooks/useCategories";
 import { useAccounts } from "@/hooks/useAccounts";
-import { cn, figureUnits, formatMoney } from "@/lib/utils";
+import { cn, figureUnits, fitText, formatMoney } from "@/lib/utils";
 import { CUSTOM_COLOR_OPTIONS, categoryCssColor } from "@/lib/categories";
 
 /**
@@ -100,11 +100,10 @@ export function AmountHero({ id, amount, type, error, shake, onOpen }) {
         }
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
-        // 44px until the line would outgrow the sheet. 0.57em is a little more
-        // than one tabular figure, so the estimate errs towards fitting.
-        style={{ "--amount-chars": figureUnits(figure) }}
+        // 44px until the line would outgrow the sheet.
+        style={fitText("amount", figureUnits(figure), "44px")}
         className={cn(
-          "num-display mt-1.5 w-full whitespace-nowrap rounded-md py-1 text-[length:min(44px,calc(100cqi/(var(--amount-chars)*0.57)))] leading-[1.1] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "num-display mt-1.5 w-full whitespace-nowrap rounded-md py-1 leading-[1.1] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           !amountSet && "text-ink-3",
           amountSet && type === "income" && "text-positive"
         )}

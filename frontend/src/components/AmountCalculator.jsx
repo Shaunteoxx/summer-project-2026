@@ -4,7 +4,7 @@ import { Delete } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { haptic } from "@/lib/haptics";
-import { cn, figureUnits, formatMoney } from "@/lib/utils";
+import { cn, figureUnits, fitText, formatMoney, LABEL_EM } from "@/lib/utils";
 import { applyKey, evaluate, formatExpression, roundMoney, stateFromValue } from "@/lib/calc";
 
 /** Matches the ceiling the transaction form validates against. */
@@ -202,12 +202,11 @@ export default function AmountCalculator({ initialValue, tone, onApply, onCancel
           <div
             role="status"
             aria-live="polite"
-            style={{
-              "--result-chars": figureUnits(resultText),
-              "--result-size": resultSize(resultText),
-            }}
+            style={fitText("result", figureUnits(resultText), resultSize(resultText), {
+              min: "14px",
+            })}
             className={cn(
-              "num-display break-all text-right text-[length:clamp(14px,calc(100cqi/(var(--result-chars)*0.57)),var(--result-size))]",
+              "num-display break-all text-right",
               rounded === null || isPartialZero
                 ? "text-ink-3"
                 : blockedReason !== null || rounded < 0
@@ -268,13 +267,12 @@ export default function AmountCalculator({ initialValue, tone, onApply, onCancel
         >
           {/* A size container, so the largest amounts shrink to the button
               rather than widening it off a 320px screen. It reaches into the
-              padding to keep the type as large as it can. 0.56em is a little
-              more than one character, so the estimate errs towards fitting. */}
-          <span
-            style={{ "--label-chars": applyLabel.length }}
-            className="-mx-3 min-w-0 flex-1 [container-type:inline-size]"
-          >
-            <span className="block text-[length:min(15px,calc(100cqi/(var(--label-chars)*0.56)))]">
+              padding to keep the type as large as it can. */}
+          <span className="-mx-3 min-w-0 flex-1 [container-type:inline-size]">
+            <span
+              className="block"
+              style={fitText("label", applyLabel.length, "15px", { em: LABEL_EM })}
+            >
               {applyLabel}
             </span>
           </span>
