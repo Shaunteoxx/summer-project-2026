@@ -68,7 +68,7 @@ export default function SpendingTabs() {
             onClick={() => {
               if (!active) navigate(to);
             }}
-            className={`relative flex-1 rounded-md px-3 py-1.5 text-center text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            className={`relative min-h-[44px] flex-1 rounded-md px-3 py-1.5 text-center text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               active
                 ? "font-semibold text-ink"
                 : "font-medium text-ink-3 hover:text-ink-2 active:opacity-60"

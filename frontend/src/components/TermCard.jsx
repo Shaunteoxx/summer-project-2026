@@ -93,7 +93,7 @@ export default function TermCard({ term, current, cycles = [] }) {
             constraint is checkable instead of eyeballed. */}
         <p
           data-measure="term-caption"
-          className="mt-2.5 text-[11.5px] leading-relaxed text-ink-3"
+          className="mt-2.5 text-[12px] leading-relaxed text-ink-3"
         >
           {/* With savings in it the sentence runs long, and "since it
               started" is what wraps it at 320px; "so far" says the same. */}
@@ -129,7 +129,7 @@ export default function TermCard({ term, current, cycles = [] }) {
                 >
                   <p
                     className={cn(
-                      "text-[11px] leading-none",
+                      "text-[12px] leading-none",
                       m.isCurrent ? "text-ink-2" : "text-ink-3"
                     )}
                   >
@@ -154,7 +154,7 @@ export default function TermCard({ term, current, cycles = [] }) {
               ))}
             </div>
             {hasProjected && (
-              <p className="mt-2.5 text-[11.5px] leading-relaxed text-ink-3">
+              <p className="mt-2.5 text-[12px] leading-relaxed text-ink-3">
                 Dashed months are at this month&apos;s rate. They move as you
                 spend — go under and they grow, go over and they shrink.
               </p>

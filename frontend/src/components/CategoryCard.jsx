@@ -44,7 +44,7 @@ export default function CategoryCard({ byCategory, spent, emptyNoun }) {
                     memoryKey="tracker.categorySpent"
                   />
                 </span>
-                <span className="mt-1.5 text-[10px] font-medium uppercase tracking-[0.07em] text-ink-3">
+                <span className="mt-1.5 text-[12px] font-medium uppercase tracking-[0.07em] text-ink-3">
                   Spent
                 </span>
               </div>
