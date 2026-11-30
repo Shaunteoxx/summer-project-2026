@@ -78,6 +78,7 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
           const when = new Date().getHours() < hours[type] ? "today" : "tomorrow";
           toast.success(turnedOn(when));
         } else if (result.reason === "denied") {
+          // eslint-disable-next-line no-restricted-syntax -- retrying can't unblock it
           toast.error("Notifications are blocked for this app.");
         }
       })
@@ -95,6 +96,7 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
       .then(({ sent }) =>
         sent
           ? toast.success("Test sent. It should arrive in a few seconds.")
+          // eslint-disable-next-line no-restricted-syntax -- it already says what to do next
           : toast.error("No devices to send to. Turn a notification off and on again.")
       )
       .catch((err) =>

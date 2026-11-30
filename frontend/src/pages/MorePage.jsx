@@ -148,6 +148,7 @@ export default function MorePage() {
     // Days mode edits the running period's own target, so there's nothing to
     // edit while no period is running.
     if (isDays && !period.current) {
+      // eslint-disable-next-line no-restricted-syntax -- a missing precondition, not a failed request
       toast.error("Start a budget period first.");
       return;
     }
