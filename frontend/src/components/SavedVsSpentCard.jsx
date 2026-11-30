@@ -96,7 +96,7 @@ export default function SavedVsSpentCard({
                 <span className="num text-[22px] font-medium leading-none">
                   <AnimatedNumber value={ringPercent} suffix="%" memoryKey="tracker.ring" />
                 </span>
-                <span className="mt-1 text-[9px] font-medium uppercase tracking-[0.07em] text-ink-3">
+                <span className="mt-1 text-[12px] font-medium uppercase tracking-[0.07em] text-ink-3">
                   {ringLabel}
                 </span>
               </div>
@@ -179,7 +179,7 @@ export default function SavedVsSpentCard({
                   full-width beneath the ring, where it read as a footnote to
                   the whole card. */}
               {footnote && (
-                <p className="mt-[22px] text-[11px] leading-relaxed text-ink-3">
+                <p className="mt-[22px] text-[12px] leading-relaxed text-ink-3">
                   {footnote}
                 </p>
               )}
@@ -195,7 +195,7 @@ export default function SavedVsSpentCard({
               Nothing logged yet. Tap + to add an entry.
             </p>
             {footnote && (
-              <p className="mt-3 text-[11px] leading-relaxed text-ink-3">{footnote}</p>
+              <p className="mt-3 text-[12px] leading-relaxed text-ink-3">{footnote}</p>
             )}
           </>
         )}

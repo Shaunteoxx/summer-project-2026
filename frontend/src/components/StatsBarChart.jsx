@@ -49,7 +49,12 @@ export default function StatsBarChart({ data, colors }) {
           itemStyle={{ color: colors.tooltipText }}
           labelStyle={{ color: colors.tooltipText }}
         />
-        <Legend wrapperStyle={{ fontSize: 13 }} />
+        {/* The swatch carries the series colour; the word stays readable, where
+            "Spent" in its own bar's neutral was under 2:1. */}
+        <Legend
+          wrapperStyle={{ fontSize: 13 }}
+          formatter={(name) => <span className="text-ink-2">{name}</span>}
+        />
         <Bar
           dataKey="Saved"
           fill={colors.saved}

@@ -96,7 +96,7 @@ export default function SavingsGoalCard({
                 <h2 className="text-[15px] font-semibold tracking-[-0.015em]">
                   Savings Target
                 </h2>
-                <p className="mt-0.5 truncate text-[12px] text-ink-3">
+                <p className="mt-0.5 text-[12px] text-ink-3">
                   {income <= 0
                     ? "Add income to track this"
                     : onTrack
@@ -108,9 +108,9 @@ export default function SavingsGoalCard({
                 {income > 0 && (
                   <span
                     className={cn(
-                      "rounded-xs px-1.5 py-[3px] text-[11px] font-medium",
+                      "rounded-xs px-1.5 py-[3px] text-[12px] font-medium",
                       onTrack
-                        ? "bg-positive/[0.12] text-positive"
+                        ? "bg-positive/[0.09] text-positive"
                         : "bg-negative/[0.12] text-negative"
                     )}
                   >
@@ -121,8 +121,8 @@ export default function SavingsGoalCard({
                   onClick={openSheet}
                   aria-label="Edit savings target"
                   // -my-2/-mr-1 keeps the label where the header row put it
-                  // while the target underneath grows to 44px high.
-                  className="-my-2 -mr-1 flex min-h-[44px] items-center rounded-sm px-2 py-1 text-[12.5px] font-medium text-ink-2 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  // while the target underneath grows to 44×44.
+                  className="-my-2 -mr-1 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm px-2 py-1 text-[12.5px] font-medium text-ink-2 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Edit
                 </button>
@@ -161,7 +161,7 @@ export default function SavingsGoalCard({
                 </p>
               </div>
             </div>
-            <Button size="sm" onClick={openSheet} className="shrink-0">
+            <Button size="sm" onClick={openSheet} className="h-11 shrink-0">
               Set Target
             </Button>
           </CardContent>

@@ -64,7 +64,7 @@
     --cat-fallback: var(--ink-3);
 
     /* ── Chart ink ─────────────────────────────────────────────────────────
-       Axis labels are 10.5px TEXT, so they take ink-3 and inherit its AA
+       Axis labels are 12px TEXT, so they take ink-3 and inherit its AA
        rating. Only grid and neutral may go lighter — neither carries
        information on its own.                                             */
     --chart-axis: 213 4% 44%;
@@ -151,7 +151,7 @@
     --dock-h: 60px;
     --dock-bottom: max(12px, calc(env(safe-area-inset-bottom) - 12px));
     --dock-top: calc(var(--dock-bottom) + var(--dock-h));
-    --dock-clear: calc(var(--dock-top) + 20px);
+    --dock-clear: calc(var(--dock-top) + 24px);
 
     /* ── shadcn aliases ─────────────────────────────────────────────────── */
     --background: var(--canvas);
@@ -484,7 +484,7 @@
   }
 
   /* A restored day in the spending calendar: diagonal lines laid over its
-     green tint. Faint on purpose — the 9px amount sits on top of them, and at
+     green tint. Faint on purpose — the day's date sits on top of them, and at
      a stronger weight the lines started running through it. Takes the text
      colour's token, so it follows light and dark. */
   .hatch-restored {

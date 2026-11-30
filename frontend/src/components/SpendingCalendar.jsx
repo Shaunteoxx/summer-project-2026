@@ -2,49 +2,47 @@ import { cn, formatMoney } from "@/lib/utils";
 import { formatDay } from "@/lib/period";
 
 const DOW = ["S", "M", "T", "W", "T", "F", "S"];
-const SHORT_MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
 
 /**
- * Calendar of daily spending across a budget period. Cell tint mirrors the
- * streak's verdict for the day — green when the day stayed within its own daily
- * budget, red (with a ring, so it isn't color-alone) when it went over. Today is
- * the one solid cell in the grid, and days still to come are dashed outlines
- * rather than fills, since there's no verdict to show yet. Tap a day to open its
- * transactions.
+ * Calendar of daily spending across a budget period. A cell carries the date and
+ * the verdict, never the amount (ADR 0014: nothing legible fits seven to a
+ * phone's width). Tint mirrors the streak's verdict for the day — green when the
+ * day stayed within its own daily budget, red (with a ring, so it isn't
+ * color-alone) when it went over. Today is the one solid cell in the grid, and
+ * days still to come are dashed outlines, since there's no verdict yet. Tapping
+ * a day selects it; the caller shows its figures.
  *
  * A day that went over but was restored is green with diagonal lines over it.
  * Green because the streak came through it intact; the lines because it got
  * there by a restore, not by staying within budget. A shield in the corner was
- * tried first, and at 8px in a 42px cell it was easy to miss, especially in
- * dark mode. Lines change the whole cell, which is what you see when scanning
- * a grid, and they mean colour isn't the only thing telling it apart.
+ * tried first and was easy to miss, especially in dark mode. Lines change the
+ * whole cell, which is what you see when scanning a grid, and they mean colour
+ * isn't the only thing telling it apart.
  *
  * A day with income logged gets a dot in its corner. It's a marker, not an
- * amount: an allowance with cents doesn't fit a 42px cell, and income has no
- * bearing on the day's verdict. The dot takes the cell's own text colour, so it
- * reads on every tint, including today's solid cell.
+ * amount, since income has no bearing on the day's verdict. The dot takes the
+ * cell's own text colour, so it reads on every tint, including today's.
  *
  * A period is any length and may straddle a month boundary, so the grid is
  * aligned to the weekday of its first day rather than to the 1st of a month.
- * `showMonthTags` labels the first cell of each new month — wanted when the
- * whole period is in one grid, redundant when the caller pages by month and
- * already shows the month in a header.
+ *
+ * Each cell is a 44px hit area whose 2px border is the space between faces
+ * (clear, with the fill clipped inside it) and turns to ink when selected.
+ * Seven of them need more than the card's inner width on a phone, so the grid
+ * reaches into the card's padding.
  */
 export default function SpendingCalendar({
   days,
   budgetsAvailable,
-  showMonthTags = true,
+  selectedYmd,
   onSelectDay,
 }) {
   if (days.length === 0) return null;
   const offset = new Date(`${days[0].ymd}T00:00:00.000Z`).getUTCDay();
 
   return (
-    <div>
-      <div className="grid grid-cols-7 gap-[5px] text-center text-[9.5px] font-medium uppercase tracking-[0.04em] text-ink-3">
+    <div className="-mx-[18px] min-[375px]:-mx-0.5">
+      <div className="grid grid-cols-7 text-center text-[12px] font-medium uppercase text-ink-3">
         {DOW.map((d, i) => (
           <span key={i} aria-hidden="true">
             {d}
@@ -52,7 +50,7 @@ export default function SpendingCalendar({
         ))}
       </div>
 
-      <div className="mt-2 grid grid-cols-7 gap-[5px]">
+      <div className="mt-1 grid grid-cols-7">
         {Array.from({ length: offset }, (_, i) => (
           <span key={`pad-${i}`} />
         ))}
@@ -72,9 +70,7 @@ export default function SpendingCalendar({
                       : ", within budget"
                   : ""
               }${hasIncome ? `, income ${formatMoney(d.earned)}` : ""}`;
-          // The first day of a new month carries its month name, so day numbers
-          // restarting mid-period never read as the same month.
-          const showMonth = showMonthTags && (d.startsMonth || d.index === 0);
+          const selected = d.ymd === selectedYmd && !d.isFuture;
           return (
             <button
               key={d.ymd}
@@ -82,14 +78,16 @@ export default function SpendingCalendar({
               disabled={d.isFuture}
               onClick={() => onSelectDay(d)}
               aria-label={label}
+              aria-pressed={d.isFuture ? undefined : selected}
+              data-day={d.ymd}
               className={cn(
-                "relative flex aspect-square flex-col items-center justify-center rounded-[8px] transition-colors duration-base ease-out",
+                "relative flex h-11 w-full select-none items-center justify-center rounded-[10px] border-2 border-transparent bg-clip-padding text-[14px] leading-none transition-colors duration-base ease-out",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 !d.isFuture && !d.isToday && "hover:brightness-[0.97] active:brightness-[0.93]",
                 // Future days in the period are an outline, not a fill: nothing
                 // has happened yet, so there's no verdict to tint.
                 d.isFuture
-                  ? "border border-dashed border-hairline-strong text-ink-3"
+                  ? "font-normal text-ink-3 outline-dashed outline-1 -outline-offset-[3px] outline-hairline-strong"
                   : // Today is a solid cell — the one filled shape in the grid.
                     // It keeps its verdict's colour rather than a neutral ink,
                     // because "today, and already over" is the single most
@@ -103,48 +101,30 @@ export default function SpendingCalendar({
                       : "bg-ink text-surface"
                     : d.restored
                       ? // Over, but a restore carried the streak through it.
-                        "hatch-restored bg-positive/[0.12] text-positive"
+                        "hatch-restored bg-positive/[0.09] text-positive"
                       : d.over
                         ? // The ring is deliberate: over-budget must not be
                           // signalled by colour alone.
-                          "bg-negative/[0.12] text-negative ring-1 ring-negative/40"
+                          "bg-negative/[0.12] text-negative ring-1 ring-inset ring-negative/40"
                         : budgetsAvailable
-                          ? "bg-positive/[0.12] text-positive"
+                          ? "bg-positive/[0.09] text-positive"
                           : spentSomething
                             ? "bg-surface-2 text-ink"
-                            : "bg-surface-2 text-ink-3"
+                            : "bg-surface-2 text-ink-3",
+                !d.isFuture && (d.isToday ? "font-semibold" : "font-medium"),
+                selected && "border-ink",
+                // Today is already solid, where an ink edge alone would vanish.
+                selected && d.isToday && "ring-2 ring-inset ring-surface"
               )}
             >
               {hasIncome && (
                 <span
                   data-income-dot=""
                   aria-hidden="true"
-                  className="absolute right-[3px] top-[3px] h-[5px] w-[5px] rounded-full bg-current"
+                  className="absolute right-[4px] top-[4px] h-[5px] w-[5px] rounded-full bg-current"
                 />
               )}
-              {showMonth && (
-                <span className="text-[8px] font-semibold uppercase leading-none opacity-70">
-                  {SHORT_MONTHS[d.monthIdx]}
-                </span>
-              )}
-              <span
-                className={cn(
-                  "text-[11px] leading-none",
-                  d.isToday ? "font-semibold" : d.isFuture ? "font-normal" : "font-medium"
-                )}
-              >
-                {d.day}
-              </span>
-              {!d.isFuture && (
-                <span
-                  className={cn(
-                    "num mt-0.5 whitespace-nowrap text-[9px] leading-none",
-                    d.over && !d.restored && !d.isToday && "font-semibold"
-                  )}
-                >
-                  {formatMoney(d.amount)}
-                </span>
-              )}
+              {d.day}
             </button>
           );
         })}

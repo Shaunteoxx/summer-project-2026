@@ -65,28 +65,10 @@ describe("weekday alignment", () => {
 });
 
 describe("month tags", () => {
-  it("labels the first day and each new month when the whole period is shown", () => {
+  it("are not drawn in the cells: the card names the month", () => {
+    // 28-31 Aug then 1-2 Sep, so the day numbers restart mid-grid.
     render(
-      <SpendingCalendar
-        days={makeDays("2026-08-28", 6)}
-        budgetsAvailable
-        onSelectDay={() => {}}
-      />
-    );
-    // 28-31 Aug then 1-2 Sep: the run starts in Aug and rolls into Sep.
-    expect(screen.getByText("Aug")).toBeInTheDocument();
-    expect(screen.getByText("Sep")).toBeInTheDocument();
-  });
-
-  it("drops the tags when the caller pages by month", () => {
-    // The pager header already names the month, so in-cell tags are noise.
-    render(
-      <SpendingCalendar
-        days={makeDays("2026-08-28", 6)}
-        budgetsAvailable
-        showMonthTags={false}
-        onSelectDay={() => {}}
-      />
+      <SpendingCalendar days={makeDays("2026-08-28", 6)} budgetsAvailable onSelectDay={() => {}} />
     );
     expect(screen.queryByText("Aug")).not.toBeInTheDocument();
     expect(screen.queryByText("Sep")).not.toBeInTheDocument();

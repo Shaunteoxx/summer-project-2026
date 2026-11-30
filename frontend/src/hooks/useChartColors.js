@@ -9,7 +9,7 @@ import { useTheme } from "@/hooks/useTheme";
  *  · `saved` is the one green in the system, the same one income uses. `spent`
  *    is neutral, not red — spending is the normal case, and red has to still
  *    mean "over budget" when it appears.
- *  · `axis` is ink-3 rather than something lighter: axis labels are ~10.5px
+ *  · `axis` is ink-3 rather than something lighter: axis labels are 12px
  *    text and owe WCAG AA like any other body copy. Only `grid` may go lighter,
  *    since a gridline carries no information on its own.
  */

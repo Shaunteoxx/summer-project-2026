@@ -290,7 +290,7 @@ export default function StatsPage() {
             </div>
             <Card>
               <CardContent className="p-4">
-                <Skeleton className="h-72 w-full" />
+                <Skeleton className="h-[180px] w-full" />
               </CardContent>
             </Card>
           </div>
@@ -402,7 +402,7 @@ export default function StatsPage() {
           <motion.div variants={fadeUp} initial="initial" animate="animate" data-tour="history.chart">
             <Card>
               <CardContent className="p-4 pl-1">
-                <div className="h-80">
+                <div className="h-[180px]">
                   <Suspense
                     fallback={
                       <div className="h-full w-full animate-pulse rounded-md bg-surface-2" />
@@ -549,7 +549,7 @@ export default function StatsPage() {
                     type="button"
                     onClick={() => setShowAllMonths((v) => !v)}
                     aria-expanded={showAllMonths}
-                    className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-sm px-3 py-2.5 text-[13px] font-semibold text-ink-2 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="mt-1 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-sm px-3 py-2.5 text-[13px] font-semibold text-ink-2 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {showAllMonths
                       ? "Show Less"
@@ -577,14 +577,15 @@ export function LensTab({ active, onClick, label, hint }) {
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`relative rounded-[9px] px-3 py-2 text-center transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+      className={`relative rounded-[9px] px-1 py-2 text-center transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
         active
           ? "font-semibold text-ink"
           : "text-ink-3 hover:text-ink-2 active:opacity-60"
       }`}
     >
       <span className="block text-[13px]">{label}</span>
-      <span className="block text-[11px] text-ink-3">{hint}</span>
+      {/* ink-3 on the dark selected pill is 4.30:1, so it steps up there. */}
+      <span className={`block text-[12px] ${active ? "text-ink-2" : "text-ink-3"}`}>{hint}</span>
     </button>
   );
 }
@@ -613,7 +614,7 @@ export function StatTile({ label, value, money, suffix, accent, hint }) {
 
   return (
     <motion.div variants={fadeScaleItem}>
-      <Card className={`h-full ${accent ? "bg-positive/[0.09]" : ""}`}>
+      <Card className={`h-full ${accent ? "bg-positive/[0.06]" : ""}`}>
         <CardContent className="p-4">
           <p
             className={`font-semibold tracking-tight ${valueSizeClass(rendered)} ${
@@ -629,7 +630,7 @@ export function StatTile({ label, value, money, suffix, accent, hint }) {
           </p>
           <p className="mt-1 text-meta text-ink-2">{label}</p>
           {hint && (
-            <p className="mt-0.5 text-[11px] leading-tight text-ink-3">
+            <p className="mt-0.5 text-[12px] leading-tight text-ink-2">
               {hint}
             </p>
           )}
