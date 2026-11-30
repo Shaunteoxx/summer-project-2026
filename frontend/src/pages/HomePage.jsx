@@ -49,7 +49,9 @@ export default function HomePage() {
   // The page's words depend on the budget mode, so it waits to know it. A
   // failed period request ends the wait: the figures still show, in words
   // that fit any mode.
-  const loading = statsLoading || listLoading || Boolean(period.pending);
+  // A failed period asks for no list (ADR 0011), so there is none to wait on.
+  const loading =
+    statsLoading || (listLoading && !period.failed) || Boolean(period.pending);
 
   // The stats request failed. Every figure and the new-user flag come from it,
   // so without them the page could only show zeros, which says "you have no
@@ -79,12 +81,15 @@ export default function HomePage() {
   const listStart = period.term?.start ?? period.current?.start;
   const listEnd = period.current?.end;
   useEffect(() => {
-    if (period.loading) return undefined;
-    // This can run twice on a first load: the period provider reports done
-    // before its first request for a signed-in user, so the first ask has no
-    // range (this calendar month) and the second has the period's. Only the
-    // latest ask may fill the list — a slow first answer landing last put a
-    // days period's predecessor under "Nothing logged this period yet."
+    // A failed period leaves no window to ask about (ADR 0011). Back to
+    // waiting, so a retry that works doesn't flash an empty list before its
+    // rows arrive.
+    if (period.loading || period.failed) {
+      setListLoading(true);
+      return undefined;
+    }
+    // Only the latest ask may fill the list: the window can change while a
+    // slower answer for the old one is still on its way.
     let superseded = false;
     // The list endpoint sorts newest-first and takes no limit, so slice
     // client-side. A failure here costs the Recent block, not the page.
@@ -92,7 +97,9 @@ export default function HomePage() {
     fetchTransactions(range)
       .catch(() => [])
       .then((txns) => {
-        if (superseded) return;
+        // While the period is still on its way this answer is for no range,
+        // the calendar month, which must never reach the screen (ADR 0011).
+        if (superseded || period.pending) return;
         const list = Array.isArray(txns) ? txns : [];
         setRecent(list.slice(0, RECENT_COUNT));
         setHasExpense(list.some((t) => t.type === "expense"));
@@ -101,7 +108,7 @@ export default function HomePage() {
     return () => {
       superseded = true;
     };
-  }, [period.loading, listStart, listEnd]);
+  }, [period.loading, period.failed, period.pending, listStart, listEnd]);
 
   // The server resolves which period is active; a null one means days mode
   // with nothing running, and the hero becomes a prompt to start the next.
@@ -152,8 +159,7 @@ export default function HomePage() {
     // The steps differ by mode, so they wait for it to be known.
     loading: loading || Boolean(period.unknown),
   });
-  // Said where the checklist would have been, and only to someone who would
-  // have had one.
+  // One failure, one message: it's placed once per layout below.
   const periodRetryBlock = period.failed && !loading && (
     <LoadFailed
       title="Couldn't Load Your Budget Period"
@@ -375,9 +381,8 @@ export default function HomePage() {
       >
         {!loading && noPeriod && period.unknown ? (
           // No window from the stats and no mode to explain why: which gap
-          // this is isn't known, so it isn't named. The checklist's copy of
-          // this message covers a setup still under way.
-          !quest.begun || quest.finished ? periodRetryBlock : null
+          // this is isn't known, so it isn't named.
+          periodRetryBlock
         ) : !loading && noPeriod ? (
           /* The same shape as the other two empty states on this page, rather
              than a sentence with a full-width button under it. A page-wide
@@ -646,10 +651,13 @@ export default function HomePage() {
         </button>
       )}
 
+      {/* Where the setup checklist and Recent would have said more. With no
+          figures the hero above has already said it. */}
+      {!noPeriod && periodRetryBlock}
+
       {/* Setup, still under way. Below the figures rather than above them:
           the hero is what the last step just changed, and the reason to look
           at this page at all. */}
-      {!newUser && quest.begun && !quest.finished && periodRetryBlock}
       {quest.visible && (
         <div className="mt-4">
           <SetupCard quest={quest} newUser={false} />
@@ -672,83 +680,85 @@ export default function HomePage() {
       {/* Recent — replaces the old Quick actions block, three of whose four
           links went to tabs already one tap away. "What did I just spend" is
           the actual reason people open a manual tracker. */}
-      <section className="mt-4">
-        {/* The heading is the link, and it sits on the left.
+      {!period.failed && (
+        <section className="mt-4">
+          {/* The heading is the link, and it sits on the left.
             
-            The add button is fixed to the bottom-right of this same column, so
-            anything interactive at the right edge can end up underneath it —
-            measured: a real tap at the old "See All"'s centre opened the add
-            sheet instead of the ledger, and no amount of bottom padding moves a
-            mid-page header out from under a fixed button. Keeping the only
-            control on the left puts it permanently out of that lane.
+              The add button is fixed to the bottom-right of this same column, so
+              anything interactive at the right edge can end up underneath it —
+              measured: a real tap at the old "See All"'s centre opened the add
+              sheet instead of the ledger, and no amount of bottom padding moves a
+              mid-page header out from under a fixed button. Keeping the only
+              control on the left puts it permanently out of that lane.
 
-            Folding the link into the heading also makes it one 44px-tall target
-            instead of a 19px one, and drops a second tap target that said the
-            same thing the heading already implied. */}
-        <h2 className="mb-2.5">
-          <button
-            type="button"
-            onClick={() => navigate("/transactions")}
-            aria-label="Recent entries — see all"
-            className="-my-2 flex min-h-[44px] items-center gap-1 rounded-sm py-2 text-left transition-colors duration-base ease-out hover:text-ink-2 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className="text-overline text-ink-3">Recent</span>
-            <ChevronRight className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
-          </button>
-        </h2>
+              Folding the link into the heading also makes it one 44px-tall target
+              instead of a 19px one, and drops a second tap target that said the
+              same thing the heading already implied. */}
+          <h2 className="mb-2.5">
+            <button
+              type="button"
+              onClick={() => navigate("/transactions")}
+              aria-label="Recent entries — see all"
+              className="-my-2 flex min-h-[44px] items-center gap-1 rounded-sm py-2 text-left transition-colors duration-base ease-out hover:text-ink-2 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="text-overline text-ink-3">Recent</span>
+              <ChevronRight className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
+            </button>
+          </h2>
 
-        {loading ? (
-          <div className="-mx-4 border-y border-hairline bg-surface">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="flex items-center gap-3 px-4 py-3.5 [&+&]:border-t [&+&]:border-hairline"
-              >
-                <Skeleton className="h-[34px] w-[34px] rounded-sm" />
-                <div className="flex-1">
-                  <Skeleton className="h-[11px] w-1/2" />
-                  <Skeleton className="mt-2 h-[9px] w-2/3" />
+          {loading ? (
+            <div className="-mx-4 border-y border-hairline bg-surface">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-3 px-4 py-3.5 [&+&]:border-t [&+&]:border-hairline"
+                >
+                  <Skeleton className="h-[34px] w-[34px] rounded-sm" />
+                  <div className="flex-1">
+                    <Skeleton className="h-[11px] w-1/2" />
+                    <Skeleton className="mt-2 h-[9px] w-2/3" />
+                  </div>
+                  <Skeleton className="h-3 w-14" />
                 </div>
-                <Skeleton className="h-3 w-14" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <ul className="-mx-4 border-y border-hairline bg-surface">
-            {/* A returning user's empty period, said in one line rather than
-                an empty list — and not the new user's "Nothing Logged Yet",
-                which this isn't (ADR 0002). */}
-            {showEmptyLine && (
-              <li className="border-t border-hairline px-4 py-3.5 text-[13px] text-ink-3 first:border-t-0">
-                {emptyThisPeriodLine(stats?.mode ?? period.mode)}
-              </li>
-            )}
-            {recent.map((t) => {
-              const category = getCategory(t.category);
-              return (
-                <li key={t._id ?? t.id} className="border-t border-hairline first:border-t-0">
-                  <button
-                    onClick={() => navigate("/transactions")}
-                    className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  >
-                    <CategoryIcon category={category} />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5 text-[15px] font-medium tracking-tight">
-                        <span className="truncate">{t.description || t.category}</span>
-                        <RepeatBadge transaction={t} />
-                      </span>
-                      <span className="mt-0.5 block truncate text-[12.5px] text-ink-3">
-                        {formatDay(t.date)} · {t.category}
-                      </span>
-                    </span>
-                    <EntryAmount entry={t} />
-                  </button>
+              ))}
+            </div>
+          ) : (
+            <ul className="-mx-4 border-y border-hairline bg-surface">
+              {/* A returning user's empty period, said in one line rather than
+                  an empty list — and not the new user's "Nothing Logged Yet",
+                  which this isn't (ADR 0002). */}
+              {showEmptyLine && (
+                <li className="border-t border-hairline px-4 py-3.5 text-[13px] text-ink-3 first:border-t-0">
+                  {emptyThisPeriodLine(stats?.mode ?? period.mode)}
                 </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+              )}
+              {recent.map((t) => {
+                const category = getCategory(t.category);
+                return (
+                  <li key={t._id ?? t.id} className="border-t border-hairline first:border-t-0">
+                    <button
+                      onClick={() => navigate("/transactions")}
+                      className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    >
+                      <CategoryIcon category={category} />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5 text-[15px] font-medium tracking-tight">
+                          <span className="truncate">{t.description || t.category}</span>
+                          <RepeatBadge transaction={t} />
+                        </span>
+                        <span className="mt-0.5 block truncate text-[12.5px] text-ink-3">
+                          {formatDay(t.date)} · {t.category}
+                        </span>
+                      </span>
+                      <EntryAmount entry={t} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
         </>
       )}
     </PageWrapper>

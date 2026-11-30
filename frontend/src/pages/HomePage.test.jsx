@@ -966,4 +966,65 @@ describe("when the budget period isn't known", () => {
     expect(screen.queryByText(/Left to Spend/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Welcome back/)).not.toBeInTheDocument();
   });
+
+  // ADR 0011: a calendar month isn't the period, so Recent shows nothing.
+  it("lists no entries and no empty line once the period failed", async () => {
+    render_(guess(), { emptyThisPeriod: true });
+    await screen.findByText("Left to Spend This Period");
+    expect(screen.getAllByText("Couldn't Load Your Budget Period")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Try Again" })).toHaveLength(1);
+    expect(screen.queryByText("Chicken rice")).not.toBeInTheDocument();
+    expect(screen.queryByText("Recent")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nothing logged/)).not.toBeInTheDocument();
+  });
+
+  it("never shows rows asked for while the period was loading", async () => {
+    mockPeriod = guess({ failed: false });
+    fetchHomeStats.mockResolvedValue(stats);
+    fetchTransactions
+      .mockResolvedValueOnce([{ ...entry, description: "Before the period" }])
+      // The period's own list is still on its way.
+      .mockReturnValue(new Promise(() => {}));
+    const tree = () => (
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+    const { rerender } = render(tree());
+    await new Promise((done) => setTimeout(done, 0));
+    mockPeriod = {
+      current: { start: "2026-08-05", end: "2026-08-18" },
+      noun: "period",
+      mode: "days",
+      status: "active",
+      term: null,
+    };
+    rerender(tree());
+    await new Promise((done) => setTimeout(done, 0));
+    expect(screen.queryByText("Before the period")).not.toBeInTheDocument();
+  });
+
+  it("lists the period's entries once it loads", async () => {
+    mockPeriod = guess();
+    fetchHomeStats.mockResolvedValue(stats);
+    fetchTransactions.mockResolvedValue([entry]);
+    const tree = () => (
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+    const { rerender } = render(tree());
+    await screen.findByText("Couldn't Load Your Budget Period");
+    mockPeriod = {
+      current: { start: "2026-08-05", end: "2026-08-18" },
+      noun: "period",
+      mode: "days",
+      status: "active",
+      term: null,
+    };
+    rerender(tree());
+    expect(await screen.findByText("Chicken rice")).toBeInTheDocument();
+    expect(fetchTransactions).toHaveBeenCalledWith({ start: "2026-08-05", end: "2026-08-18" });
+    expect(screen.queryByText("Couldn't Load Your Budget Period")).not.toBeInTheDocument();
+  });
 });
