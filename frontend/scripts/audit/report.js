@@ -21,6 +21,8 @@ export function formatReport({ screens, runs, failures }) {
     if (!mine.length) continue;
     const all = mine.map((run) => `${run.mode}/${run.width}/${run.theme}`);
     const entries = new Map();
+    // Tabs finish in any order; the list reads the same every run.
+    mine.sort((a, b) => `${a.mode}/${a.width}/${a.theme}`.localeCompare(`${b.mode}/${b.width}/${b.theme}`));
     for (const run of mine) {
       const combo = `${run.mode}/${run.width}/${run.theme}`;
       for (const item of run.found) {
@@ -36,10 +38,14 @@ export function formatReport({ screens, runs, failures }) {
       continue;
     }
     lines.push("", `## ${id}`, `Measured: ${where(all, [])} (mode · width · theme)`);
-    for (const entry of [...entries.values()].sort((a, b) => ORDER[a.rule] - ORDER[b.rule])) {
+    const inOrder = (a, b) =>
+      ORDER[a.rule] - ORDER[b.rule] || a.kind.localeCompare(b.kind) || a.measure.localeCompare(b.measure);
+    for (const entry of [...entries.values()].sort(inOrder)) {
       totals[entry.rule] += 1;
       const times = Math.max(...entry.combos.values());
-      const names = [...entry.names].slice(0, 4).map((n) => `"${n}"`).join(", ");
+      const names = [...entry.names]
+        .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
+        .slice(0, 4).map((n) => `"${n}"`).join(", ");
       const more = entry.names.size > 4 ? ` +${entry.names.size - 4} more` : "";
       lines.push(
         `- ${entry.rule}: ${entry.kind} ${names}${more}${times > 1 ? ` (×${times})` : ""} — ${entry.measure} [${where([...entry.combos.keys()], all)}]`

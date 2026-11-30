@@ -239,6 +239,24 @@ async function openScreen(browser, screen, { mode, theme, width, tokens }) {
     return result.value;
   };
 
+  // Waits until two looks a quarter-second apart find every box and word where
+  // it was: a sheet still springing, a chart still drawing or a figure still
+  // counting up would be measured at a size it only passes through.
+  const still = async () => {
+    const look = `[...document.querySelectorAll("body *")].map((el) => {
+      const r = el.getBoundingClientRect();
+      return r.x + "," + r.y + "," + r.width + "," + r.height + "," + getComputedStyle(el).opacity;
+    }).join(";") + document.body.textContent`;
+    let before = await evaluate(look);
+    for (let i = 0; i < 40; i += 1) {
+      await sleep(250);
+      const now = await evaluate(look);
+      if (now === before) return;
+      before = now;
+    }
+    throw new Error("page never stopped moving");
+  };
+
   const settle = async () => {
     const deadline = Date.now() + 20_000;
     await sleep(150);
@@ -252,8 +270,7 @@ async function openScreen(browser, screen, { mode, theme, width, tokens }) {
            document.fonts.status === "loaded"`
         ))
       ) {
-        // Entrances, sheet springs and count-ups.
-        await sleep(900);
+        await still();
         return;
       }
       await sleep(100);
@@ -334,7 +351,8 @@ async function openScreen(browser, screen, { mode, theme, width, tokens }) {
   return {
     async measure(w) {
       await resize(w);
-      await sleep(350);
+      await sleep(150);
+      await still();
       const found = await evaluate(`import("/scripts/audit/page.js").then((m) => m.collect())`);
       if (args.shots) {
         const { data } = await send("Page.captureScreenshot");
