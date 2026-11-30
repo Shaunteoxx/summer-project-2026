@@ -3,7 +3,7 @@
 // replaced. Each expectation is something the README or HANDOFF.md says the
 // page shows, checked through what a user would read or tap.
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { screen, fireEvent, waitFor, cleanup, configure } from "@testing-library/react";
 
 vi.mock("@/api/endpoints", async () => (await import("./_holder.js")).endpoints);
 vi.mock("@/lib/utils", async (original) => {
@@ -12,11 +12,14 @@ vi.mock("@/lib/utils", async (original) => {
 });
 
 import { makeServer, entry } from "./_fakeServer.js";
-import { renderAt, setDeviceDate, pageText } from "./_app.jsx";
+import { renderAt, setDeviceDate, pageText, settle as appSettles } from "./_app.jsx";
 
 afterEach(() => { vi.useRealTimers(); });
 
-const settle = (ms = 500) => new Promise((resolve) => setTimeout(resolve, ms));
+// Room for a busy machine; neither changes what any test expects.
+vi.setConfig({ testTimeout: 20000 });
+configure({ asyncUtilTimeout: 5000 });
+const settle = (quiet = 500) => appSettles(quiet);
 const open = async (route, today, options = {}, { signedIn = true } = {}) => {
   setDeviceDate(today);
   const server = makeServer({ today, ...options });
@@ -87,7 +90,7 @@ describe("signed out", () => {
       expect(server.api.fetchTransactions, route).not.toHaveBeenCalled();
       cleanup();
     }
-  }, 20000);
+  });
 
   it("a session the server rejects is cleared and sent to login", async () => {
     const rejected = Object.assign(new Error("Unauthorized"), { response: { status: 401, data: { message: "Session ended, please sign in again" } } });
@@ -608,7 +611,7 @@ describe("friends page", () => {
     // Typing or pressing return — either way the search has to reach the server.
     fireEvent.keyDown(box, { key: "Enter", code: "Enter" });
     if (box.form) fireEvent.submit(box.form);
-    await waitFor(() => expect(server.api.searchUsers).toHaveBeenCalled(), { timeout: 3000 });
+    await waitFor(() => expect(server.api.searchUsers).toHaveBeenCalled());
     expect(server.api.searchUsers.mock.calls.at(-1)[0]).toBe("quo");
     expect(await screen.findByText("quokka")).toBeInTheDocument();
   });

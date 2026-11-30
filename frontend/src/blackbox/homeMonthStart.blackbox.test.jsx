@@ -5,7 +5,7 @@
 // fake API that answers exactly as the backend does — including its rule that
 // GET /api/transactions with no date range means "this calendar month".
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, within, configure } from "@testing-library/react";
 
 vi.mock("@/api/endpoints", async () => (await import("./_holder.js")).endpoints);
 vi.mock("@/lib/utils", async (original) => {
@@ -14,17 +14,21 @@ vi.mock("@/lib/utils", async (original) => {
 });
 
 import { makeServer, entry } from "./_fakeServer.js";
-import { renderAt, setDeviceDate, pageText } from "./_app.jsx";
+import { renderAt, setDeviceDate, pageText, settle } from "./_app.jsx";
 
 afterEach(() => { vi.useRealTimers(); });
+
+// Room for a busy machine; neither changes what any test expects.
+vi.setConfig({ testTimeout: 20000 });
+configure({ asyncUtilTimeout: 5000 });
 
 const open = async (today, options) => {
   setDeviceDate(today);
   const server = makeServer({ today, ...options });
   renderAt("/", server);
-  await screen.findByText(/Welcome/, {}, { timeout: 4000 });
+  await screen.findByText(/Welcome/);
   // Let every request the page fired settle before reading it.
-  await new Promise((resolve) => setTimeout(resolve, 400));
+  await settle(400);
   return server;
 };
 

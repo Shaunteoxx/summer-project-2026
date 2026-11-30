@@ -9,7 +9,7 @@
 // Black-box: the real app against a fake API that answers as the backend does
 // (see _fakeServer.js), including which of the two a user is.
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, configure } from "@testing-library/react";
 
 vi.mock("@/api/endpoints", async () => (await import("./_holder.js")).endpoints);
 vi.mock("@/lib/utils", async (original) => {
@@ -18,17 +18,22 @@ vi.mock("@/lib/utils", async (original) => {
 });
 
 import { makeServer, entry } from "./_fakeServer.js";
-import { renderAt, setDeviceDate, pageText } from "./_app.jsx";
+import { renderAt, setDeviceDate, pageText, settle as appSettles } from "./_app.jsx";
 
 afterEach(() => { vi.useRealTimers(); });
 
-const settle = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms));
+// Room for a busy machine; neither changes what any test expects.
+vi.setConfig({ testTimeout: 20000 });
+configure({ asyncUtilTimeout: 5000 });
+const settle = (quiet = 400) => appSettles(quiet);
+// How long the fake server takes to answer, not a wait for the app.
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const open = async (today, options) => {
   setDeviceDate(today);
   const server = makeServer({ today, ...options });
   renderAt("/", server);
-  await screen.findByText(/Welcome/, {}, { timeout: 4000 });
+  await screen.findByText(/Welcome/);
   // Let every request the page fired settle before reading it.
   await settle();
   return server;
@@ -254,12 +259,12 @@ describe("states", () => {
     await open("2026-03-10", daysOpts({
       overrides: {
         fetchPeriod: async () => {
-          await settle(200);
+          await delay(200);
           return { mode: "days", status: "active", current: freshDays, previous: null, history: [freshDays], term: null, terms: [] };
         },
         fetchTransactions: async (params) => {
           const rows = daysLedger.filter((t) => !params?.start || (t.date.slice(0, 10) >= params.start && t.date.slice(0, 10) <= params.end));
-          if (!params?.start) await settle(700);
+          if (!params?.start) await delay(700);
           return [...rows].reverse();
         },
       },

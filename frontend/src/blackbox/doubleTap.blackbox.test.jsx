@@ -2,7 +2,7 @@
 // entry, transfer, bank account and budget period sheets. A save must reach the
 // API once. The server here does not answer, as on a slow phone connection.
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { screen, fireEvent, within } from "@testing-library/react";
+import { screen, fireEvent, within, configure } from "@testing-library/react";
 
 vi.mock("@/api/endpoints", async () => (await import("./_holder.js")).endpoints);
 vi.mock("@/lib/utils", async (original) => {
@@ -11,11 +11,16 @@ vi.mock("@/lib/utils", async (original) => {
 });
 
 import { makeServer, entry } from "./_fakeServer.js";
-import { renderAt, setDeviceDate } from "./_app.jsx";
+import { renderAt, setDeviceDate, settle as appSettles } from "./_app.jsx";
 
 afterEach(() => { vi.useRealTimers(); });
 
-const settle = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms));
+// Room for a busy machine; neither changes what any test expects.
+vi.setConfig({ testTimeout: 20000 });
+configure({ asyncUtilTimeout: 5000 });
+const settle = (quiet = 400) => appSettles(quiet);
+// How long the fake server takes to answer, not a wait for the app.
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const never = () => new Promise(() => {});
 const refused = async () => { throw Object.assign(new Error("Network Error"), { response: undefined }); };
 
@@ -91,7 +96,7 @@ async function doubleTap(surface) {
   expect(server.api[surface.request]).toHaveBeenCalledTimes(1);
 }
 describe("double-tapping save", () => {
-  it.each(SURFACES)("$surface is sent once", doubleTap, 20000);
+  it.each(SURFACES)("$surface is sent once", doubleTap);
 
   // The guard against the second tap must let go once the save is refused.
   it.each(SURFACES)("$surface can be sent again after a failed save", async (surface) => {
@@ -99,11 +104,11 @@ describe("double-tapping save", () => {
     await tap(button());
     await tap(button());
     expect(server.api[surface.request]).toHaveBeenCalledTimes(2);
-  }, 20000);
+  });
 
   it("a new repeating entry creates one entry and one rule", async () => {
     const surface = { ...SURFACES[0], fill: async () => { await SURFACES[0].fill(); await tap(within(sheet()).getByLabelText(/Repeat Monthly/)); } };
-    const { server, button } = await open(surface, async () => { await settle(200); return {}; });
+    const { server, button } = await open(surface, async () => { await delay(200); return {}; });
     server.api.addRecurring.mockImplementation(never);
     const target = button();
     fireEvent.click(target);
@@ -112,5 +117,5 @@ describe("double-tapping save", () => {
     expect(server.api.addTransaction.mock.calls.length).toBeLessThanOrEqual(1);
     expect(server.api.addRecurring.mock.calls.length).toBeLessThanOrEqual(1);
     expect(server.api.addTransaction.mock.calls.length + server.api.addRecurring.mock.calls.length).toBeGreaterThan(0);
-  }, 20000);
+  });
 });

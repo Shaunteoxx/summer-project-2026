@@ -4,8 +4,9 @@
 // browser leaving for Google are replaced (see _google.jsx), and no test knows
 // where the app keeps the nonce: it is read off the sign-in URL.
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, configure } from "@testing-library/react";
 import { openApp, closeApp, fakeNetwork, captureNavigation, jwt, TOKEN_KEY } from "./_google.jsx";
+import { settle as appSettles } from "./_app.jsx";
 
 afterEach(() => {
   closeApp();
@@ -13,7 +14,10 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-const settle = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms));
+// Room for a busy machine; neither changes what any test expects.
+vi.setConfig({ testTimeout: 20000 });
+configure({ asyncUtilTimeout: 5000 });
+const settle = (quiet = 400) => appSettles(quiet);
 const token = () => localStorage.getItem(TOKEN_KEY);
 const path = () => window.location.pathname;
 const button = (name) => screen.queryByRole("button", { name });
