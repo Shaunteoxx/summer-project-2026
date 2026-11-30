@@ -1,13 +1,10 @@
-// The leaderboard when you're the only one on it.
+// Friends with nobody added yet.
 //
-// This isn't an empty page — your own savings rate is a real row above it — so
-// it doesn't take the shared EmptyState. What it was missing is an action: it
-// was the last note in the app that named a next step without offering it. The
-// step is a field already on this screen, scrolled off the top by the time you
-// have read down to the note, so it focuses that rather than sending anyone
-// anywhere.
+// A one-row leaderboard isn't a board, so a card takes its place: your own rate
+// and one action. The step it names is a field already on this screen, so the
+// button focuses that rather than sending anyone anywhere.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("@/lib/utils", async (importOriginal) => ({
@@ -40,7 +37,8 @@ const show = async (leaderboard, through = "2026-08-31") => {
   fetchRequests.mockResolvedValue([]);
   fetchComparison.mockResolvedValue({ through, leaderboard });
   render(<FriendsPage />);
-  await screen.findByText("Leaderboard");
+  // Either the board or the no-friends card, once the figures are in.
+  await screen.findByText(`${leaderboard[0].percentageSaved}%`);
 };
 
 beforeEach(() => {
@@ -51,38 +49,77 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 
-describe("a leaderboard with only you on it", () => {
-  it("offers the next step rather than only naming it", async () => {
+const findAFriend = () => screen.queryByRole("button", { name: "Find a Friend" });
+const searchField = () => screen.getByLabelText("Search users by username");
+
+describe("with no friends", () => {
+  it("shows your own rate and what a friend would add, not a one-row board", async () => {
     await show([me]);
-    expect(
-      await screen.findByRole("button", { name: /Find someone/ })
-    ).toBeInTheDocument();
+    expect(screen.getByText("42%")).toBeInTheDocument();
+    expect(screen.getByText("Your savings rate so far")).toBeInTheDocument();
+    expect(screen.getByText("Add a friend to see how it compares.")).toBeInTheDocument();
+    expect(screen.queryByText("Leaderboard")).not.toBeInTheDocument();
+    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+    expect(screen.queryByText("Find someone")).not.toBeInTheDocument();
   });
 
   it("focuses the search field, which is already on this page", async () => {
     const user = userEvent.setup();
     await show([me]);
-    await user.click(await screen.findByRole("button", { name: /Find someone/ }));
-    await waitFor(() =>
-      expect(screen.getByLabelText("Search users by username")).toHaveFocus()
-    );
+    await user.click(findAFriend());
+    await waitFor(() => expect(searchField()).toHaveFocus());
   });
 
-  it("scrolls it back into view, since the note sits well below it", async () => {
+  it("scrolls it back into view", async () => {
     const user = userEvent.setup();
     await show([me]);
-    await user.click(await screen.findByRole("button", { name: /Find someone/ }));
+    await user.click(findAFriend());
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("shows 0% for someone with nothing finished yet, as the board scores them", async () => {
+    await show([{ ...me, percentageSaved: 0 }], null);
+    expect(screen.getByText("0%")).toBeInTheDocument();
+    expect(findAFriend()).toBeInTheDocument();
+  });
+
+  it("keeps the tour's leaderboard step pointed at something", async () => {
+    await show([me]);
+    expect(
+      document.querySelector('[data-tour="friends.leaderboard"]')
+    ).toContainElement(findAFriend());
   });
 });
 
-describe("a leaderboard with someone else on it", () => {
-  it("says nothing, because there is nothing to prompt", async () => {
+describe("with one friend", () => {
+  it("shows the leaderboard and no card", async () => {
     await show([me, mate]);
-    expect(screen.queryByText(/Add friends to compare/)).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /Find someone/ })
-    ).not.toBeInTheDocument();
+    expect(screen.getByText("Leaderboard")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.queryByText("Add a friend to see how it compares.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Your savings rate so far")).not.toBeInTheDocument();
+    expect(findAFriend()).not.toBeInTheDocument();
+  });
+});
+
+describe("before there is a board to read", () => {
+  it("offers nothing while it loads", () => {
+    fetchRequests.mockResolvedValue([]);
+    fetchComparison.mockReturnValue(new Promise(() => {}));
+    render(<FriendsPage />);
+    expect(screen.getByText("Leaderboard")).toBeInTheDocument();
+    expect(findAFriend()).not.toBeInTheDocument();
+    expect(screen.queryByText("Add a friend to see how it compares.")).not.toBeInTheDocument();
+  });
+
+  it("doesn't claim you have no friends when the request failed", async () => {
+    fetchRequests.mockResolvedValue([]);
+    fetchComparison.mockRejectedValue(new Error("Network Error"));
+    render(<FriendsPage />);
+    await waitFor(() => expect(fetchComparison).toHaveBeenCalled());
+    await act(async () => {});
+    expect(findAFriend()).not.toBeInTheDocument();
+    expect(screen.queryByText("Add a friend to see how it compares.")).not.toBeInTheDocument();
   });
 });
 

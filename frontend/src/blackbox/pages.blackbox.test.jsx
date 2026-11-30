@@ -583,7 +583,7 @@ describe("friends page", () => {
       { id: "u1", username: "shaunteo", profilePicture: "", avatar: "", isMe: true, percentageSaved: 20, totalSaved: 160 },
     ],
   };
-  const friends = (extra = {}) => monthOpts({ overrides: { fetchComparison: board, fetchRequests: [{ id: "u3", username: "newbie", profilePicture: "", avatar: "" }], searchUsers: async (q) => (String(q).toLowerCase().startsWith("qu") ? [{ id: "u9", username: "quokka", profilePicture: "", avatar: "", status: "none" }] : []), ...extra } });
+  const friends = (extra = {}, me) => monthOpts({ me, overrides: { fetchComparison: board, fetchRequests: [{ id: "u3", username: "newbie", profilePicture: "", avatar: "" }], searchUsers: async (q) => (String(q).toLowerCase().startsWith("qu") ? [{ id: "u9", username: "quokka", profilePicture: "", avatar: "", status: "none" }] : []), ...extra } });
 
   it("ranks the leaderboard as the server sent it, marks your row, and says where totals stop", async () => {
     await open("/friends", "2026-03-10", friends());
@@ -623,6 +623,14 @@ describe("friends page", () => {
     await open("/friends", "2026-03-10", friends({ fetchComparison: async () => { throw new Error("Network Error"); } }));
     expect(pageText()).toContain("Friends");
     expect(pageText()).not.toMatch(/NaN|undefined/);
+  });
+
+  it("a demo is sent to More and is never asked for a board (ADR 0006)", async () => {
+    const server = await open("/friends", "2026-03-10", friends({}, { isDemo: true }));
+    expect(screen.queryByLabelText("Search users by username")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Find a Friend" })).not.toBeInTheDocument();
+    expect(pageText()).toContain("Budget Period");
+    expect(server.api.fetchComparison).not.toHaveBeenCalled();
   });
 });
 
