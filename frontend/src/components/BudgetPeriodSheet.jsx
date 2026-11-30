@@ -679,7 +679,7 @@ function TermPanel({
           </p>
           <p className="mt-0.5 text-[12.5px] text-ink-3">
             Month {current.cycle} of {current.cycles} ·{" "}
-            {current.daysLeft === 0 ? "ends today" : `${current.daysLeft} days left`}
+            {current.daysLeft === 0 ? "ends today" : `${current.daysLeft} ${current.daysLeft === 1 ? "day" : "days"} left`}
             {current.funding != null && ` · ${formatMoney(current.funding)} this month`}
           </p>
         </div>

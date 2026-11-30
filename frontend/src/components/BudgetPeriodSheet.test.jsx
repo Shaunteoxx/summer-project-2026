@@ -144,3 +144,15 @@ describe("days mode", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("the running allowance's countdown", () => {
+  it.each([
+    [1, "1 day left"],
+    [2, "2 days left"],
+  ])("with %i to go says %s", (daysLeft, words) => {
+    const current = { ...running, cycle: 2, cycles: 4, daysLeft };
+    mockPeriod = period({ mode: "term", current });
+    show();
+    expect(sentence(`Month 2 of 4 · ${words}`)).toBeInTheDocument();
+  });
+});
