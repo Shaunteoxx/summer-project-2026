@@ -702,9 +702,10 @@ describe("no summary tiles", () => {
 // neither says which span it covers, and "this month" is only true of one of
 // the three modes.
 describe("naming the window", () => {
-  it("names a calendar month and its dates", async () => {
+  // The date line already names the month and how much of it is left.
+  it("adds no line for a calendar month", async () => {
     await show();
-    expect(screen.getByText("Monthly · 1 – 31 Aug")).toBeInTheDocument();
+    expect(screen.queryByText("Monthly · 1 – 31 Aug")).not.toBeInTheDocument();
   });
 
   it("gives a custom period its length", async () => {
@@ -1026,5 +1027,66 @@ describe("when the budget period isn't known", () => {
     expect(await screen.findByText("Chicken rice")).toBeInTheDocument();
     expect(fetchTransactions).toHaveBeenCalledWith({ start: "2026-08-05", end: "2026-08-18" });
     expect(screen.queryByText("Couldn't Load Your Budget Period")).not.toBeInTheDocument();
+  });
+});
+
+// "N days left" is said once, under the greeting, with the window it belongs to.
+describe("the date line", () => {
+  const dateLine = () => screen.getByRole("heading", { level: 1 }).nextElementSibling;
+
+  it("month mode names the month", async () => {
+    await show();
+    expect(dateLine().textContent).toBe("12 Aug · 20 days left in August");
+    expect(screen.getAllByText(/days left/)).toHaveLength(1);
+  });
+
+  it("days mode takes the period's noun", async () => {
+    mockPeriod = { ...mockPeriod, mode: "days", noun: "period" };
+    await show({
+      mode: "days",
+      period: { start: "2026-08-01", end: "2026-08-15", days: 15, daysLeft: 4 },
+    });
+    expect(dateLine().textContent).toBe("12 Aug · 4 days left in this period");
+  });
+
+  it("term mode names the cycle's month", async () => {
+    mockPeriod = { ...mockPeriod, mode: "term" };
+    await show({
+      mode: "term",
+      periodIncome: 0,
+      periodFunding: 1000,
+      period: { start: "2026-08-01", end: "2026-08-31", days: 31, daysLeft: 20, cycle: 2, cycles: 6 },
+    });
+    expect(dateLine().textContent).toBe("12 Aug · 20 days left in August");
+  });
+
+  it("says day, not days, for the last one", async () => {
+    await show({ period: { start: "2026-08-01", end: "2026-08-12", days: 12, daysLeft: 1 } });
+    expect(dateLine().textContent).toBe("12 Aug · 1 day left in August");
+  });
+
+  it("is only the date for a brand-new user", async () => {
+    fetchHomeStats.mockResolvedValue({ ...stats, newUser: true });
+    fetchTransactions.mockResolvedValue([]);
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+    await screen.findByText("Nothing Logged Yet");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Welcome, shaunteo");
+    expect(dateLine().textContent).toBe("12 Aug");
+  });
+
+  it("says nothing while loading", () => {
+    fetchHomeStats.mockReturnValue(new Promise(() => {}));
+    fetchTransactions.mockReturnValue(new Promise(() => {}));
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    expect(screen.queryByText(/12 Aug|days? left/)).not.toBeInTheDocument();
   });
 });

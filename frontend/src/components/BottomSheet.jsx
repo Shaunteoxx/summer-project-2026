@@ -161,9 +161,13 @@ export default function BottomSheet({
                   type="button"
                   onClick={onClose}
                   aria-label={closeLabel}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink-2 transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  // A 32px circle in a 44px hit area; the negative margin
+                  // keeps the header the size it was.
+                  className="group -m-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full focus-visible:outline-none"
                 >
-                  <X className="h-5 w-5" />
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-surface-2 text-ink-2 transition-colors duration-base ease-out group-hover:bg-surface-3 group-hover:text-ink group-active:bg-hairline-strong group-focus-visible:ring-2 group-focus-visible:ring-ring">
+                    <X className="h-5 w-5" />
+                  </span>
                 </button>
               </div>
 

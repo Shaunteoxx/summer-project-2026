@@ -65,7 +65,7 @@ export default function Navbar() {
         <div className="mx-auto flex h-[52px] max-w-app items-center justify-between px-5">
           <button
             onClick={() => navigate("/")}
-            className="flex items-center gap-2 rounded-sm text-[15px] font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="flex min-h-[44px] items-center gap-2 rounded-sm text-[15px] font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <BrandMark size={22} />
             Broke No More
@@ -95,7 +95,7 @@ export default function Navbar() {
           //
           // The sandbox starts empty, so the first-run screens get seen; sample
           // history is offered here until it's been loaded.
-          <div className="mx-auto flex max-w-app flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-hairline bg-surface-2 px-5 py-1.5 text-xs text-ink-2">
+          <div className="mx-auto flex max-w-app flex-wrap items-center justify-between gap-x-3 border-t border-hairline bg-surface-2 px-5 pt-1.5 text-xs text-ink-2">
             <span className="flex items-center gap-1.5 font-medium">
               <FlaskConical className="h-3.5 w-3.5" />
               Demo · resets on sign out
@@ -105,14 +105,14 @@ export default function Navbar() {
                 <button
                   onClick={() => loadSample()}
                   disabled={loadingSample}
-                  className="font-semibold text-ink underline-offset-2 hover:underline active:opacity-60 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+                  className="min-h-[44px] min-w-[44px] font-semibold text-ink underline-offset-2 hover:underline active:opacity-60 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
                 >
                   {loadingSample && replacing === null ? "Loading…" : "Load Sample Data"}
                 </button>
               )}
               <button
                 onClick={logout}
-                className="font-semibold text-ink underline-offset-2 hover:underline active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+                className="min-h-[44px] min-w-[44px] font-semibold text-ink underline-offset-2 hover:underline active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
               >
                 Sign In
               </button>

@@ -24,7 +24,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
 import { useCategories } from "@/hooks/useCategories";
 import { formatMoney, localToday } from "@/lib/utils";
-import { emptyThisPeriodLine, formatDay, formatDayRange, noWindowCopy } from "@/lib/period";
+import {
+  emptyThisPeriodLine,
+  formatDay,
+  formatDayRange,
+  formatMonthName,
+  noWindowCopy,
+} from "@/lib/period";
 import { SETUP } from "@/lib/setup";
 import { SetupCard, useSetupQuest } from "@/tour/SetupQuest";
 import { useTour } from "@/tour/TourProvider";
@@ -137,6 +143,12 @@ export default function HomePage() {
     !loading && stats?.emptyThisPeriod === true && !(period.term && recent.length > 0);
   const daysLeft = activePeriod?.daysLeft ?? 0;
   const noun = period.noun;
+  // A month, and a term's monthly cycle, are named; a days period, or an
+  // unknown one, is "this period".
+  const windowName =
+    noun === "month" && activePeriod?.start
+      ? formatMonthName(activePeriod.start)
+      : `this ${noun}`;
   // Month mode's window is the calendar, so there is always one. The other two
   // are started by hand, and until one is there's nothing for a daily budget to
   // divide — which makes starting it the genuine first step, not an optional
@@ -230,9 +242,8 @@ export default function HomePage() {
   // With no budget and no period there is no even pace to be off.
   const showVerdict = !loading && (overspent || (totalDays > 0 && budget > 0));
 
-  // Which window all of the above is about. The greeting says what day it is
-  // and the overline says what the figure is; neither says which span it
-  // covers, and "this month" is only true of one of the three modes.
+  // Which window all of the above is about, for the two modes the date line
+  // can't say it for: a calendar month is already named there.
   //
   // Named the way the Budget Period sheet names them, so what you chose there
   // is what you read here. Days mode gets its length, which is the point of it.
@@ -259,7 +270,7 @@ export default function HomePage() {
       return `Allowance · ${span}${cycle}`;
     }
     if (mode === "days") return `${activePeriod.days}-Day Period · ${range}`;
-    return `Monthly · ${range}`;
+    return null;
   })();
 
   // The verdict is pinned to the right of the same line the spent label tracks
@@ -295,9 +306,9 @@ export default function HomePage() {
           <Skeleton className="mt-2.5 h-[11px] w-[42%]" />
         ) : (
           <p className="mt-1 text-[13px] text-ink-3">
-            {formatDay(localToday(), { withYear: true })}
+            {formatDay(localToday())}
             {activePeriod && !newUser
-              ? ` · ${daysLeft} ${daysLeft === 1 ? "day" : "days"} left`
+              ? ` · ${daysLeft} ${daysLeft === 1 ? "day" : "days"} left in ${windowName}`
               : ""}
           </p>
         )}
@@ -430,9 +441,9 @@ export default function HomePage() {
                 <Skeleton className="mt-3 h-10 w-[172px] rounded-md" />
               ) : (
                 <p
-                  className={`num-display mt-2 text-display ${
-                    overspent ? "text-negative" : "text-ink"
-                  }`}
+                  className={`num-display mt-2 whitespace-nowrap text-display ${heroSize(
+                    stats?.leftToSpend
+                  )} ${overspent ? "text-negative" : "text-ink"}`}
                 >
                   <AnimatedNumber
                     value={Math.abs(stats?.leftToSpend ?? 0)}
@@ -459,11 +470,11 @@ export default function HomePage() {
                 verdict is occupying and stops before it. */}
             <div className="mt-[18px]" data-tour={loading ? undefined : "home.pace"}>
               {!loading && (
-                <div className="relative h-[15px]">
+                <div className="relative h-4">
                   <TrackingLabel
                     pct={fillPct / 2}
                     rightInset={verdictWidth ? verdictWidth + 8 : 0}
-                    className={`text-[11px] font-medium ${
+                    className={`text-[12px] font-medium leading-4 ${
                       overspent ? "text-negative" : "text-ink-2"
                     }`}
                   >
@@ -480,13 +491,10 @@ export default function HomePage() {
                       data-tour="home.verdict"
                       onClick={() => navigate("/plan", { state: { focus: "pace" } })}
                       aria-label={`${paceVerdict} — see your pace and forecast`}
-                      // The label rides the bar line, so it can only be 15px
-                      // tall — well under a thumb. A transparent ::before opens
-                      // the tap area to ~47px without moving the text: there's
-                      // an 18px margin of nothing above it (the hero figure is
-                      // non-interactive) and only the bar and its spans below,
-                      // so the slop steals no other control's clicks.
-                      className={`absolute right-0 top-0 flex h-[15px] items-center gap-0.5 rounded-sm text-[11px] font-medium transition-colors duration-base ease-out before:absolute before:-inset-x-2 before:-top-4 before:-bottom-4 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      // 44px tall, centred on the bar's label line without
+                      // making that line taller. It overhangs only things that
+                      // can't be tapped: the hero figure above, the bar below.
+                      className={`absolute right-0 top-1/2 flex h-11 min-w-[44px] -translate-y-1/2 items-center justify-end gap-0.5 rounded-sm text-[12px] font-medium transition-colors duration-base ease-out active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                         overspent
                           ? "text-negative"
                           : onPace
@@ -541,8 +549,8 @@ export default function HomePage() {
                 </div>
               ) : (
                 totalDays > 0 && (
-                  <div className="relative mt-1.5 h-[15px]">
-                    <TrackingLabel pct={elapsedPct} className="text-[11px] text-ink-3">
+                  <div className="relative mt-1.5 h-4">
+                    <TrackingLabel pct={elapsedPct} className="text-[12px] leading-4 text-ink-3">
                       {Math.round(elapsedPct)}% of the {noun} passed
                     </TrackingLabel>
                   </div>
@@ -588,7 +596,7 @@ export default function HomePage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-auto px-3"
+                    className="h-11 w-auto px-3"
                     onClick={() =>
                       navigate("/transactions", { state: { openAdd: "income" } })
                     }
@@ -598,7 +606,7 @@ export default function HomePage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-auto px-3"
+                    className="h-11 w-auto px-3"
                     onClick={() =>
                       navigate("/more", { state: { open: "savings" } })
                     }
@@ -631,16 +639,22 @@ export default function HomePage() {
           data-tour={loading ? undefined : "home.strip"}
           className="group mt-[10px] flex w-full items-stretch border-y border-hairline text-center transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
-          <StripCell
-            label={stats?.periodFunding == null ? "In" : "Allowance"}
-            value={stats?.periodFunding ?? stats?.periodIncome}
-            loading={loading}
-            accent
-          />
-          <span className="my-3 w-px bg-hairline" />
-          <StripCell label="Out" value={stats?.periodExpenses} loading={loading} inset />
-          <span className="my-3 w-px bg-hairline" />
-          <StripCell label="Reserved" value={stats?.periodSavings} loading={loading} inset />
+          {/* Thirds, until a figure is too wide for its third: then the cells
+              wrap rather than run together or push the page sideways. Each
+              cell rules its own left edge, and the one starting a row has
+              its rule clipped off. */}
+          <span className="min-w-0 flex-1 overflow-hidden">
+            <span className="-ml-px flex flex-wrap">
+              <StripCell
+                label={stats?.periodFunding == null ? "In" : "Allowance"}
+                value={stats?.periodFunding ?? stats?.periodIncome}
+                loading={loading}
+                accent
+              />
+              <StripCell label="Out" value={stats?.periodExpenses} loading={loading} />
+              <StripCell label="Reserved" value={stats?.periodSavings} loading={loading} />
+            </span>
+          </span>
           <span
             className="flex shrink-0 items-center pl-1 pr-0.5 text-ink-3"
             aria-hidden="true"
@@ -766,6 +780,17 @@ export default function HomePage() {
 }
 
 /**
+ * The hero figure is one unbreakable word, so past about a million it steps
+ * down in size rather than running off a 320px screen.
+ */
+function heroSize(amount) {
+  const length = formatMoney(amount ?? 0).length;
+  if (length > 14) return "!text-[28px]";
+  if (length > 11) return "!text-[34px]";
+  return "";
+}
+
+/**
  * A caption centred on a moving point of the bar.
  *
  * Centring alone would push the label off the card whenever its point nears
@@ -802,15 +827,13 @@ function TrackingLabel({ pct, rightInset = 0, className = "", children }) {
 
 function StripCell({ label, value, loading, accent }) {
   return (
-    <div className={`flex-1 py-2`}>
-      <p className="text-[10.5px] font-medium uppercase tracking-[0.07em] text-ink-3">
-        {label}
-      </p>
+    <span className="relative block flex-1 px-1.5 py-2 before:absolute before:inset-y-3 before:left-0 before:w-px before:bg-hairline">
+      <span className="block text-overline uppercase text-ink-3">{label}</span>
       {loading ? (
-        <Skeleton className="mt-2 h-3.5 w-20" />
+        <Skeleton className="mx-auto mt-2 h-3.5 w-16" />
       ) : (
-        <p
-          className={`num mt-1 text-[17px] font-medium ${
+        <span
+          className={`num mt-1 block whitespace-nowrap text-[17px] font-medium ${
             accent ? "text-positive" : "text-ink"
           }`}
         >
@@ -820,9 +843,8 @@ function StripCell({ label, value, loading, accent }) {
             decimals={2}
             memoryKey={`home.strip.${label}`}
           />
-        </p>
+        </span>
       )}
-    </div>
+    </span>
   );
 }
-

@@ -133,7 +133,7 @@ describe("calendar edges", () => {
       ledger: [entry("a", "2026-12-01", "income", 900, "Allowance"), entry("b", "2026-12-31", "expense", 18, "Countdown supper")],
     }));
     notTreatedAsNew();
-    expect(pageText()).toContain("1 Jan 2027");
+    expect(pageText()).toContain("1 Jan · 31 days left in January");
     expect(screen.getByText("Nothing logged this month yet.")).toBeInTheDocument();
     expect(screen.queryByText("Countdown supper")).not.toBeInTheDocument();
   });

@@ -153,6 +153,11 @@ export function formatPeriodLabel(period, { mode = "days" } = {}) {
   return formatDayRange(period);
 }
 
+/** "August", for the calendar month a day falls in. */
+export function formatMonthName(value) {
+  return value ? MONTH_NAMES[dayFromYmd(value).getUTCMonth()] : "";
+}
+
 /** "August 2026" for the calendar month a day falls in. */
 export function formatMonthLabel(value) {
   if (!value) return "";
