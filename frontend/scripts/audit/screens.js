@@ -45,6 +45,11 @@ export const SCREENS = [
     css('[data-tour="tx.accounts"] button'),
     css('[data-tour="tx.transfer"]'),
   ]),
+  sheet("transactions-transfer-keypad", "/transactions", [
+    css('[data-tour="tx.accounts"] button'),
+    css('[data-tour="tx.transfer"]'),
+    css("#transfer-amount"),
+  ]),
 
   page("tracker", "/tracker"),
   page("tracker-new", "/tracker", { user: "new" }),
