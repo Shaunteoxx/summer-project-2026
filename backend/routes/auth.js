@@ -47,6 +47,11 @@ function readCookie(req, name) {
   return entry ? decodeURIComponent(entry.slice(1).join("=")) : null;
 }
 
+// The state is a random part and the app's nonce, joined by a "." that neither
+// can hold.
+const buildState = (nonce) => `${crypto.randomBytes(32).toString("base64url")}.${nonce}`;
+const nonceOfState = (state) => state.split(".")[1];
+
 function validState(actual, expected) {
   if (!actual || !expected) return false;
   const a = Buffer.from(actual);
@@ -60,7 +65,7 @@ function validState(actual, expected) {
 router.get("/google", (req, res, next) => {
   const { nonce } = req.query;
   if (typeof nonce !== "string" || !NONCE_RE.test(nonce)) return res.redirect(oauthFailure);
-  const state = `${crypto.randomBytes(32).toString("base64url")}.${nonce}`;
+  const state = buildState(nonce);
   res.cookie(stateCookie, state, cookieOptions);
   passport.authenticate("google", {
     scope: ["profile", "email"],
@@ -75,7 +80,7 @@ router.get(
     const expected = readCookie(req, stateCookie);
     res.clearCookie(stateCookie, { ...cookieOptions, maxAge: undefined });
     if (!validState(req.query.state, expected)) return res.redirect(oauthFailure);
-    res.locals.nonce = expected.split(".")[1];
+    res.locals.nonce = nonceOfState(expected);
     next();
   },
   passport.authenticate("google", { session: false, failureRedirect: oauthFailure }),

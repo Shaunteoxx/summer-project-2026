@@ -113,7 +113,7 @@ export default function PlanPage() {
         </p>
       </motion.div>
 
-      {loading || (budgetPeriod.unknown && !budgetPeriod.failed) ? (
+      {loading || budgetPeriod.pending ? (
         /* Same shapes as the real content: a bare centred figure, then three
            cards. Skeletons sized to what they replace so nothing jumps. */
         <div className="mt-[22px]">

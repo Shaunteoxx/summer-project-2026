@@ -143,6 +143,25 @@ export const groupThousands = (text) =>
  */
 export const figureUnits = (text) => text.length - text.replace(/[^,.]/g, "").length / 2;
 
+// A character's width in ems, rounded up so the estimate errs towards fitting:
+// one tabular figure, and one character of a button label.
+const FIGURE_EM = 0.57;
+export const LABEL_EM = 0.56;
+
+/**
+ * Style that shrinks `chars` characters to the width of their size container,
+ * never above `max` and, when given, never below `min`. The count is also set
+ * as --{name}-chars.
+ */
+export function fitText(name, chars, max, { min, em = FIGURE_EM } = {}) {
+  const count = `--${name}-chars`;
+  const fit = `calc(100cqi / (var(${count}) * ${em}))`;
+  return {
+    [count]: chars,
+    fontSize: min ? `clamp(${min}, ${fit}, ${max})` : `min(${max}, ${fit})`,
+  };
+}
+
 export function formatMoney(value, currency = "$") {
   const n = Number(value) || 0;
   return `${showsMinus(n) ? "-" : ""}${currency}${Math.abs(n).toLocaleString(LOCALE, {

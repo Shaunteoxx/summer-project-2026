@@ -57,7 +57,7 @@ export function useSetupQuest({ mode, hasWindow, needsPeriod, stats, hasExpense,
   const allDone = !next;
   // Whether "You're All Set" is still owed is a separate question from whether
   // setup is finished: closing the app over that card finishes it all the same.
-  const answered = tour.has(MARKS.done);
+  const answered = tour.has(MARKS.answered);
   const finished = answered || tour.has(MARKS.complete);
   const visible = !loading && (newUser || (begun && !finished && !allDone));
 
@@ -98,7 +98,7 @@ export function useSetupQuest({ mode, hasWindow, needsPeriod, stats, hasExpense,
     visible,
     start,
     skipSavings: () => tour.mark([MARKS.savingsSkipped]),
-    dismiss: () => tour.mark([MARKS.done]),
+    dismiss: () => tour.mark([MARKS.answered]),
   };
 
   // Saved the moment it's true, with tips on or off: the steps are read off

@@ -14,7 +14,7 @@ vi.mock("@/lib/utils", async (original) => {
 });
 
 import { makeServer, entry } from "./_fakeServer.js";
-import { renderAt, setDeviceDate, pageText } from "./_app.jsx";
+import { renderAt, setDeviceDate, pageText, settle as appSettles } from "./_app.jsx";
 import { fakeLayout } from "./_layout.js";
 
 vi.setConfig({ testTimeout: 20000 });
@@ -23,8 +23,9 @@ let restoreLayout;
 beforeEach(() => { restoreLayout = fakeLayout(); });
 afterEach(() => { restoreLayout(); vi.useRealTimers(); });
 
-// Long enough for a tour that is going to start to have started.
-const settle = (ms = 1200) => new Promise((resolve) => setTimeout(resolve, ms));
+// Quiet for this long is long enough for a tour that is going to start to have
+// started (it waits 650ms after the page has its content).
+const settle = (quiet = 900) => appSettles(quiet);
 const never = () => new Promise(() => {});
 const broken = async () => { throw Object.assign(new Error("Request failed"), { response: { status: 500, data: {} } }); };
 

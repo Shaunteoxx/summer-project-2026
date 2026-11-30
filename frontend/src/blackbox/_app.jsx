@@ -1,6 +1,6 @@
 // Mounts the real app — every real provider, the real router and pages — the
 // way main.jsx does, with only the network and the clock replaced.
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { MotionConfig } from "framer-motion";
 import { vi } from "vitest";
@@ -14,6 +14,16 @@ import { ThemeProvider } from "@/hooks/useTheme.jsx";
 import { ToastProvider } from "@/hooks/useToast.jsx";
 import { TourProvider } from "@/tour/TourProvider.jsx";
 import { holder } from "./_holder.js";
+// The pages App loads lazily, imported up front: otherwise the first test in a
+// file to visit one pays for the import inside its own waiting, and fails on a
+// busy machine.
+import "@/pages/HomePage";
+import "@/pages/PlanPage";
+import "@/pages/TransactionsPage";
+import "@/pages/TrackerPage";
+import "@/pages/StatsPage";
+import "@/pages/FriendsPage";
+import "@/pages/MorePage";
 
 const b64 = (o) => btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
@@ -67,3 +77,25 @@ export function renderAt(route, server) {
 
 // The page's visible text, one line per block, for reading like a user would.
 export const pageText = () => (document.body.innerText ?? document.body.textContent ?? "").replace(/\s+/g, " ").trim();
+
+// Waits for the app to finish what it is doing, however slow the machine: no
+// page is still loading and nothing on screen has changed for `quiet` ms. A
+// timer the app already has running that is shorter than `quiet` fires first,
+// so absences can be asserted.
+export async function settle(quiet, limit = 15000) {
+  let timer, observer, giveUp;
+  try {
+    await new Promise((resolve, reject) => {
+      const done = () => (screen.queryByRole("status", { name: "Loading page" }) ? restart() : resolve());
+      const restart = () => { clearTimeout(timer); timer = setTimeout(done, quiet); };
+      observer = new MutationObserver(restart);
+      observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+      giveUp = setTimeout(() => reject(new Error(`The app was still busy after ${limit}ms`)), limit);
+      restart();
+    });
+  } finally {
+    clearTimeout(timer);
+    clearTimeout(giveUp);
+    observer.disconnect();
+  }
+}

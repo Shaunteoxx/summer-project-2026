@@ -86,6 +86,16 @@ export function termEnd(start, months) {
 export const cyclesOfTerms = (terms, savingsByMonth) =>
   terms.flatMap((term) => cyclesOfTerm(term, savingsByMonth));
 
+/**
+ * The windows that exist in `mode`, the ones status and the lapse message ask
+ * about: a term's cycles, which are derived rather than stored, or the days
+ * periods. Month mode stores none, since the calendar covers every day.
+ */
+export function windowsOf({ mode, savingsByMonth = {}, periods = [], terms = [] }) {
+  if (mode === "term") return cyclesOfTerms(terms, savingsByMonth);
+  return mode === "days" ? periods : [];
+}
+
 export function savesForPeriod(days) {
   return Math.max(1, Math.round((BASE_SAVES * days) / BASE_SAVE_DAYS));
 }

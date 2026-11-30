@@ -15,11 +15,11 @@ function formatHour(hour) {
 
 export const DEFAULT_HOURS = { morningBudget: 8, dailyReminder: 21 };
 
-export function notificationsMeta({ status, types, choices }, hours) {
+export function notificationsMeta({ status, types, choicesStatus }, hours) {
   if (status === "ios-install") return "Add to Home Screen to turn on";
   if (status === "blocked") return "Blocked in browser settings";
-  if (choices === "loading") return "Loading…";
-  if (choices === "failed") return "Couldn't load";
+  if (choicesStatus === "loading") return "Loading…";
+  if (choicesStatus === "failed") return "Couldn't load";
   if (types.morningBudget && types.dailyReminder) return "Morning and evening";
   if (types.morningBudget) return `Morning · ${formatHour(hours.morningBudget)}`;
   if (types.dailyReminder) return `Evening · ${formatHour(hours.dailyReminder)}`;
@@ -39,9 +39,9 @@ const TIME_ZONES = (() => {
  * Home Screen step instead, because push doesn't exist until then.
  */
 export default function NotificationsSheet({ open, onClose, notifications, user, toast }) {
-  const { status, busy, types, choices, failure } = notifications;
+  const { status, busy, types, choicesStatus, failure } = notifications;
   // Blocked says enough on its own: nothing arrives whatever the server holds.
-  const unknown = status !== "blocked" && choices !== "known";
+  const unknown = status !== "blocked" && choicesStatus !== "known";
   const hours = { ...DEFAULT_HOURS, ...user?.notificationHours };
   const saved = user?.timezone || "";
   const detected = detectedTimeZone();
@@ -143,7 +143,7 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
               system settings, then reopen this page.
             </p>
           )}
-          {unknown && choices === "failed" && (
+          {unknown && choicesStatus === "failed" && (
             <LoadFailed
               // A sheet, not a page: the page's headroom would push the
               // settings off the bottom.
@@ -163,7 +163,7 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
               // position would be a claim.
               placeholder={
                 unknown &&
-                (choices === "loading" ? (
+                (choicesStatus === "loading" ? (
                   <Skeleton className="h-7 w-[52px] shrink-0 rounded-full bg-surface-3" />
                 ) : (
                   <span className="w-[52px] shrink-0" />

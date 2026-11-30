@@ -12,7 +12,7 @@ import { useAccounts } from "@/hooks/useAccounts";
 import { useToast } from "@/hooks/useToast";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
-import { cn, figureUnits, formatMoney, groupThousands, localToday } from "@/lib/utils";
+import { cn, figureUnits, fitText, formatMoney, groupThousands, localToday } from "@/lib/utils";
 
 /**
  * Move money between two of the user's own accounts.
@@ -139,9 +139,9 @@ export default function TransferSheet({ open, onClose, onTransferred }) {
                       off. Anything that fits stays at 16px. */}
                   <span className="min-w-0 flex-1 text-left [container-type:inline-size]">
                     <span
-                      style={{ "--amount-chars": figureUnits(amountShown) }}
+                      style={fitText("amount", figureUnits(amountShown), "16px")}
                       className={cn(
-                        "block whitespace-nowrap tabular-nums text-[length:min(16px,calc(100cqi/(var(--amount-chars)*0.57)))]",
+                        "block whitespace-nowrap tabular-nums",
                         !amountDisplay && "text-ink-3"
                       )}
                     >

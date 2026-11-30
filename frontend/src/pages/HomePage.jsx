@@ -49,8 +49,7 @@ export default function HomePage() {
   // The page's words depend on the budget mode, so it waits to know it. A
   // failed period request ends the wait: the figures still show, in words
   // that fit any mode.
-  const periodPending = Boolean(period.unknown) && !period.failed;
-  const loading = statsLoading || listLoading || periodPending;
+  const loading = statsLoading || listLoading || Boolean(period.pending);
 
   // The stats request failed. Every figure and the new-user flag come from it,
   // so without them the page could only show zeros, which says "you have no
@@ -155,7 +154,7 @@ export default function HomePage() {
   });
   // Said where the checklist would have been, and only to someone who would
   // have had one.
-  const periodFailed = period.failed && !loading && (
+  const periodRetryBlock = period.failed && !loading && (
     <LoadFailed
       title="Couldn't Load Your Budget Period"
       reason={period.failed}
@@ -313,7 +312,7 @@ export default function HomePage() {
 
           So the action offered is whichever step is actually first, and the
           card below lists all of them in order. */}
-      {newUser && periodFailed}
+      {newUser && periodRetryBlock}
       {newUser && !period.unknown && (
         <motion.div variants={fadeUp} initial="initial" animate="animate">
           {needsPeriod ? (
@@ -378,7 +377,7 @@ export default function HomePage() {
           // No window from the stats and no mode to explain why: which gap
           // this is isn't known, so it isn't named. The checklist's copy of
           // this message covers a setup still under way.
-          !quest.begun || quest.finished ? periodFailed : null
+          !quest.begun || quest.finished ? periodRetryBlock : null
         ) : !loading && noPeriod ? (
           /* The same shape as the other two empty states on this page, rather
              than a sentence with a full-width button under it. A page-wide
@@ -650,7 +649,7 @@ export default function HomePage() {
       {/* Setup, still under way. Below the figures rather than above them:
           the hero is what the last step just changed, and the reason to look
           at this page at all. */}
-      {!newUser && quest.begun && !quest.finished && periodFailed}
+      {!newUser && quest.begun && !quest.finished && periodRetryBlock}
       {quest.visible && (
         <div className="mt-4">
           <SetupCard quest={quest} newUser={false} />

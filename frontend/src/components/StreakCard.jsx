@@ -40,7 +40,7 @@ export default function StreakCard() {
     mode: periodMode,
     loading: periodLoading,
     unknown: periodUnknown,
-    failed: periodFailed,
+    pending: periodPending,
   } = useBudgetPeriod();
   // A guessed month mode would date a days period as a calendar month.
   const mode = periodUnknown ? undefined : periodMode;
@@ -131,7 +131,7 @@ export default function StreakCard() {
   if (data && data.periodStatus !== "active") {
     // The mode decides whether this names a period or a term, and it comes
     // from another request: wait for it rather than flash the wrong noun.
-    if (periodLoading || (periodUnknown && !periodFailed)) return <StreakSkeleton />;
+    if (periodLoading || periodPending) return <StreakSkeleton />;
     const copy = noWindowCopy(mode, data.periodStatus);
     return (
       <StreakPrompt

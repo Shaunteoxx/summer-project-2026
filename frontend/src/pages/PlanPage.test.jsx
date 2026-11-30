@@ -251,6 +251,8 @@ describe("when the budget period isn't known", () => {
     unknown: true,
     failed: true,
     refresh: vi.fn(),
+    // Derived as the provider derives it.
+    pending: over.failed === false,
     ...over,
   });
 
