@@ -78,7 +78,7 @@ export default function DailySpendingChart({
           tickLine={false}
           axisLine={false}
           fontSize={12}
-          width={44}
+          width={48}
           stroke={colors.axis}
           tickFormatter={(v) => `$${v}`}
         />
