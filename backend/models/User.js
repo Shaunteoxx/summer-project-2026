@@ -7,6 +7,10 @@ const userSchema = new mongoose.Schema(
     // Case-normalized key closes the race left by case-insensitive pre-checks.
     usernameKey: { type: String, unique: true, sparse: true, select: false },
     email: { type: String, required: true, unique: true, lowercase: true },
+    // ADR 0015: an optional name Home greets you by. Only you see it; friends
+    // see and search the username. Checked in lib/displayName.js, not here,
+    // because its cap counts characters as a person does, not code units.
+    displayName: { type: String, default: "" },
     // A throwaway sandbox account created by the public "Try the demo" button.
     // One per visitor, not one shared account: a shared one had to be read-only
     // (one visitor's edits would show up for everybody), which meant the demo

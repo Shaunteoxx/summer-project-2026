@@ -57,6 +57,7 @@ export async function getHomeStats(req, res) {
 
   res.json({
     username: req.user.username,
+    displayName: req.user.displayName || "",
     newUser: standing.newUser,
     emptyThisPeriod: standing.emptyThisPeriod,
     mode: context.mode,

@@ -1,5 +1,5 @@
 import { env } from "../config/env.js";
-import { utcToday, ymd } from "../lib/validation.js";
+import { refusedNonText, utcToday, ymd } from "../lib/validation.js";
 import { ensureCurrentMonthSavings } from "../lib/savingsCarry.js";
 import { ensureRecurringDue } from "../lib/recurring.js";
 import { isNewUser } from "../lib/newUser.js";
@@ -11,6 +11,7 @@ import {
   sweepExpiredDemoUsers,
 } from "../lib/demoSeed.js";
 import { isValidTimeZone } from "../lib/localTime.js";
+import { parseDisplayName } from "../lib/displayName.js";
 import { presentAccount } from "./accountController.js";
 import { presentRule } from "./recurringController.js";
 import BudgetPeriod from "../models/BudgetPeriod.js";
@@ -171,6 +172,8 @@ export async function getMe(req, res) {
   res.json({
     id: user._id,
     username: user.username,
+    // ADR 0015: greets you only. Blank means greet by username.
+    displayName: user.displayName || "",
     email: user.email,
     // Lifetime, so any screen can tell a new user from one whose period is
     // just empty (ADR 0002). Read once per app load: it goes stale after the
@@ -208,10 +211,10 @@ export async function getMe(req, res) {
 
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 
-/** PATCH /api/auth/profile -> update display name and/or avatar. */
+/** PATCH /api/auth/profile -> update username, display name, avatar and settings. */
 export async function updateProfile(req, res) {
   const user = req.user;
-  const { username, avatar, timezone, toursOff } = req.body;
+  const { username, displayName, avatar, timezone, toursOff } = req.body;
 
   if (username !== undefined) {
     // ADR 0006: a demo is an anonymous, throwaway identity, so it can't rename.
@@ -240,6 +243,14 @@ export async function updateProfile(req, res) {
     user.username = name;
   }
 
+  // ADR 0015. Editable in a demo too: nobody but its owner ever sees it.
+  if (displayName !== undefined) {
+    if (refusedNonText(res, "displayName", displayName)) return;
+    const parsed = parseDisplayName(displayName);
+    if (parsed.error) return res.status(400).json({ message: parsed.error });
+    user.displayName = parsed.value;
+  }
+
   if (avatar !== undefined) {
     if (avatar !== "" && !ALLOWED_AVATARS.includes(avatar)) {
       return res.status(400).json({ message: "Invalid avatar" });
@@ -265,6 +276,7 @@ export async function updateProfile(req, res) {
   res.json({
     id: user._id,
     username: user.username,
+    displayName: user.displayName || "",
     avatar: user.avatar,
     timezone: user.timezone,
     toursOff: !!user.toursOff,
