@@ -133,7 +133,7 @@ export function SetupCard({ quest, newUser, alternatives, onChangeMode }) {
           {/* Nothing to dismiss for a new user: then this *is* the
               empty page's list of what to do. */}
           {!newUser && (
-            <div className="-my-1.5 -mr-2 flex items-center gap-1">
+            <div className="-my-3 -mr-3.5 flex items-center gap-1">
               <span className="num text-[12px] font-medium text-ink-3">
                 {quest.doneCount} of {total}
               </span>
@@ -141,7 +141,7 @@ export function SetupCard({ quest, newUser, alternatives, onChangeMode }) {
                 type="button"
                 onClick={quest.dismiss}
                 aria-label="Hide setup"
-                className="flex h-8 w-8 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 hover:text-ink-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-11 w-11 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 hover:text-ink-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -171,7 +171,7 @@ export function SetupCard({ quest, newUser, alternatives, onChangeMode }) {
             current ? "text-ink-2" : "text-ink-3"
           );
           const number = cn(
-            "grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold",
+            "grid h-5 w-5 shrink-0 place-items-center rounded-full text-xs font-semibold",
             current ? "bg-ink text-surface" : "bg-surface-2 text-ink-3"
           );
           if (move.done) {
@@ -192,7 +192,7 @@ export function SetupCard({ quest, newUser, alternatives, onChangeMode }) {
               <button
                 type="button"
                 onClick={() => quest.start(move.go)}
-                className="-mx-1 flex min-w-0 flex-1 items-start gap-3 rounded-sm px-1 py-2 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="-mx-1 flex min-h-11 min-w-0 flex-1 items-start gap-3 rounded-sm px-1 py-[11.5px] text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className={number}>{i + 1}</span>
                 <span className={rowText}>{move.text}</span>
@@ -202,7 +202,7 @@ export function SetupCard({ quest, newUser, alternatives, onChangeMode }) {
                 <button
                   type="button"
                   onClick={quest.skipSavings}
-                  className="shrink-0 rounded-sm px-2 py-2 text-[12.5px] font-medium text-ink-3 transition-colors duration-base ease-out hover:text-ink-2 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="min-h-11 min-w-11 shrink-0 rounded-sm px-2 text-[12.5px] font-medium text-ink-3 transition-colors duration-base ease-out hover:text-ink-2 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Skip
                 </button>
@@ -220,7 +220,7 @@ export function SetupCard({ quest, newUser, alternatives, onChangeMode }) {
           <button
             type="button"
             onClick={onChangeMode}
-            className="mt-3.5 flex w-full items-center gap-1.5 rounded-sm border-t border-hairline pt-3 text-left text-[12.5px] leading-relaxed text-ink-3 transition-colors duration-base ease-out hover:text-ink-2 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="mt-3.5 flex min-h-11 w-full items-center gap-1.5 rounded-sm border-t border-hairline pt-3 text-left text-[12.5px] leading-relaxed text-ink-3 transition-colors duration-base ease-out hover:text-ink-2 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span>
               {alternatives}{" "}

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ChevronRight, Search, UserPlus } from "lucide-react";
+import { Search, UserPlus } from "lucide-react";
 
 import PageWrapper from "@/components/PageWrapper";
 import Avatar from "@/components/Avatar";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -32,10 +33,16 @@ export default function FriendsPage() {
   const [comparison, setComparison] = useState(null);
   useTour("friends", Boolean(comparison));
   useTour("tip.friend-request", requests.length > 0);
-  // The leaderboard's "you're the only one here" note acts on this rather than
-  // naming another screen: the field is already on the page, just scrolled off
-  // the top by the time you've read down to the note.
+  // The no-friends card's button acts on this: the field is already on the page.
   const searchRef = useRef(null);
+  // The board lists you plus your friends, so a single row means none yet.
+  const alone = comparison?.leaderboard.length === 1;
+
+  const findFriend = () => {
+    searchRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    // The scroll above is the smooth one; focus must not jump there first.
+    searchRef.current?.focus({ preventScroll: true });
+  };
 
   const loadRequests = () => fetchRequests().then(setRequests).catch(() => {});
   const loadComparison = () =>
@@ -224,7 +231,9 @@ export default function FriendsPage() {
           written out, a bar scaled to the leader added a second encoding of
           the same number and made a list of five people look like a chart. */}
       <section className="mt-6" data-tour={comparison ? "friends.leaderboard" : undefined}>
-        <h2 className="mb-2.5 px-0.5 text-overline text-ink-3">Leaderboard</h2>
+        {!alone && (
+          <h2 className="mb-2.5 px-0.5 text-overline text-ink-3">Leaderboard</h2>
+        )}
         {!comparison ? (
           <div className="border-y border-hairline bg-surface">
             {[0, 1, 2].map((i) => (
@@ -239,74 +248,71 @@ export default function FriendsPage() {
               </div>
             ))}
           </div>
+        ) : alone ? (
+          <NoFriendsCard me={comparison.leaderboard[0]} onFind={findFriend} />
         ) : (
-          <>
-            <motion.ul
-              variants={staggerContainer(0.06, 0.1)}
-              initial="initial"
-              animate="animate"
-              className="border-y border-hairline bg-surface [&>*+*]:border-t [&>*+*]:border-hairline"
-            >
-              {comparison.leaderboard.map((p, i) => (
-                <motion.li
-                  key={p.id}
-                  variants={fadeScaleItem}
+          <motion.ul
+            variants={staggerContainer(0.06, 0.1)}
+            initial="initial"
+            animate="animate"
+            className="border-y border-hairline bg-surface [&>*+*]:border-t [&>*+*]:border-hairline"
+          >
+            {comparison.leaderboard.map((p, i) => (
+              <motion.li
+                key={p.id}
+                variants={fadeScaleItem}
+                className={cn(
+                  "flex items-center gap-3 px-4 py-[13px]",
+                  p.isMe && "bg-surface-2"
+                )}
+              >
+                <span
                   className={cn(
-                    "flex items-center gap-3 px-4 py-[13px]",
-                    p.isMe && "bg-surface-2"
+                    "num w-4 shrink-0 text-center text-[12.5px]",
+                    i < 3 ? "font-semibold text-ink-2" : "font-medium text-ink-3"
                   )}
                 >
-                  <span
-                    className={cn(
-                      "num w-4 shrink-0 text-center text-[12.5px]",
-                      i < 3 ? "font-semibold text-ink-2" : "font-medium text-ink-3"
-                    )}
-                  >
-                    {i + 1}
-                  </span>
-                  <Avatar user={p} className="h-[34px] w-[34px]" />
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-medium tracking-[-0.01em]">
-                    {p.username}
-                    {p.isMe && (
-                      <span className="ml-1.5 text-[11px] font-medium text-ink-3">You</span>
-                    )}
-                  </span>
-                  {/* Green here is the one it's allowed to be: money kept. */}
-                  <span className="num shrink-0 text-[15px] font-medium text-positive">
-                    {p.percentageSaved}%
-                  </span>
-                </motion.li>
-              ))}
-            </motion.ul>
-            {comparison.leaderboard.length === 1 && (
-              /* Not the shared EmptyState: the row above is real content —
-                 your own rate — so this is "you're the only one here", not an
-                 empty page. What it was missing is an action. It was the last
-                 note in the app that named a next step without offering it,
-                 and the thing it describes is a field already on this screen,
-                 so it focuses that rather than sending anyone anywhere. */
-              <button
-                type="button"
-                onClick={() => {
-                  searchRef.current?.scrollIntoView({
-                    block: "center",
-                    behavior: "smooth",
-                  });
-                  searchRef.current?.focus();
-                }}
-                className="mt-3 flex w-full items-center gap-1.5 rounded-sm px-0.5 text-left text-[13px] leading-relaxed text-ink-3 transition-colors duration-base ease-out hover:text-ink-2 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <span>
-                  Add friends to compare your savings with theirs.{" "}
-                  <span className="font-medium text-ink-2">Find someone</span>
+                  {i + 1}
                 </span>
-                <ChevronRight className="h-3.5 w-3.5 shrink-0 self-end text-ink-3" />
-              </button>
-            )}
-          </>
+                <Avatar user={p} className="h-[34px] w-[34px]" />
+                <span className="min-w-0 flex-1 truncate text-[15px] font-medium tracking-[-0.01em]">
+                  {p.username}
+                  {p.isMe && (
+                    <span className="ml-1.5 text-xs font-medium text-ink-3">You</span>
+                  )}
+                </span>
+                {/* Green here is the one it's allowed to be: money kept. */}
+                <span className="num shrink-0 text-[15px] font-medium text-positive">
+                  {p.percentageSaved}%
+                </span>
+              </motion.li>
+            ))}
+          </motion.ul>
         )}
       </section>
     </PageWrapper>
+  );
+}
+
+/**
+ * With nobody added, a board would be one row, so your rate stands alone with
+ * the one thing to do about it. Someone with nothing finished yet reads 0%,
+ * as the board scores them.
+ */
+function NoFriendsCard({ me, onFind }) {
+  return (
+    <motion.div variants={fadeUp} initial="initial" animate="animate">
+      <Card className="px-4 py-6 text-center">
+        <p className="num text-[36px] font-semibold leading-none text-positive">
+          {me.percentageSaved}%
+        </p>
+        <p className="mt-2 text-[13px] text-ink-3">Your savings rate so far</p>
+        <p className="mt-3 text-[13px] text-ink-2">Add a friend to see how it compares.</p>
+        <Button className="mt-4" onClick={onFind}>
+          Find a Friend
+        </Button>
+      </Card>
+    </motion.div>
   );
 }
 
@@ -332,24 +338,29 @@ function RowNote({ children }) {
 }
 
 /**
- * The compact 30px action button these rows use. Smaller than the app's
- * standard 46px Button, which would dominate a 56px row.
+ * The compact 30px action pill these rows use. Smaller than the app's standard
+ * 46px Button, which would dominate a 56px row. The button around it is 44px
+ * tall (the tap floor); the negative margin keeps the row its old height.
  */
 function PillButton({ children, variant, ...props }) {
   return (
     <button
       type="button"
       {...props}
-      className={cn(
-        "flex h-[30px] shrink-0 items-center gap-1 rounded-[9px] px-2.5 text-[12.5px]",
-        "transition-colors duration-base ease-out",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        variant === "outline"
-          ? "border border-hairline-strong font-medium text-ink-2 hover:bg-surface-2 active:bg-surface-3"
-          : "bg-ink font-semibold text-surface hover:bg-ink-2 active:bg-ink-2"
-      )}
+      className="group -my-[7px] flex h-11 min-w-11 shrink-0 items-center focus-visible:outline-none"
     >
-      {children}
+      <span
+        className={cn(
+          "flex h-[30px] items-center gap-1 rounded-[9px] px-2.5 text-[12.5px]",
+          "transition-colors duration-base ease-out",
+          "group-focus-visible:ring-2 group-focus-visible:ring-ring",
+          variant === "outline"
+            ? "border border-hairline-strong font-medium text-ink-2 group-hover:bg-surface-2 group-active:bg-surface-3"
+            : "bg-ink font-semibold text-surface group-hover:bg-ink-2 group-active:bg-ink-2"
+        )}
+      >
+        {children}
+      </span>
     </button>
   );
 }

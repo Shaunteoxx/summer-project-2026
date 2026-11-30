@@ -65,7 +65,7 @@ export default function ToastViewport({ toasts, onDismiss }) {
                       t.action.onClick();
                       onDismiss(t.id);
                     }}
-                    className="-my-1 shrink-0 rounded-sm px-2.5 py-1.5 text-[13px] font-semibold text-ink transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="-my-3 min-h-11 min-w-11 shrink-0 rounded-sm px-2.5 text-[13px] font-semibold text-ink transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {t.action.label}
                   </button>
@@ -73,7 +73,7 @@ export default function ToastViewport({ toasts, onDismiss }) {
                   <button
                     onClick={() => onDismiss(t.id)}
                     aria-label="Dismiss notification"
-                    className="-my-1 -mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="-my-3 -mr-2.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <X className="h-4 w-4" />
                   </button>

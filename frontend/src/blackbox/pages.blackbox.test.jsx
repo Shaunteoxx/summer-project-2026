@@ -462,7 +462,7 @@ describe("tracker page", () => {
 describe("plan page: live planners", () => {
   it("dynamic daily budget is what is left ÷ the days after today", async () => {
     await open("/plan", "2026-03-01", daysOpts());
-    expect(pageText()).toMatch(/Dynamic daily budget\s*\$150\.75/); // 603 ÷ 4
+    expect(pageText()).toMatch(/Dynamic Daily Budget\s*\$150\.75/); // 603 ÷ 4
     expect(pageText()).toContain("$603.00 left ÷ 4 days");
   });
 
@@ -475,7 +475,7 @@ describe("plan page: live planners", () => {
 
   it("term mode plans from the allowance, though no income landed this month", async () => {
     await open("/plan", "2026-03-01", termOpts());
-    expect(pageText()).toMatch(/Dynamic daily budget\s*\$33\.33/); // 1000 ÷ 30
+    expect(pageText()).toMatch(/Dynamic Daily Budget\s*\$33\.33/); // 1000 ÷ 30
     expect(pageText()).not.toMatch(/add (your )?income/i);
   });
 
@@ -523,7 +523,7 @@ describe("plan page: live planners", () => {
     await open("/plan", "2026-03-10", { mode: "month", period: MONTH(), ledger: [], home: {}, streak: {} });
     expect(pageText()).not.toMatch(/NaN|Infinity/);
     expect(pageText()).toMatch(/coming in|income/i);
-    expect(pageText()).not.toContain("Dynamic daily budget");
+    expect(pageText()).not.toContain("Dynamic Daily Budget");
   });
 });
 
@@ -583,7 +583,7 @@ describe("friends page", () => {
       { id: "u1", username: "shaunteo", profilePicture: "", avatar: "", isMe: true, percentageSaved: 20, totalSaved: 160 },
     ],
   };
-  const friends = (extra = {}) => monthOpts({ overrides: { fetchComparison: board, fetchRequests: [{ id: "u3", username: "newbie", profilePicture: "", avatar: "" }], searchUsers: async (q) => (String(q).toLowerCase().startsWith("qu") ? [{ id: "u9", username: "quokka", profilePicture: "", avatar: "", status: "none" }] : []), ...extra } });
+  const friends = (extra = {}, me) => monthOpts({ me, overrides: { fetchComparison: board, fetchRequests: [{ id: "u3", username: "newbie", profilePicture: "", avatar: "" }], searchUsers: async (q) => (String(q).toLowerCase().startsWith("qu") ? [{ id: "u9", username: "quokka", profilePicture: "", avatar: "", status: "none" }] : []), ...extra } });
 
   it("ranks the leaderboard as the server sent it, marks your row, and says where totals stop", async () => {
     await open("/friends", "2026-03-10", friends());
@@ -623,6 +623,14 @@ describe("friends page", () => {
     await open("/friends", "2026-03-10", friends({ fetchComparison: async () => { throw new Error("Network Error"); } }));
     expect(pageText()).toContain("Friends");
     expect(pageText()).not.toMatch(/NaN|undefined/);
+  });
+
+  it("a demo is sent to More and is never asked for a board (ADR 0006)", async () => {
+    const server = await open("/friends", "2026-03-10", friends({}, { isDemo: true }));
+    expect(screen.queryByLabelText("Search users by username")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Find a Friend" })).not.toBeInTheDocument();
+    expect(pageText()).toContain("Budget Period");
+    expect(server.api.fetchComparison).not.toHaveBeenCalled();
   });
 });
 

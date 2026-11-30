@@ -431,7 +431,7 @@ export default function TourRunner({ run, ctxRef, onAdvance, onBack, onEnd, onSh
               <button
                 type="button"
                 onClick={dismiss}
-                className="-my-1.5 -mr-1.5 rounded-sm px-1.5 py-1.5 text-[12.5px] font-medium text-ink-3 transition-colors duration-base ease-out hover:text-ink-2 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="-my-3 -mr-2.5 min-h-11 min-w-11 rounded-sm px-2.5 text-[12.5px] font-medium text-ink-3 transition-colors duration-base ease-out hover:text-ink-2 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {run.kind === "quest" ? "Stop Guide" : "Skip"}
               </button>
@@ -451,17 +451,17 @@ export default function TourRunner({ run, ctxRef, onAdvance, onBack, onEnd, onSh
           {(primary || secondary || canBack) && (
             <div className="mt-3.5 flex items-center justify-end gap-2">
               {canBack && (
-                <Button variant="ghost" size="sm" className="mr-auto" onClick={onBack}>
+                <Button variant="ghost" size="sm" className="mr-auto h-11" onClick={onBack}>
                   Back
                 </Button>
               )}
               {secondary && (
-                <Button variant="outline" size="sm" onClick={() => choose(secondary, dismiss)}>
+                <Button variant="outline" size="sm" className="h-11" onClick={() => choose(secondary, dismiss)}>
                   {secondary.label}
                 </Button>
               )}
               {primary && (
-                <Button size="sm" data-primary="" onClick={() => choose(primary, () => onAdvance())}>
+                <Button size="sm" className="h-11" data-primary="" onClick={() => choose(primary, () => onAdvance())}>
                   {primary.label}
                 </Button>
               )}
