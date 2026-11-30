@@ -5,6 +5,24 @@ import globals from "globals";
 import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
 
+// design/COPY_CONVENTIONS.md: an error toast ends "Please try again.". A server's
+// own message arrives as a variable, which passes; the text we write ourselves
+// (the argument itself, or the fallback after || or ??) is checked.
+const toastError = "CallExpression[callee.object.name='toast'][callee.property.name='error']";
+const retryEnding = "/Please try again\\.$/";
+const toastCopy = [
+  `${toastError} > .arguments:first-child`,
+  `${toastError} > LogicalExpression.arguments:first-child[operator!='&&'] > .right`,
+]
+  .flatMap((text) => [
+    `${text}:matches(Literal[value=type(string)][value!=${retryEnding}])`,
+    `${text}:matches(TemplateLiteral:has(> TemplateElement[tail=true][value.raw!=${retryEnding}]))`,
+  ])
+  .map((selector) => ({
+    selector,
+    message: 'Error toasts end "Please try again." (design/COPY_CONVENTIONS.md).',
+  }));
+
 export default [
   { ignores: ["dist", "dev-dist", "node_modules"] },
   {
@@ -23,6 +41,7 @@ export default [
       "react/jsx-uses-vars": "error",
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "warn",
+      "no-restricted-syntax": ["error", ...toastCopy],
       "no-unused-vars": [
         "error",
         { ignoreRestSiblings: true, argsIgnorePattern: "^_", caughtErrors: "none" },

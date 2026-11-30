@@ -157,6 +157,7 @@ export function useEntrySave({
     } catch (err) {
       toast.error(
         err?.response?.data?.message ||
+          // eslint-disable-next-line no-restricted-syntax -- the entry was added, so a retry would add it twice
           "Added the entry, but couldn't set it to repeat."
       );
     }
