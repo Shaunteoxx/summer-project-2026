@@ -21,6 +21,12 @@ export default defineConfig({
     globals: true,
     setupFiles: "./src/test/setup.js",
     css: false,
+    // Vitest's defaults (5s a test, 10s a hook) trip on a busy machine. These
+    // UI tests are CPU-bound (each click and role query slows with the load),
+    // so a test that takes a fraction of a second alone can pass 5s while other
+    // suites run beside it. A hang still fails, just later.
+    testTimeout: 15_000,
+    hookTimeout: 15_000,
     // Before each test. Vitest 2's restoreMocks also put every vi.fn() back
     // to the implementation its file gave it; since Vitest 4 that only covers
     // vi.spyOn spies, and mockReset does the rest. Both are on so a mock set
