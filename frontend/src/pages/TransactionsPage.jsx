@@ -399,6 +399,7 @@ export default function TransactionsPage() {
               <Button
                 variant="outline"
                 size="sm"
+                className="h-11"
                 onClick={() => {
                   setQuery("");
                   setFilter("all");

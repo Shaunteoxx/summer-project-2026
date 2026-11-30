@@ -47,11 +47,12 @@ vi.mock("@/hooks/useAuth", () => ({
 const showToast = vi.fn();
 const successToast = vi.fn();
 const errorToast = vi.fn();
+const infoToast = vi.fn();
 vi.mock("@/hooks/useToast", () => ({
   useToast: () => ({
     success: (...args) => successToast(...args),
     error: (...args) => errorToast(...args),
-    info: vi.fn(),
+    info: (...args) => infoToast(...args),
     show: (...args) => showToast(...args),
   }),
 }));
@@ -219,6 +220,7 @@ beforeEach(() => {
   showToast.mockReset();
   successToast.mockReset();
   errorToast.mockReset();
+  infoToast.mockReset();
   fetchStreak.mockReset().mockRejectedValue(new Error("offline"));
 });
 
@@ -1915,5 +1917,72 @@ describe("when the budget period isn't known", () => {
     await screen.findByRole("heading", { name: "Transactions" });
     expect(screen.queryByText(/No Budget Period Running/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Nothing logged|no entries yet/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("the filter bar", () => {
+  const lunch = {
+    _id: "t1",
+    date: "2026-08-05T00:00:00.000Z",
+    type: "expense",
+    amount: 12,
+    category: "F & B",
+    description: "Lunch",
+  };
+
+  it("keeps the search's name while the placeholder is just Search", async () => {
+    mockTransactions = [lunch];
+    renderPage();
+    await screen.findByText("Lunch");
+
+    const search = screen.getByRole("searchbox", { name: "Search transactions" });
+    expect(search).toHaveAttribute("placeholder", "Search");
+  });
+
+  it("keeps the account filter inside the search field, leaving it the full width", async () => {
+    mockAccounts = [
+      { id: "a1", name: "Trust", color: "#c26b6b", archived: false },
+      { id: "a2", name: "DBS", color: "#7cb37c", archived: false },
+    ];
+    mockTransactions = [lunch];
+    renderPage();
+    await screen.findByText("Lunch");
+
+    const filter = screen.getByRole("button", { name: "Filter by Account" });
+    expect(filter.closest('[data-tour="tx.search"]')).not.toBeNull();
+  });
+
+  it("says which type pill is selected", async () => {
+    mockTransactions = [lunch];
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Lunch");
+    const types = within(screen.getByRole("group", { name: "Filter by type" }));
+    const pressed = () =>
+      ["All", "Expenses", "Income"].filter(
+        (name) => types.getByRole("button", { name }).getAttribute("aria-pressed") === "true"
+      );
+
+    expect(pressed()).toEqual(["All"]);
+    await user.click(types.getByRole("button", { name: "Expenses" }));
+    expect(pressed()).toEqual(["Expenses"]);
+  });
+
+  it("removes a transfer row and says so", async () => {
+    mockAccounts = [
+      { id: "a1", name: "Trust", color: "#c26b6b", archived: false },
+      { id: "a2", name: "DBS", color: "#7cb37c", archived: false },
+    ];
+    mockTransfers = [
+      { _id: "m1", date: "2026-08-06T00:00:00.000Z", from: "a2", to: "a1", amount: 50 },
+    ];
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Delete transfer of $50.00" }));
+
+    expect(removeTransfer).toHaveBeenCalledWith("m1");
+    await waitFor(() => expect(infoToast).toHaveBeenCalledWith("Transfer removed"));
+    expect(screen.queryByText("$50.00")).not.toBeInTheDocument();
   });
 });

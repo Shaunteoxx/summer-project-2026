@@ -37,7 +37,9 @@ export default function TransferRow({ transfer, from, to, onDelete }) {
         type="button"
         onClick={onDelete}
         aria-label={`Delete transfer of ${formatMoney(transfer.amount)}`}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-negative/[0.08] active:bg-negative/[0.14] hover:text-negative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        // The same 44px target as an entry row's bin, grown the same way: to
+        // the right, into the row's own padding.
+        className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-negative/[0.08] active:bg-negative/[0.14] hover:text-negative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Trash2 className="h-4 w-4" />
       </button>
