@@ -90,11 +90,17 @@ export default function TransactionsPage() {
   const now = new Date();
   const budgetPeriod = useBudgetPeriod();
   const current = budgetPeriod.current;
+  const unknown = Boolean(budgetPeriod.unknown);
 
   // The ledger lists the active budget period. With no period running there's
-  // no window to list, so it falls back to the calendar month.
+  // no window to list, so it falls back to the calendar month. A period that
+  // isn't known is different: it lists nothing (ADR 0011).
   const load = useCallback(() => {
     setFailed(false);
+    if (unknown) {
+      setLoading(true);
+      return;
+    }
     const params = current
       ? { start: current.start, end: current.end }
       : { month: now.getMonth(), year: now.getFullYear() };
@@ -114,7 +120,7 @@ export default function TransactionsPage() {
       })
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current, hasAccounts]);
+  }, [current, hasAccounts, unknown]);
 
   useEffect(() => {
     if (budgetPeriod.loading) return;
@@ -228,9 +234,11 @@ export default function TransactionsPage() {
   // The row the page tour points at: the first you could open right now. A
   // pending one can't be edited until the server has it.
   const tourRow = visible.find((e) => e.kind === "txn" && !e.row.pending)?.row ?? null;
-  useTour("transactions", !loading && !failed && hasEntries);
-  useTour("tip.repeating", !loading && visibleTransactions.some((t) => t.recurringId));
-  useTour("tip.accounts", !loading && hasEntries && hasAccounts && accounts.length > 1);
+  // Whether the rows are on screen for a tour to point at.
+  const listed = !unknown && !loading;
+  useTour("transactions", listed && !failed && hasEntries);
+  useTour("tip.repeating", listed && visibleTransactions.some((t) => t.recurringId));
+  useTour("tip.accounts", listed && hasEntries && hasAccounts && accounts.length > 1);
 
   return (
     <PageWrapper>
@@ -243,14 +251,14 @@ export default function TransactionsPage() {
             fortnight, so dropping the dates would make the emptiness read as
             bigger than it is. */}
         <p className="mt-1 text-[13px] text-ink-3">
-          {budgetPeriod.unknown
+          {unknown
             ? budgetPeriod.failed
               ? "Budget Period Couldn't Load"
               : "Loading…"
             : current
               ? `${formatPeriodLabel(current, { mode: budgetPeriod.mode })} · this ${budgetPeriod.noun}`
               : "No Budget Period Running"}
-          {loading || failed
+          {unknown || loading || failed
             ? ""
             : hasEntries
               ? ` · ${visible.length} ${visible.length === 1 ? "entry" : "entries"}`
@@ -301,7 +309,7 @@ export default function TransactionsPage() {
         }}
       />
 
-      {!loading && hasEntries && (
+      {!unknown && !loading && hasEntries && (
         <LedgerFilters
           query={query}
           onQuery={setQuery}
@@ -328,7 +336,13 @@ export default function TransactionsPage() {
 
       {/* List */}
       <div className="mt-4">
-        {loading ? (
+        {budgetPeriod.failed ? (
+          <LoadFailed
+            title="Couldn't Load Your Budget Period"
+            reason={budgetPeriod.failed}
+            onRetry={budgetPeriod.refresh}
+          />
+        ) : unknown || loading ? (
           <LedgerSkeleton />
         ) : failed ? (
           <LoadFailed
@@ -343,8 +357,7 @@ export default function TransactionsPage() {
           // A returning user whose period has nothing in it yet — the first of
           // a new cycle, say. One line, not the welcome (ADR 0002).
           <p className="px-6 pt-[74px] text-center text-[13.5px] leading-relaxed text-ink-3">
-            {/* A guessed month mode would call a days period a month. */}
-            {emptyThisPeriodLine(budgetPeriod.unknown ? "days" : budgetPeriod.mode)}
+            {emptyThisPeriodLine(budgetPeriod.mode)}
           </p>
         ) : !hasEntries ? (
           // The same shape Home uses for the same situation, rather than a

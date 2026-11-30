@@ -423,9 +423,9 @@ describe("the setup checklist when the period failed to load", () => {
     expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
   });
 
-  it("says nothing about it to someone with no checklist to show", async () => {
+  it("says it once to someone with no checklist to show", async () => {
     await open({ ...RETURNING, toursOff: true, overrides: { fetchPeriod: broken } });
-    expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
+    expect(screen.getAllByText(FAILED)).toHaveLength(1);
   });
 });
 

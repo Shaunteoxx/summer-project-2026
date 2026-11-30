@@ -1853,6 +1853,14 @@ describe("when the budget period isn't known", () => {
   const guess = (failed) =>
     Object.assign(mockPeriod, { current: null, noun: "period", unknown: true, failed });
   afterEach(() => Object.assign(mockPeriod, was, { unknown: false, failed: false }));
+  const lunchRow = {
+    _id: "t9",
+    date: "2026-08-11T00:00:00.000Z",
+    type: "expense",
+    amount: 12,
+    category: "F & B",
+    description: "Lunch",
+  };
 
   it("says it couldn't load, not that no period is running", async () => {
     guess(true);
@@ -1861,15 +1869,44 @@ describe("when the budget period isn't known", () => {
     expect(screen.queryByText(/No Budget Period Running/)).not.toBeInTheDocument();
   });
 
-  it("calls an empty window a period, not a month", async () => {
+  // ADR 0011: a calendar month isn't the period, so the ledger shows nothing.
+  it.each([
+    ["an empty ledger", []],
+    ["entries this calendar month", [lunchRow]],
+  ])("shows one retry, no rows and no empty line, with %s", async (_, rows) => {
+    const refresh = vi.fn();
     guess(true);
-    const [user, rows] = [mockUser, mockTransactions];
+    mockPeriod.refresh = refresh;
+    const [user, before] = [mockUser, mockTransactions];
     mockUser = { savingsByMonth: {}, newUser: false };
-    mockTransactions = [];
-    renderPage();
-    expect(await screen.findByText("Nothing logged this period yet.")).toBeInTheDocument();
-    mockUser = user;
     mockTransactions = rows;
+    renderPage();
+    expect(await screen.findAllByText("Couldn't Load Your Budget Period")).toHaveLength(1);
+    await new Promise((done) => setTimeout(done, 0));
+    expect(screen.queryByText("Lunch")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nothing logged|no entries yet/i)).not.toBeInTheDocument();
+    await (await import("@testing-library/user-event")).default
+      .setup()
+      .click(screen.getByRole("button", { name: "Try Again" }));
+    expect(refresh).toHaveBeenCalled();
+    mockUser = user;
+    mockTransactions = before;
+  });
+
+  it("lists the period's entries once it loads", async () => {
+    guess(true);
+    mockTransactions = [lunchRow];
+    const tree = () => (
+      <MemoryRouter>
+        <TransactionsPage />
+      </MemoryRouter>
+    );
+    const { rerender } = render(tree());
+    await screen.findByText("Couldn't Load Your Budget Period");
+    Object.assign(mockPeriod, was, { unknown: false, failed: false });
+    rerender(tree());
+    expect(await screen.findByText("Lunch")).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't Load Your Budget Period")).not.toBeInTheDocument();
   });
 
   it("claims nothing about the window while it loads", async () => {
@@ -1877,5 +1914,6 @@ describe("when the budget period isn't known", () => {
     renderPage();
     await screen.findByRole("heading", { name: "Transactions" });
     expect(screen.queryByText(/No Budget Period Running/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nothing logged|no entries yet/i)).not.toBeInTheDocument();
   });
 });
