@@ -47,15 +47,21 @@ export default function Avatar({ user, className = "h-10 w-10" }) {
     <span
       className={`${className} flex items-center justify-center rounded-full font-semibold tracking-tight`}
       style={{
-        // 16% tint of the hue behind, the full hue for the letter — the same
-        // relationship every category tile in the app uses.
+        // 16% tint of the hue behind, as every category tile uses. The letter
+        // is text, so it needs 4.5:1, and the full hue on its own tint is
+        // under 3:1 in light: the hue is pulled 40% toward ink, which darkens
+        // it in light and lightens it in dark (worst 5.6:1 and 7.4:1).
         background: `color-mix(in srgb, hsl(var(--cat-${token})) 16%, transparent)`,
-        color: `hsl(var(--cat-${token}))`,
-        fontSize: "0.44em",
+        color: `color-mix(in srgb, hsl(var(--cat-${token})) 60%, hsl(var(--ink)))`,
+        // Sized from the circle, not the text around it: "0.44em" read the
+        // parent's font size, so a 40px avatar in a tile drew a 9px letter.
+        containerType: "size",
       }}
       aria-hidden={!name}
     >
-      {name?.[0]?.toUpperCase() ?? "?"}
+      <span style={{ fontSize: "44cqh", lineHeight: 1 }}>
+        {name?.[0]?.toUpperCase() ?? "?"}
+      </span>
     </span>
   );
 }

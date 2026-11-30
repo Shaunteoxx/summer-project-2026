@@ -22,7 +22,7 @@ const ctxFor = ({ exists = true, mode = "month" } = {}) => ({
   mode,
   pathname: "/",
   coarse: false,
-  username: "shaun",
+  name: "shaun",
   quest: null,
   navigate: () => {},
   start: () => {},

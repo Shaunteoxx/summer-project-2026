@@ -25,7 +25,8 @@ vi.mock("react-router-dom", async (importOriginal) => ({
 }));
 
 // Home reads the account only for the greeting while its stats have failed.
-vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { username: "shaun", newUser: false } }) }));
+let mockAuthUser = { username: "shaun", newUser: false };
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockAuthUser }) }));
 vi.mock("@/hooks/useToast", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }),
 }));
@@ -90,6 +91,7 @@ const show = async (overrides = {}, transactions = [entry]) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockAuthUser = { username: "shaun", newUser: false };
   mockPeriod = { current: null, noun: "month", status: "active", term: null };
   mockRules = [];
 });
@@ -1088,5 +1090,50 @@ describe("the date line", () => {
     );
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
     expect(screen.queryByText(/12 Aug|days? left/)).not.toBeInTheDocument();
+  });
+});
+
+// ADR 0015: the greeting uses the display name, falling back to the username.
+// "Welcome" vs "Welcome back" still follows ADR 0002.
+describe("the greeting's name", () => {
+  const greeting = () => screen.getByRole("heading", { level: 1 }).textContent;
+
+  it("uses the display name when there is one", async () => {
+    await show({ displayName: "Mei Ling" });
+    expect(greeting()).toBe("Welcome back, Mei Ling");
+  });
+
+  it("falls back to the username when it is blank", async () => {
+    await show({ displayName: "" });
+    expect(greeting()).toBe("Welcome back, shaunteo");
+  });
+
+  it("welcomes a brand-new user by it, without the back", async () => {
+    fetchHomeStats.mockResolvedValue({ ...stats, newUser: true, displayName: "Mei Ling" });
+    fetchTransactions.mockResolvedValue([]);
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+    await screen.findByText("Nothing Logged Yet");
+    expect(greeting()).toBe("Welcome, Mei Ling");
+  });
+
+  it("shows emoji and non-Latin names as typed", async () => {
+    await show({ displayName: "陈美玲 🐼" });
+    expect(greeting()).toBe("Welcome back, 陈美玲 🐼");
+  });
+
+  it("uses the account's display name while the stats have failed", async () => {
+    mockAuthUser = { username: "shaun", displayName: "Mei Ling", newUser: false };
+    fetchHomeStats.mockRejectedValue(new Error("offline"));
+    fetchTransactions.mockResolvedValue([entry]);
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+    expect(await screen.findByText("Welcome back, Mei Ling")).toBeInTheDocument();
   });
 });

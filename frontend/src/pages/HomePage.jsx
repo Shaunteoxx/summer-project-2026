@@ -36,6 +36,7 @@ import { SetupCard, useSetupQuest } from "@/tour/SetupQuest";
 import { useTour } from "@/tour/TourProvider";
 import { fadeUp } from "@/animations/variants";
 import { failureReason } from "@/lib/failure";
+import { greetingName } from "@/lib/displayName";
 
 /** How many recent entries the home list shows. */
 const RECENT_COUNT = 4;
@@ -134,7 +135,8 @@ export default function HomePage() {
   // the account's own flag (/api/auth/me) tells a brand-new user from a
   // returning one; it's read once per app load, so once stats load they win.
   // The welcome tour and onboarding still wait for the stats to say so.
-  const greetName = stats?.username ?? (statsFailed ? user?.username : undefined);
+  // ADR 0015: by display name when there is one, else by username.
+  const greetName = stats ? greetingName(stats) : statsFailed ? greetingName(user) : undefined;
   const greetAsNew = !loading && (statsFailed ? user?.newUser === true : newUser);
   // A returning user whose period has no entries yet. They get the whole page,
   // and Recent says the period is empty rather than looking broken — unless
@@ -291,9 +293,10 @@ export default function HomePage() {
         {loading ? (
           <Skeleton className="h-[17px] w-[56%]" />
         ) : (
-          // A username is one unbroken word, up to 20 characters. Left whole, a
-          // wide one widens the page, and a phone then lays the fixed dock out
-          // to that width, with the + off the screen.
+          // A username is one unbroken word, up to 20 characters, and a display
+          // name can be 20 wide characters with no spaces. Left whole, a wide
+          // one widens the page, and a phone then lays the fixed dock out to
+          // that width, with the + off the screen.
           <h1 className="break-words text-title">
             {/* "Welcome back" is wrong for someone who has never logged
                 anything — there is no back to come to yet. An empty period

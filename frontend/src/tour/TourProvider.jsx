@@ -18,6 +18,7 @@ import { findTarget, measureTargets } from "@/tour/dom";
 import { onTour } from "@/tour/signals";
 import { MARKS, TOURS, doneIdFor } from "@/tour/tours";
 import TourRunner from "@/tour/TourRunner";
+import { greetingName } from "@/lib/displayName";
 
 const NOOP = () => {};
 
@@ -368,7 +369,8 @@ export function TourProvider({ children, startDelay = 650 }) {
     mode: period.mode,
     pathname,
     coarse,
-    username: user?.username,
+    // What to greet them by (ADR 0015): display name, else username.
+    name: greetingName(user),
     get quest() {
       return questApi.current;
     },

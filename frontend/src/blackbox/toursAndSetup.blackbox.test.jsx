@@ -38,7 +38,7 @@ const lastMonth = [entry("c", "2026-02-02", "income", 900, "Old pay"), entry("d"
 
 // One account, consistent across every endpoint. `running` is whether the user
 // has a window to budget; month mode always does.
-function account({ mode = "month", running = mode === "month", income = false, savings = 0, spend = false, history = false, tours = [], toursOff = false, today = MARCH, overrides = {} } = {}) {
+function account({ mode = "month", running = mode === "month", income = false, savings = 0, spend = false, history = false, tours = [], toursOff = false, today = MARCH, displayName = "", overrides = {} } = {}) {
   const term = mode === "term" && running ? { ...termRow, income: income ? 600 : 0 } : null;
   const period = running
     ? { ...window31, savings, ...(mode === "term" ? { cycle: 1, cycles: 6, funding: income ? 150 : 0 } : {}) }
@@ -50,9 +50,9 @@ function account({ mode = "month", running = mode === "month", income = false, s
   const saved = { tours: [...tours], toursOff };
   const server = makeServer({
     today, mode, period, term, ledger,
-    home: { periodIncome: earned, periodFunding: funding, periodExpenses: spent, periodSavings: savings, leftToSpend: (funding ?? earned) - spent - savings },
+    home: { displayName, periodIncome: earned, periodFunding: funding, periodExpenses: spent, periodSavings: savings, leftToSpend: (funding ?? earned) - spent - savings },
     streak: { hasIncome: income, periodSavings: savings, leftToSpend: (funding ?? earned) - spent - savings },
-    me: { savingsByMonth: savings ? { "2026-03": savings } : {} },
+    me: { displayName, savingsByMonth: savings ? { "2026-03": savings } : {} },
     overrides,
   });
   const me = server.api.fetchMe.getMockImplementation();
@@ -127,6 +127,15 @@ describe("the welcome is for a new user only", () => {
     await open({ mode, running: false, history: true });
     expect(welcome()).toBeNull();
     expect(checklist()).toBeNull();
+  });
+
+  // ADR 0015: the welcome's title greets by display name, as Home does.
+  it("a new user with a display name is welcomed by it", async () => {
+    await open({ displayName: "Mei Ling" });
+    const card = tourCards().find((d) => d.textContent.includes("Welcome, Mei Ling"));
+    expect(card).toBeTruthy();
+    expect(card.textContent).not.toContain("shaunteo");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Welcome, Mei Ling");
   });
 
   it("someone with entries this month is not", async () => {

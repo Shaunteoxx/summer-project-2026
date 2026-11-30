@@ -11,23 +11,30 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
 import { AVATARS, avatarSrc } from "@/lib/avatars";
+import { displayNameError } from "@/lib/displayName";
 import { updateProfile } from "@/api/endpoints";
 import { SHAKE } from "@/animations/variants";
 
 /** Mirrors the server's username rules, so problems surface inline, not as a toast. */
 function usernameError(name) {
-  if (!name) return "Enter a display name.";
+  if (!name) return "Enter a username.";
   if (name.length < 3) return "Use at least 3 characters.";
   if (name.length > 20) return "Keep it to 20 characters or fewer.";
   if (!/^[A-Za-z0-9_]+$/.test(name)) return "Only letters, numbers and underscores.";
   return "";
 }
 
-/** The More page's Edit Profile sheet: an avatar and a display name. */
+/**
+ * The More page's Edit Profile sheet: an avatar, the optional display name
+ * Home greets you by (ADR 0015), and the username friends find you by.
+ */
 export default function EditProfileSheet({ open, onClose }) {
   const { user, refresh } = useAuth();
   const toast = useToast();
   const [name, setName] = useState("");
+  const [greetAs, setGreetAs] = useState("");
+  const [greetAsError, setGreetAsError] = useState("");
+  const greetAsShake = useAnimationControls();
   const [avatar, setAvatar] = useState("");
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState("");
@@ -36,6 +43,8 @@ export default function EditProfileSheet({ open, onClose }) {
   useEffect(() => {
     if (!open) return;
     setName(user?.username ?? "");
+    setGreetAs(user?.displayName ?? "");
+    setGreetAsError("");
     setAvatar(user?.avatar ?? "");
     setNameError("");
     // Only on opening. Re-seeding when the profile refreshes would wipe an
@@ -50,16 +59,25 @@ export default function EditProfileSheet({ open, onClose }) {
   const handleSave = async () => {
     const trimmed = name.trim();
     const error = isDemo ? "" : usernameError(trimmed);
+    const greetError = displayNameError(greetAs);
     if (error) {
       setNameError(error);
       nameShake.start(SHAKE);
-      return;
     }
+    if (greetError) {
+      setGreetAsError(greetError);
+      greetAsShake.start(SHAKE);
+    }
+    if (error || greetError) return;
 
     setNameError("");
     setSaving(true);
+    // Blank or only spaces clears it, and Home goes back to the username.
+    const displayName = greetAs.trim();
     try {
-      await updateProfile(isDemo ? { avatar } : { username: trimmed, avatar });
+      await updateProfile(
+        isDemo ? { avatar, displayName } : { username: trimmed, displayName, avatar }
+      );
       await refresh();
       onClose();
       toast.success("Profile updated");
@@ -104,21 +122,61 @@ export default function EditProfileSheet({ open, onClose }) {
           </div>
         </div>
 
-        <motion.div animate={nameShake} className="space-y-2">
+        <motion.div animate={greetAsShake} className="space-y-2">
           <Label
             htmlFor="display-name"
-            className={nameError ? "text-negative" : undefined}
+            className={greetAsError ? "text-negative" : undefined}
           >
             Display Name
           </Label>
           <Input
             id="display-name"
+            value={greetAs}
+            // The username is what Home uses until this is set.
+            placeholder={user?.username ?? ""}
+            autoComplete="nickname"
+            autoCapitalize="words"
+            enterKeyHint="done"
+            aria-invalid={Boolean(greetAsError)}
+            aria-describedby={greetAsError ? "display-name-error" : "display-name-hint"}
+            className={
+              greetAsError
+                ? "border-negative focus-visible:border-negative focus-visible:ring-negative"
+                : undefined
+            }
+            onChange={(e) => {
+              setGreetAs(e.target.value);
+              setGreetAsError("");
+            }}
+          />
+          {greetAsError ? (
+            <FieldError id="display-name-error">{greetAsError}</FieldError>
+          ) : (
+            <p id="display-name-hint" className="text-[12px] leading-relaxed text-ink-3">
+              Optional. Home greets you by this, and only you see it.
+            </p>
+          )}
+        </motion.div>
+
+        <motion.div animate={nameShake} className="space-y-2">
+          <Label
+            htmlFor="username"
+            className={nameError ? "text-negative" : undefined}
+          >
+            Username
+          </Label>
+          <Input
+            id="username"
             value={name}
             maxLength={20}
             placeholder="Your username"
             disabled={isDemo}
             aria-invalid={Boolean(nameError)}
-            aria-describedby={nameError ? "display-name-error" : undefined}
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-describedby={nameError ? "username-error" : "username-hint"}
             className={
               nameError
                 ? "border-negative focus-visible:border-negative focus-visible:ring-negative"
@@ -130,13 +188,13 @@ export default function EditProfileSheet({ open, onClose }) {
             }}
           />
           {nameError ? (
-            <FieldError id="display-name-error">{nameError}</FieldError>
+            <FieldError id="username-error">{nameError}</FieldError>
           ) : isDemo ? (
-            <p className="text-[12px] leading-relaxed text-ink-3">
+            <p id="username-hint" className="text-[12px] leading-relaxed text-ink-3">
               Not available in the demo
             </p>
           ) : (
-            <p className="text-[12px] leading-relaxed text-ink-3">
+            <p id="username-hint" className="text-[12px] leading-relaxed text-ink-3">
               3–20 letters, numbers or underscores. Friends find you by this.
             </p>
           )}
@@ -169,7 +227,11 @@ function AvatarTile({ selected, label, onClick, children }) {
         </span>
       )}
       {children}
-      <span className="text-[11px] font-medium leading-tight text-ink-3">
+      {/* 12px is the type floor. Selected sits on an ink tint, where ink-3
+          drops under 4.5:1, so it takes ink-2 (and reads as chosen). */}
+      <span
+        className={`text-[12px] font-medium leading-tight ${selected ? "text-ink-2" : "text-ink-3"}`}
+      >
         {label}
       </span>
     </motion.button>

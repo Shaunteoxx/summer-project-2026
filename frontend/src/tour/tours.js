@@ -183,7 +183,8 @@ export const TOURS = {
       {
         target: null,
         placement: "center",
-        title: (ctx) => (ctx.username ? `Welcome, ${ctx.username}` : "Welcome"),
+        // ADR 0015: the same name Home's greeting uses.
+        title: (ctx) => (ctx.name ? `Welcome, ${ctx.name}` : "Welcome"),
         body: (ctx) => {
           const count = ctx.quest?.moves?.length ?? 3;
           return `Broke No More works out what you can spend each day. ${
