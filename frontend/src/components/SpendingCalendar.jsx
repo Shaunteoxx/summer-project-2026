@@ -81,7 +81,7 @@ export default function SpendingCalendar({
               aria-pressed={d.isFuture ? undefined : selected}
               data-day={d.ymd}
               className={cn(
-                "relative flex h-11 w-full items-center justify-center rounded-[10px] border-2 border-transparent bg-clip-padding text-[14px] leading-none transition-colors duration-base ease-out",
+                "relative flex h-11 w-full select-none items-center justify-center rounded-[10px] border-2 border-transparent bg-clip-padding text-[14px] leading-none transition-colors duration-base ease-out",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 !d.isFuture && !d.isToday && "hover:brightness-[0.97] active:brightness-[0.93]",
                 // Future days in the period are an outline, not a fill: nothing
