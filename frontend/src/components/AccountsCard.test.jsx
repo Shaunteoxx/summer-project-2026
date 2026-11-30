@@ -404,3 +404,56 @@ describe("naming the window", () => {
     expect(screen.getByText("15 – 31 Aug")).toBeInTheDocument();
   });
 });
+
+// Ticket 60. jsdom can't measure, so this pins what the card asks the browser
+// for; the fit itself is checked in a real one.
+describe("figures too wide for their column", () => {
+  const huge = () =>
+    payload({
+      accounts: [
+        account({ id: "a1", name: "Trust", spent: 658.88, transfersOut: 1e9 }),
+        account({ id: "a2", name: "DBS", transfersIn: 1e9 }),
+      ],
+    });
+  const figure = (text) => screen.getAllByText(text)[0];
+
+  it("sizes each figure to its column by its own length", async () => {
+    fetchAccountTotals.mockResolvedValue(huge());
+    render(<AccountsCard />);
+    await waitFor(() => expect(screen.getByText("Total")).toBeInTheDocument());
+
+    // $1,000,000,658.88: 17 characters, three commas and a point counting half.
+    expect(figure("$1,000,000,658.88").style.getPropertyValue("--figure-chars")).toBe("15");
+    // The same on the Total line.
+    for (const el of screen.getAllByText("$1,000,000,000.00")) {
+      expect(el.style.getPropertyValue("--figure-chars")).toBe("15");
+    }
+  });
+
+  it("gives each column one width, wide enough for its longest figure", async () => {
+    fetchAccountTotals.mockResolvedValue(huge());
+    render(<AccountsCard />);
+    await waitFor(() => expect(screen.getByText("Total")).toBeInTheDocument());
+
+    const card = screen.getByTestId("account-columns");
+    // 15 characters of 0.875rem type, 0.62em each.
+    expect(card.style.getPropertyValue("--in-width")).toContain("8.1375rem");
+    expect(card.style.getPropertyValue("--out-width")).toContain("8.1375rem");
+  });
+
+  it("keeps the type in rem, so it still follows the reader's text size", async () => {
+    render(<AccountsCard />);
+    await waitFor(() => expect(screen.getByText("Total")).toBeInTheDocument());
+
+    expect(screen.getAllByText("$800.00")[0].style.fontSize).toContain("0.875rem");
+  });
+
+  it("leaves the columns as they were for ordinary figures", async () => {
+    render(<AccountsCard />);
+    await waitFor(() => expect(screen.getByText("Total")).toBeInTheDocument());
+
+    const card = screen.getByTestId("account-columns");
+    expect(card.style.getPropertyValue("--in-width")).toMatch(/^clamp\(84px,/);
+    expect(card.style.getPropertyValue("--out-width")).toMatch(/^clamp\(80px,/);
+  });
+});

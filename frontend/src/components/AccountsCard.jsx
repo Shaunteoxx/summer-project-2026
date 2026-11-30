@@ -7,10 +7,21 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchAccountTotals } from "@/api/endpoints";
 import { useAccounts } from "@/hooks/useAccounts";
-import { formatMoney, localToday } from "@/lib/utils";
+import { cn, figureUnits, fitText, formatMoney, localToday } from "@/lib/utils";
 import { roundMoney } from "@/lib/calc";
 import { formatPeriodLabel } from "@/lib/period";
 import { fadeUp } from "@/animations/variants";
+
+// A column's figures are text-sm, 0.875rem. It is `base` wide until its longest figure needs
+// more, takes up to half the row less the label's share, and past that the
+// figure shrinks (see Figure). 0.62em a character, above fitText's usual, so a
+// shrunk figure never touches its neighbour.
+const FIGURE_REM = 0.875;
+const FIGURE_EM = 0.62;
+const columnWidth = (base, figures) => {
+  const needs = Math.max(...figures.map(figureUnits)) * FIGURE_EM * FIGURE_REM;
+  return `clamp(${base}px, ${+needs.toFixed(4)}rem, calc(50% - 36px))`;
+};
 
 /**
  * Account Activity — what moved through each account this period.
@@ -105,6 +116,12 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
   const totalIn = roundMoney(shown.reduce((n, a) => n + a.in, 0));
   const totalOut = roundMoney(shown.reduce((n, a) => n + a.out, 0));
 
+  const money = (amount) => (amount ? formatMoney(amount) : "—");
+  const columns = {
+    "--in-width": columnWidth(84, [...shown.map((a) => money(a.in)), formatMoney(totalIn)]),
+    "--out-width": columnWidth(80, [...shown.map((a) => money(a.out)), formatMoney(totalOut)]),
+  };
+
   return (
     <motion.div variants={fadeUp} initial="initial" animate="animate">
       <Card>
@@ -143,33 +160,35 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
             )}
           </div>
 
-          <div className="mt-3 flex border-b border-hairline pb-2">
-            <span className="flex-1" />
-            <span className="w-[84px] text-right text-[10px] font-medium uppercase tracking-[0.07em] text-ink-3">
-              In
-            </span>
-            <span className="w-[80px] text-right text-[10px] font-medium uppercase tracking-[0.07em] text-ink-3">
-              Out
-            </span>
-          </div>
+          <div data-testid="account-columns" style={columns}>
+            <div className="mt-3 flex border-b border-hairline pb-2">
+              <span className="flex-1" />
+              <span className="w-[var(--in-width)] text-right text-[10px] font-medium uppercase tracking-[0.07em] text-ink-3">
+                In
+              </span>
+              <span className="w-[var(--out-width)] text-right text-[10px] font-medium uppercase tracking-[0.07em] text-ink-3">
+                Out
+              </span>
+            </div>
 
-          <ul>
-            {rows.map((a) => (
-              <Row key={a.id} label={a.name} color={a.color} inAmt={a.in} outAmt={a.out} />
-            ))}
-            {unassigned && (
-              <Row label="Not Assigned" inAmt={unassigned.in} outAmt={unassigned.out} />
-            )}
-          </ul>
+            <ul>
+              {rows.map((a) => (
+                <Row key={a.id} label={a.name} color={a.color} inAmt={a.in} outAmt={a.out} />
+              ))}
+              {unassigned && (
+                <Row label="Not Assigned" inAmt={unassigned.in} outAmt={unassigned.out} />
+              )}
+            </ul>
 
-          <div className="mt-1 flex border-t border-hairline pt-2.5">
-            <span className="flex-1 text-sm font-semibold">Total</span>
-            <span className="num w-[84px] text-right text-sm font-semibold text-positive">
-              {formatMoney(totalIn)}
-            </span>
-            <span className="num w-[80px] text-right text-sm font-semibold">
-              {formatMoney(totalOut)}
-            </span>
+            <div className="mt-1 flex border-t border-hairline pt-2.5">
+              <span className="min-w-0 flex-1 text-sm font-semibold">Total</span>
+              <Figure column="in" className="font-semibold text-positive">
+                {formatMoney(totalIn)}
+              </Figure>
+              <Figure column="out" className="font-semibold">
+                {formatMoney(totalOut)}
+              </Figure>
+            </div>
           </div>
 
           {/* Term mode only, and its job is to reconcile the columns rather
@@ -251,20 +270,33 @@ function Row({ label, color, inAmt, outAmt }) {
       </span>
       {/* An em-dash rather than $0.00 where nothing came in: the column stays
           scannable instead of filling with zeroes that mean "not applicable". */}
-      <span
-        className={`num w-[84px] shrink-0 text-right text-sm ${
-          inAmt ? "font-medium text-positive" : "text-ink-3"
-        }`}
-      >
+      <Figure column="in" className={inAmt ? "font-medium text-positive" : "text-ink-3"}>
         {inAmt ? formatMoney(inAmt) : "—"}
-      </span>
-      <span
-        className={`num w-[80px] shrink-0 text-right text-sm ${
-          outAmt ? "font-medium" : "text-ink-3"
-        }`}
-      >
+      </Figure>
+      <Figure column="out" className={outAmt ? "font-medium" : "text-ink-3"}>
         {outAmt ? formatMoney(outAmt) : "—"}
-      </span>
+      </Figure>
     </li>
+  );
+}
+
+// One amount cell: as wide as its column, with type that shrinks only when the
+// figure is wider than that.
+function Figure({ column, className, children }) {
+  return (
+    <span
+      className={cn(
+        "num shrink-0 text-right text-sm [container-type:inline-size]",
+        column === "in" ? "w-[var(--in-width)]" : "w-[var(--out-width)]",
+        className
+      )}
+    >
+      <span
+        className="block whitespace-nowrap"
+        style={fitText("figure", figureUnits(children), `${FIGURE_REM}rem`, { em: FIGURE_EM })}
+      >
+        {children}
+      </span>
+    </span>
   );
 }
