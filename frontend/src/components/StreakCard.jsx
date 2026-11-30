@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Trophy, AlertTriangle } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import StreakBadgeSlot from "@/components/StreakBadgeSlot";
@@ -170,7 +170,6 @@ export default function StreakCard() {
     breakDay,
     periodSavings,
     overspentBy = 0,
-    leftToSpend = 0,
     period: activePeriod,
   } = data;
   // Past the whole period's budget: the daily figure is negative and clamped to
@@ -184,13 +183,6 @@ export default function StreakCard() {
         ? 1
         : 0;
   const daysLeft = activePeriod?.daysLeft ?? 0;
-  // The rate the period is actually on now, not the one it handed out this
-  // morning: what's left after today's spending, spread over the days after
-  // today. Same figure as Plan's hero, so the reader doesn't have to go there
-  // to find out what logging an expense just did to their budget.
-  const daysAfterToday = Math.max(0, daysLeft - 1);
-  const dynamicDaily =
-    daysAfterToday > 0 ? Math.max(leftToSpend, 0) / daysAfterToday : 0;
 
   // Yesterday's figure until the moment plays, then today's — so the number
   // visibly goes up rather than already being up when the card appears.
@@ -206,7 +198,7 @@ export default function StreakCard() {
       <Card className="overflow-hidden">
         <CardContent>
           {/* Header: current + best */}
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
             <div className="flex min-w-0 items-center gap-3" data-tour="streak.count">
               {/* The badge is the way into the whole ladder, so it's a button
                   even before the first one is earned — "what do I get at
@@ -232,7 +224,7 @@ export default function StreakCard() {
                   <RollingNumber value={shownStreak} />
                 </p>
                 <p
-                  className={cn("mt-1 truncate text-[13px]", upgradedTo ? "font-medium" : "text-ink-3")}
+                  className={cn("mt-1 whitespace-nowrap text-[13px]", upgradedTo ? "font-medium" : "text-ink-3")}
                   style={upgradedTo ? { color: `hsl(var(--badge-${upgradedTo.key}))` } : undefined}
                 >
                   {upgradedTo
@@ -241,30 +233,29 @@ export default function StreakCard() {
                 </p>
               </div>
             </div>
-            <div className="flex shrink-0 flex-col items-end gap-1.5">
+            {/* Best, and what the next five days are for. Beside the count
+                where there's room, on a line of its own where there isn't. */}
+            <p className="ml-auto whitespace-nowrap text-meta text-ink-3">
               <span
                 className={cn(
-                  "flex items-center gap-1.5 rounded-xs px-2 py-[3px] text-[11px] font-medium transition-colors duration-enter ease-out",
-                  celebrating && moment.newBest
-                    ? "bg-positive/[0.12] text-positive"
-                    : "bg-surface-2 text-ink-2"
+                  "transition-colors duration-enter ease-out",
+                  celebrating && moment.newBest && "font-medium text-positive"
                 )}
               >
-                <Trophy className="h-3.5 w-3.5" />
                 {celebrating && moment.newBest ? "New best" : `Best ${longestStreak}`}
               </span>
-              {/* What the next five days are for. */}
-              <span className="text-[11px] text-ink-3">
-                {next.label} in {next.daysToGo} {next.daysToGo === 1 ? "day" : "days"}
+              {" · "}
+              <span>
+                {next.label} in {next.daysToGo}
               </span>
-            </div>
+            </p>
           </div>
 
           {/* Today's budget progress */}
           <div className="mt-3" data-tour="home.today">
-            <div className="mb-2 flex items-baseline justify-between text-[13px]">
+            <div className="mb-2 flex items-baseline justify-between gap-3 text-[13px]">
               <span className="font-medium text-ink-2">Today</span>
-              <span className="num text-ink-3">
+              <span className="num text-right text-ink-3">
                 {overspent
                   ? formatMoney(today.spent)
                   : `${formatMoney(today.spent)} of ${formatMoney(today.budget)}`}
@@ -280,28 +271,21 @@ export default function StreakCard() {
                 transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
               />
             </div>
-            <div className="mt-1.5 flex items-baseline justify-between gap-2">
-              <p
-                className={`text-[12px] font-medium ${
-                  overspent || !today.within ? "text-negative" : "text-positive"
-                }`}
-              >
-                {overspent
-                  ? `${formatMoney(overspentBy)} past this ${noun}'s budget`
-                  : today.within
-                    ? `${formatMoney(Math.max(today.remaining, 0))} left to spend today`
-                    : `${formatMoney(Math.abs(today.remaining))} over today's budget`}
-              </p>
-              <p className="shrink-0 text-[12px] text-ink-3">
-                {daysLeft} {daysLeft === 1 ? "day" : "days"} left
-              </p>
-            </div>
-            {/* What the rest of the period is on now that today has been spent
-                — the number Plan leads with, so Home can answer it too. */}
-            {overspent ? (
+            <p
+              className={`mt-1.5 text-[12px] font-medium ${
+                overspent || !today.within ? "text-negative" : "text-positive"
+              }`}
+            >
+              {overspent
+                ? `${formatMoney(overspentBy)} past this ${noun}'s budget`
+                : today.within
+                  ? `${formatMoney(Math.max(today.remaining, 0))} left to spend today`
+                  : `${formatMoney(Math.abs(today.remaining))} over today's budget`}
+            </p>
+            {overspent && (
               <div className="mt-2.5 flex items-start gap-2 rounded-md bg-negative/[0.08] p-3">
                 <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0 text-negative" />
-                <p className="text-[11.5px] leading-relaxed text-ink-2">
+                <p className="text-[12px] leading-relaxed text-ink-2">
                   You&apos;ve spent more than this {noun}&apos;s income minus your{" "}
                   {formatMoney(periodSavings)} savings target, so there&apos;s no
                   daily budget left. It won&apos;t reset until{" "}
@@ -310,24 +294,7 @@ export default function StreakCard() {
                   income brings it back.
                 </p>
               </div>
-            ) : (
-              <p className="mt-2 text-[11.5px] leading-relaxed text-ink-3">
-                {daysAfterToday > 0 ? (
-                  <>
-                    {formatMoney(dynamicDaily)}/day for the {daysAfterToday}{" "}
-                    {daysAfterToday === 1 ? "day" : "days"} after today.
-                  </>
-                ) : (
-                  <>Last day of this {noun}.</>
-                )}
-              </p>
             )}
-            <button
-              onClick={() => navigate("/plan")}
-              className="mt-1.5 rounded-sm text-[11.5px] font-medium text-ink-2 underline-offset-2 hover:underline active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Plan with today's budget →
-            </button>
           </div>
 
           {/* Last 7 days — the mini version. The full period calendar lives on
@@ -350,7 +317,6 @@ export default function StreakCard() {
           <StreakRestores
             left={savesLeftThisPeriod}
             total={activePeriod?.savesTotal ?? 3}
-            noun={noun}
             onRestore={
               restore
                 ? () => {

@@ -40,7 +40,7 @@ export default function StreakDayCell({ day }) {
       >
         <Icon className="h-4 w-4" strokeWidth={2.5} />
       </span>
-      <span className="text-[10px] font-medium text-ink-3">
+      <span className="text-overline text-ink-3">
         {dowOf(day.date)}
       </span>
     </div>

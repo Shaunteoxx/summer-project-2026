@@ -108,13 +108,14 @@ export default function StreakBadge({ badge, size = 42, locked = false, classNam
       />
       {badge.level > 1 && (
         <g>
-          <circle cx={39.5} cy={39.5} r={8} fill="currentColor" />
+          <circle cx={40} cy={40} r={10.5} fill="currentColor" />
           <text
-            x={39.5}
-            y={39.5}
+            x={40}
+            y={40}
             textAnchor="middle"
             dominantBaseline="central"
-            fontSize={badge.level >= 10 ? 7.5 : 9.5}
+            // 12px on screen, whatever size the 48-unit canvas is drawn at.
+            fontSize={(12 * 48) / size}
             fontWeight={600}
             fill="hsl(var(--surface))"
             className="num"

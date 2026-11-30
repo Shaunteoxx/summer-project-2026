@@ -22,7 +22,7 @@ export default function StreakPrompt({ title, children, action, onAction }) {
             <p className="text-[17px] font-semibold tracking-[-0.015em]">{title}</p>
             <p className="mt-1 text-[13px] leading-relaxed text-ink-3">{children}</p>
           </div>
-          <Button size="sm" onClick={onAction}>
+          <Button size="sm" className="h-11" onClick={onAction}>
             {action}
           </Button>
         </CardContent>

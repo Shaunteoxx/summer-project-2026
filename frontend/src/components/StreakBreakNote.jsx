@@ -23,5 +23,5 @@ export default function StreakBreakNote({ breakDay, restore, noun, mode }) {
   } else {
     text = `Your streak stops at ${day}, in ${label}. Restores only repair days in the current ${noun}, so it can't be restored.`;
   }
-  return <p className="mt-2 text-[11.5px] leading-relaxed text-ink-3">{text}</p>;
+  return <p className="mt-2 text-[12px] leading-relaxed text-ink-3">{text}</p>;
 }

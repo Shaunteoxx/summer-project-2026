@@ -74,15 +74,14 @@ describe("within budget", () => {
     render(<StreakCard />);
 
     expect(await screen.findByText("$30.00 left to spend today")).toBeInTheDocument();
-    expect(
-      screen.getByText(/\$40\.29\/day for the 105 days after today/)
-    ).toBeInTheDocument();
+    // The forecast lives on Plan (UI review #5).
+    expect(screen.queryByText(/\/day for the/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/days? left$/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Plan with today/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/past this period's budget/)).not.toBeInTheDocument();
   });
 
-  it("recalculates the daily budget once today's spending is counted", async () => {
-    // The point of the caption: spending today should visibly move the rate
-    // the rest of the period runs at, without a trip to the Plan page.
+  it("forecasts nothing once today's money is gone", async () => {
     fetchStreak.mockResolvedValue(
       streak({
         leftToSpend: 4200,
@@ -90,18 +89,18 @@ describe("within budget", () => {
       })
     );
     render(<StreakCard />);
-    expect(
-      await screen.findByText("$40.00/day for the 105 days after today.")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("$0.00 left to spend today")).toBeInTheDocument();
+    expect(screen.queryByText("$40.00/day for the 105 days after today.")).not.toBeInTheDocument();
   });
 
-  it("names the last day instead of dividing by zero days", async () => {
+  it("says nothing about the last day of a period", async () => {
     fetchStreak.mockResolvedValue(
       streak({ period: { ...streak().period, daysLeft: 1 } })
     );
     render(<StreakCard />);
-    expect(await screen.findByText(/Last day of this period/)).toBeInTheDocument();
-    expect(screen.queryByText(/\/day for the/)).not.toBeInTheDocument();
+    await screen.findByText("$30.00 left to spend today");
+    expect(screen.queryByText(/Last day of this period/)).not.toBeInTheDocument();
+    expect(screen.queryByText("1 day left")).not.toBeInTheDocument();
   });
 
   it("shows the overshoot when only today is over", async () => {
@@ -414,7 +413,7 @@ describe("streak badges", () => {
     render(<StreakCard />);
 
     expect(await screen.findByRole("button", { name: /^Silver badge/ })).toBeInTheDocument();
-    expect(screen.getByText("Gold in 3 days")).toBeInTheDocument();
+    expect(screen.getByText("Gold in 3")).toBeInTheDocument();
   });
 
   it("points at the first badge before there is one", async () => {
@@ -422,7 +421,7 @@ describe("streak badges", () => {
     render(<StreakCard />);
 
     expect(await screen.findByRole("button", { name: "See the streak badges" })).toBeInTheDocument();
-    expect(screen.getByText("Bronze in 3 days")).toBeInTheDocument();
+    expect(screen.getByText("Bronze in 3")).toBeInTheDocument();
   });
 
   it("lays out the ladder: held, earned before, and next", async () => {
@@ -497,5 +496,50 @@ describe("when the budget period failed to load", () => {
     render(<StreakCard />);
     expect(await screen.findByText(/Your streak stops at/)).toHaveTextContent("1 – 15 Aug");
     Object.assign(budgetPeriod, { unknown: false, failed: false });
+  });
+});
+
+// The card shows the streak: the count, the best and next badge on one line,
+// and the restores (UI review #3, #5).
+describe("the card in each state", () => {
+  const show = async (over) => {
+    fetchStreak.mockResolvedValue(streak(over));
+    render(<StreakCard />);
+    await screen.findByText(/days? on budget/);
+  };
+  const bestLine = () => screen.getByText(/^Best \d+$/).parentElement;
+  const restoresRow = () => screen.getByLabelText(/restores left$/).parentElement;
+  const restore = { date: "2026-09-12", savesLeft: 3, savesTotal: 3, fromPeriod: null, streakAfter: 9 };
+  const three = { ...streak().period, savesTotal: 3 };
+
+  it("no streak yet", async () => {
+    await show({ currentStreak: 0, longestStreak: 0, savesLeftThisPeriod: 3, period: three });
+    expect(bestLine().textContent).toBe("Best 0 · Bronze in 5");
+    expect(restoresRow().textContent).toBe("3 restores left");
+    expect(screen.queryByRole("button", { name: "Restore" })).not.toBeInTheDocument();
+  });
+
+  it("a streak with restores left, one of them", async () => {
+    await show({ currentStreak: 8, longestStreak: 26, savesLeftThisPeriod: 1, period: three });
+    expect(bestLine().textContent).toBe("Best 26 · Silver in 2");
+    expect(restoresRow().textContent).toBe("1 restore left");
+    expect(screen.getByLabelText("1 of 3 restores left")).toBeInTheDocument();
+  });
+
+  it("no restores left", async () => {
+    await show({ savesLeftThisPeriod: 0, period: three });
+    expect(restoresRow().textContent).toBe("0 restores left");
+    expect(screen.getByLabelText("0 of 3 restores left")).toBeInTheDocument();
+  });
+
+  it("a day to repair offers Restore", async () => {
+    await show({ savesLeftThisPeriod: 3, period: three, restore });
+    expect(restoresRow().textContent).toBe("3 restores left");
+    expect(screen.getByRole("button", { name: "Restore" })).toBeInTheDocument();
+  });
+
+  it("a best that equals the current streak", async () => {
+    await show({ currentStreak: 9, longestStreak: 9 });
+    expect(bestLine().textContent).toBe("Best 9 · Silver in 1");
   });
 });
