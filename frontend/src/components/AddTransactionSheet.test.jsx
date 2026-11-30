@@ -52,6 +52,26 @@ const enterAmount = async (user, keys) => {
   fireEvent.click(screen.getByRole("button", { name: /^Use/ }));
 };
 
+describe("the keypad sheet", () => {
+  it("is titled Amount, and its close button leaves the amount as it was", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<AddTransactionSheet type="expense" onClose={onClose} />);
+    await enterAmount(user, "12");
+
+    await user.click(screen.getByRole("button", { name: /^Amount,/ }));
+    expect(screen.getByRole("heading", { name: "Amount" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    await user.click(screen.getByRole("button", { name: "9" }));
+    await user.click(screen.getByRole("button", { name: "Back to form" }));
+
+    expect(
+      screen.getByRole("button", { name: "Amount, 12.00 dollars. Opens calculator." })
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
 const existing = {
   id: "t1",
   type: "expense",

@@ -5,7 +5,14 @@ import { Delete } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { haptic } from "@/lib/haptics";
 import { cn, figureUnits, fitText, formatMoney, LABEL_EM } from "@/lib/utils";
-import { applyKey, evaluate, formatExpression, roundMoney, stateFromValue } from "@/lib/calc";
+import {
+  applyKey,
+  evaluate,
+  formatExpression,
+  isOperator,
+  roundMoney,
+  stateFromValue,
+} from "@/lib/calc";
 
 /** Matches the ceiling the transaction form validates against. */
 const MAX_AMOUNT = 1e9;
@@ -26,15 +33,13 @@ const TONES = {
 };
 
 /**
- * Keys are hueless, and now sit on the surface ramp rather than on opacities of
- * `foreground`: digits on surface-2, operators one step up on surface-3, and
- * `=` in solid ink because it is the one key that resolves the expression.
- * Three tiers, one ramp — the keypad reads as depth without a single shadow.
+ * Keys are hueless and sit on the surface ramp: digits on surface-2, operators
+ * (`=` among them) one step up on surface-3. The one solid control on the
+ * keypad is the Use button under it.
  */
 const KEY_TONES = {
   digit: "bg-surface-2 text-ink hover:bg-surface-3 active:bg-hairline-strong",
-  operator: "bg-surface-3 text-ink hover:bg-hairline-strong",
-  equals: "bg-ink text-surface hover:bg-ink-2 active:bg-ink-2",
+  operator: "bg-surface-3 text-ink hover:bg-hairline-strong active:bg-hairline-strong",
   // Legible rather than loud: clearing is secondary, but not a whisper.
   utility: "bg-surface-2 text-ink-2 hover:bg-surface-3 active:bg-hairline-strong",
 };
@@ -58,7 +63,7 @@ const KEYS = [
   { key: "+", tone: "operator", ariaLabel: "Plus" },
   { key: "0", span: 2 },
   { key: ".", ariaLabel: "Decimal point" },
-  { key: "=", tone: "equals", ariaLabel: "Equals" },
+  { key: "=", tone: "operator", ariaLabel: "Equals" },
 ];
 
 /**
@@ -90,7 +95,7 @@ function resultSize(text) {
  * Purely local: it hands a finished number back through onApply and never
  * touches the budget period, so it behaves identically in month and days mode.
  */
-export default function AmountCalculator({ initialValue, tone, onApply, onCancel }) {
+export default function AmountCalculator({ initialValue, tone, onApply }) {
   const reduceMotion = useReducedMotion();
   const [state, setState] = useState(() => stateFromValue(initialValue));
   const panelRef = useRef(null);
@@ -122,8 +127,10 @@ export default function AmountCalculator({ initialValue, tone, onApply, onCancel
       blockedReason = "Enter an amount greater than $0.";
     }
   }
+  // "8 +" shows its 8 live, but the sum isn't finished until its next figure.
+  const unfinished = isOperator(state.tokens[state.tokens.length - 1]);
   const canApply =
-    rounded !== null && blockedReason === null && !isPartialZero && rounded > 0;
+    !unfinished && rounded !== null && blockedReason === null && !isPartialZero && rounded > 0;
   const applyLabel = canApply ? `Use ${formatMoney(rounded)}` : "Use Amount";
 
   // The sheet was already open when this mounted, so its focus effect has
@@ -186,15 +193,8 @@ export default function AmountCalculator({ initialValue, tone, onApply, onCancel
     >
       {/* Display. Bare on the sheet's surface: the keys below carry the only
           fills in the panel, so a background here would flatten them. The
-          expression line is Geist Mono, matching the keys it came from. */}
+          result leads, and the sum that makes it sits under it. */}
       <div className="pb-1">
-        <div
-          ref={expressionRef}
-          aria-hidden="true"
-          className="min-h-[1.25rem] overflow-x-auto whitespace-nowrap text-right font-mono text-[13px] text-ink-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {expression || " "}
-        </div>
         {/* A size container, so a sum far over the cap shrinks to the sheet
             instead of running off it, and past 14px breaks onto more lines.
             Anything that already fits keeps its size. */}
@@ -217,6 +217,13 @@ export default function AmountCalculator({ initialValue, tone, onApply, onCancel
             {resultText}
           </div>
         </div>
+        <div
+          ref={expressionRef}
+          aria-hidden="true"
+          className="min-h-[1.25rem] overflow-x-auto whitespace-nowrap text-right text-meta text-ink-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {expression || " "}
+        </div>
       </div>
 
       {blockedReason !== null && (
@@ -226,7 +233,7 @@ export default function AmountCalculator({ initialValue, tone, onApply, onCancel
       )}
 
       {/* Keypad */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-4 gap-1.5">
         {KEYS.map(({ key, label, icon: Icon, tone: keyTone = "digit", span, ariaLabel }) => (
           <motion.button
             key={key}
@@ -240,9 +247,7 @@ export default function AmountCalculator({ initialValue, tone, onApply, onCancel
             whileTap={reduceMotion ? undefined : { scale: 0.94 }}
             transition={{ type: "spring", stiffness: 400, damping: 17 }}
             className={cn(
-              // Keys sit on a shadow that flattens on press, so a tap reads as
-              // pushing something down rather than just changing colour.
-              "flex h-[52px] cursor-pointer select-none items-center justify-center rounded-sm font-mono text-[19px] font-medium transition-colors duration-micro ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
+              "flex h-12 cursor-pointer touch-manipulation select-none items-center justify-center rounded-sm text-[19px] font-medium transition-colors duration-micro ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
               KEY_TONES[keyTone],
               span === 2 && "col-span-2"
             )}
@@ -252,32 +257,24 @@ export default function AmountCalculator({ initialValue, tone, onApply, onCancel
         ))}
       </div>
 
-      {/* Actions */}
-      <div className="flex gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel} className="flex-1">
-          Cancel
-        </Button>
-        {/* Ink, not the transaction's colour: a red "Use $4.50" made logging
-            an ordinary expense look like a destructive action. */}
-        <Button
-          type="button"
-          onClick={handleApply}
-          disabled={!canApply}
-          className="flex-[2]"
-        >
-          {/* A size container, so the largest amounts shrink to the button
-              rather than widening it off a 320px screen. It reaches into the
-              padding to keep the type as large as it can. */}
-          <span className="-mx-3 min-w-0 flex-1 [container-type:inline-size]">
-            <span
-              className="block"
-              style={fitText("label", applyLabel.length, "15px", { em: LABEL_EM })}
-            >
-              {applyLabel}
-            </span>
+      {/* Ink, not the transaction's colour: a red "Use $4.50" made logging
+          an ordinary expense look like a destructive action. The sheet's close
+          button is the way back without it. */}
+      <Button type="button" onClick={handleApply} disabled={!canApply}
+        className="h-12 w-full disabled:bg-surface-3 disabled:text-ink-3 disabled:opacity-100"
+      >
+        {/* A size container, so the largest amounts shrink to the button
+            rather than widening it off a 320px screen. It reaches into the
+            padding to keep the type as large as it can. */}
+        <span className="-mx-3 min-w-0 flex-1 [container-type:inline-size]">
+          <span
+            className="block"
+            style={fitText("label", applyLabel.length, "15px", { em: LABEL_EM })}
+          >
+            {applyLabel}
           </span>
-        </Button>
-      </div>
+        </span>
+      </Button>
     </motion.div>
   );
 }

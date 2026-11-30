@@ -1160,12 +1160,11 @@ function TermView() {
 
 const VIEWS = {
   calculator: () => (
-    <BottomSheet open onClose={() => {}} title="Calculator" closeLabel="Back to form">
+    <BottomSheet open onClose={() => {}} title="Amount" closeLabel="Back to form">
       <AmountCalculator
         initialValue={initialValue}
         tone={tone}
         onApply={() => {}}
-        onCancel={() => {}}
       />
     </BottomSheet>
   ),

@@ -41,6 +41,14 @@ describe("the Move Money amount", () => {
     expect(button).toHaveAccessibleName(`Amount, ${shown} dollars. Opens calculator.`);
   });
 
+  it("titles its keypad Amount", () => {
+    render(<TransferSheet open onClose={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Amount, not set/ }));
+
+    expect(screen.getByRole("heading", { name: "Amount" })).toBeInTheDocument();
+  });
+
   it("saves the plain number", async () => {
     enter("1234567.5");
 

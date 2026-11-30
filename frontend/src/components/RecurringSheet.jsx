@@ -250,7 +250,7 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
       closeLabel={calcOpen ? "Back to form" : editing ? "Back to the list" : "Close dialog"}
       title={
         calcOpen
-          ? "Calculator"
+          ? "Amount"
           : editing === "new"
             ? "New Repeating Entry"
             : editing
@@ -262,7 +262,6 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
         <AmountCalculator
           initialValue={form.amount}
           tone={form.type === "income" ? "success" : "destructive"}
-          onCancel={closeCalculator}
           onApply={(amount) => {
             update({ amount: String(amount) });
             closeCalculator();

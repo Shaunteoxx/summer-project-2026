@@ -127,6 +127,15 @@ describe("adding a rule", () => {
     expect(sheet.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
   });
 
+  it("titles its keypad Amount", async () => {
+    const user = userEvent.setup();
+    const sheet = await startNew(user);
+
+    await user.click(sheet.getByRole("button", { name: /^Amount,/ }));
+
+    expect(screen.getByRole("heading", { name: "Amount" })).toBeInTheDocument();
+  });
+
   it("sends the schedule the form describes", async () => {
     const user = userEvent.setup();
     const sheet = await startNew(user);

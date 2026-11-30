@@ -248,7 +248,7 @@ export default function AddTransactionSheet({
     closeLabel={calcOpen ? "Back to form" : "Close dialog"}
     title={
       calcOpen
-        ? "Calculator"
+        ? "Amount"
         : isEdit
           ? `Edit ${type === "income" ? "Income" : "Expense"}`
           : "New Entry"
@@ -260,7 +260,6 @@ export default function AddTransactionSheet({
           initialValue={form[calcOpen]}
           // Money coming back reads as money coming in.
           tone={type === "income" || calcOpen === "paidBack" ? "success" : "destructive"}
-          onCancel={closeCalculator}
           onApply={(value) => {
             updateForm({ [calcOpen]: String(value) });
             closeCalculator();

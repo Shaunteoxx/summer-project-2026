@@ -97,13 +97,12 @@ export default function TransferSheet({ open, onClose, onTransferred }) {
       open={open}
       onClose={calcOpen ? () => setCalcOpen(false) : onClose}
       closeLabel={calcOpen ? "Back to form" : "Close dialog"}
-      title={calcOpen ? "Calculator" : "Move Money"}
+      title={calcOpen ? "Amount" : "Move Money"}
     >
       {calcOpen ? (
         <AmountCalculator
           initialValue={amount}
           tone="success"
-          onCancel={() => setCalcOpen(false)}
           onApply={(value) => {
             setAmount(String(value));
             setCalcOpen(false);

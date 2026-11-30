@@ -112,7 +112,7 @@ function entrySteps(type) {
       title: "Type It In",
       body: "Then tap Use to put it on the entry.",
       advanceWhen: (ctx) => !ctx.exists("entry.keypad") && ctx.filled("entry.amount"),
-      // Cancel on the keypad takes you back to the form with no amount — back
+      // Closing the keypad takes you back to the form with no amount — back
       // to the step that asks for one, rather than the end of the guide.
       onGone: "back",
       primary: null,
