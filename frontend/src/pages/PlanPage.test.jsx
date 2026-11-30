@@ -173,8 +173,18 @@ describe("with no window running at all", () => {
 describe("with income logged", () => {
   it("shows the planners instead of an empty state", async () => {
     await show({ periodIncome: 1200, periodExpenses: 300 });
-    expect(await screen.findByText(/What if I buy/i)).toBeInTheDocument();
+    expect(await screen.findByText("What If I Buy…")).toBeInTheDocument();
     expect(screen.queryByText("Nothing Logged Yet")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    "Dynamic Daily Budget",
+    "What If I Buy…",
+    "Pace & Forecast",
+    "Savings Goal or Daily Cap",
+  ])("titles a planner %s", async (title) => {
+    await show({ periodIncome: 1200, periodExpenses: 300 });
+    expect(await screen.findByText(title)).toBeInTheDocument();
   });
 });
 
@@ -204,7 +214,7 @@ describe("when the streak fails to load", () => {
     fetchStreak.mockRejectedValue({ response: { status } });
     open();
     expect(await screen.findByText("Couldn't Load Your Plan")).toBeInTheDocument();
-    expect(screen.queryByText(/What if I buy/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("What If I Buy…")).not.toBeInTheDocument();
     expect(screen.queryByText("Nothing Logged Yet")).not.toBeInTheDocument();
   });
 

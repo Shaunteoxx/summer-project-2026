@@ -276,7 +276,7 @@ function CardHeading({ children }) {
 function Metric({ label, value, tone }) {
   return (
     <div className="flex-1">
-      <p className="text-[11.5px] text-ink-3">{label}</p>
+      <p className="text-xs text-ink-3">{label}</p>
       <p className={cn("num mt-1 text-[20px] font-medium", tone ?? "text-ink")}>
         {value}
       </p>
@@ -286,12 +286,12 @@ function Metric({ label, value, tone }) {
 
 /**
  * A field label. The shared `Label` is 13px/500 ink-2, which is right above a
- * form field but shouts next to an 11.5px metric caption — these labels sit in
+ * form field but shouts next to a 12px metric caption — these labels sit in
  * the same rows as those, so they take the same size and colour.
  */
 function FieldLabel({ htmlFor, children }) {
   return (
-    <Label htmlFor={htmlFor} className="mb-1.5 block text-[11.5px] font-normal text-ink-3">
+    <Label htmlFor={htmlFor} className="mb-1.5 block text-xs font-normal text-ink-3">
       {children}
     </Label>
   );
@@ -325,7 +325,7 @@ function MoneyInput({ id, value, onChange, placeholder, className }) {
   );
 }
 
-/* ── 1. Dynamic daily budget ────────────────────────────────────────── */
+/* ── 1. Dynamic Daily Budget ────────────────────────────────────────── */
 
 /**
  * Not a card. The spec puts this figure bare on the canvas at 40px, the same
@@ -352,7 +352,7 @@ export function DynamicDailyHero({ income, savings, spentSoFar, daysAfterToday, 
           ? `Past this ${noun}'s budget`
           : lastDay
             ? "Left for the rest of today"
-            : "Dynamic daily budget"}
+            : "Dynamic Daily Budget"}
       </p>
       <p
         className={cn(
@@ -396,7 +396,7 @@ export function WhatIfCard({ leftToday, income, savings, spentSoFar, daysAfterTo
     <motion.div variants={fadeUp}>
       <Card>
         <CardContent>
-          <CardHeading>What if I buy…</CardHeading>
+          <CardHeading>What If I Buy…</CardHeading>
 
           <div className="mt-3">
             <FieldLabel htmlFor="whatif-price">Price</FieldLabel>
@@ -445,7 +445,7 @@ export function WhatIfCard({ leftToday, income, savings, spentSoFar, daysAfterTo
   );
 }
 
-/* ── 3. Pace & forecast ─────────────────────────────────────────────── */
+/* ── 3. Pace & Forecast ─────────────────────────────────────────────── */
 
 export function PaceForecastCard({
   income,
@@ -484,7 +484,7 @@ export function PaceForecastCard({
     <motion.div variants={fadeUp}>
       <Card>
         <CardContent>
-          <CardHeading>Pace &amp; forecast</CardHeading>
+          <CardHeading>Pace &amp; Forecast</CardHeading>
 
           {/* Same markup as HomePage's hero meter, so the two pages can't
               disagree about how far through the budget you are. */}
@@ -504,7 +504,7 @@ export function PaceForecastCard({
               />
             )}
           </div>
-          <div className="mt-2 flex justify-between text-[11.5px] text-ink-3">
+          <div className="mt-2 flex justify-between text-xs text-ink-3">
             <span>{Math.round(spentPct)}% spent</span>
             <span>
               {Math.round(elapsedPct)}% of the {noun} gone
@@ -545,7 +545,7 @@ export function PaceForecastCard({
   );
 }
 
-/* ── 4. Goal ↔ daily cap ────────────────────────────────────────────── */
+/* ── 4. Savings goal or daily cap ──────────────────────────────────────────── */
 
 /**
  * Two views of one number: a savings target for the period, and the daily cap
@@ -586,7 +586,7 @@ export function GoalDailyCard({ income, savings, spentBeforeToday, daysLeft, nou
     <motion.div variants={fadeUp}>
       <Card>
         <CardContent>
-          <CardHeading>Goal ↔ daily cap</CardHeading>
+          <CardHeading>Savings Goal or Daily Cap</CardHeading>
 
           <div className="mt-3 flex items-end gap-2.5">
             <div className="min-w-0 flex-1">
