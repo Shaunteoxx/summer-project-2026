@@ -70,10 +70,10 @@ describe("the line for the mode you're in", () => {
     expect(screen.queryByText(/re-score/)).not.toBeInTheDocument();
   });
 
-  it("allowance, over the shorter panel copy", () => {
+  it("allowance leaves it to the panel copy", () => {
     mockPeriod = period({ mode: "term", status: "none" });
     show();
-    expect(screen.getByText(TERM_LINE)).toBeInTheDocument();
+    expect(screen.queryByText(TERM_LINE)).not.toBeInTheDocument();
     expect(screen.getByText(TERM_PANEL)).toBeInTheDocument();
     expect(screen.getByText("The day the money arrived.")).toBeInTheDocument();
     expect(screen.queryByText(/re-score/)).not.toBeInTheDocument();
