@@ -79,11 +79,20 @@ export const SCREENS = [
   sheet("more-accounts-add", "/more", [css('[data-tour="more.accounts"]'), text("Add an Account")], {
     modes: MONTH,
   }),
+  sheet("more-accounts-remove", "/more", [css('[data-tour="more.accounts"]'), css('button[aria-label^="Remove "]')], {
+    modes: MONTH,
+  }),
   sheet("more-categories", "/more", [css('[data-tour="more.categories"]')], { modes: MONTH }),
   sheet("more-recurring", "/more", [css('[data-tour="more.recurring"]')], { modes: MONTH }),
   sheet("more-recurring-new", "/more", [css('[data-tour="more.recurring"]'), text("New Repeating Entry")], {
     modes: MONTH,
   }),
+  sheet(
+    "more-recurring-day",
+    "/more",
+    [css('[data-tour="more.recurring"]'), text("New Repeating Entry"), css('[aria-label$="Choose day"]')],
+    { modes: MONTH }
+  ),
   sheet("more-notifications", "/more", [css('[data-tour="more.notifications"]')], { modes: MONTH }),
   // Added to the Home Screen: the switches, not the install instructions.
   sheet("more-notifications-installed", "/more", [css('[data-tour="more.notifications"]')], {

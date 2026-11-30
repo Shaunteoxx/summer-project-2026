@@ -302,7 +302,7 @@ export default function MorePage() {
           }
           value={
             periodGap ? null : (isDays || isTerm) && period.status !== "active" ? (
-              <span className="shrink-0 rounded-xs bg-surface-2 px-1.5 py-[3px] text-[11px] font-medium text-ink-2">
+              <span className="shrink-0 rounded-xs bg-surface-2 px-1.5 py-[3px] text-[12px] font-medium text-ink-2">
                 Action Needed
               </span>
             ) : (
@@ -388,6 +388,9 @@ export default function MorePage() {
           value={
             <Segmented
               label="Appearance"
+              // The control is taller than the row's other values: it grows
+              // into the row's padding, so the row stays the same height.
+              className="-my-2"
               options={[
                 { value: "light", label: "Light" },
                 { value: "dark", label: "Dark" },
@@ -463,11 +466,11 @@ export default function MorePage() {
             if (guard()) return;
             setDeleteOpen(true);
           }}
-          className="rounded-sm px-2.5 py-1.5 text-[13px] font-medium text-negative transition-colors duration-base ease-out hover:bg-negative/[0.08] active:bg-negative/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-negative"
+          className="min-h-[44px] rounded-sm px-2.5 text-[13px] font-medium text-negative transition-colors duration-base ease-out hover:bg-negative/[0.08] active:bg-negative/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-negative"
         >
           Delete Account
         </button>
-        <p className="mt-4 text-[11.5px] leading-relaxed text-ink-3">
+        <p className="mt-2 text-[12px] leading-relaxed text-ink-3">
           Broke No More · Avatars by Twemoji (CC-BY 4.0)
         </p>
       </div>

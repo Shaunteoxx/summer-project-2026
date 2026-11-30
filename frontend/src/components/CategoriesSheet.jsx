@@ -104,7 +104,7 @@ export default function CategoriesSheet({ open, onClose }) {
                 setConfirmId(null);
                 setError("");
               }}
-              className={`rounded-[9px] py-1.5 text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`min-h-[44px] rounded-[9px] text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 type === opt.value
                   ? "bg-surface font-semibold text-ink shadow-card dark:bg-surface-3"
                   : "font-medium text-ink-3 hover:text-ink-2 active:opacity-60"
@@ -159,7 +159,7 @@ export default function CategoriesSheet({ open, onClose }) {
               setError("");
             }}
           />
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap gap-3.5">
             {CUSTOM_COLOR_OPTIONS.map((col) => (
               <button
                 type="button"
@@ -167,7 +167,8 @@ export default function CategoriesSheet({ open, onClose }) {
                 onClick={() => setColor(col)}
                 aria-label={`Colour ${col}`}
                 aria-pressed={color === col}
-                className="h-[30px] w-[30px] rounded-[9px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                // The after: box carries the tap out to 44px; the swatch stays 30.
+                className="relative h-[30px] w-[30px] rounded-[9px] transition after:absolute after:-inset-[7px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 style={{
                   backgroundColor: col,
                   boxShadow:

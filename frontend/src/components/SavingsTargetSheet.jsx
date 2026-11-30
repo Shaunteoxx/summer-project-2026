@@ -137,7 +137,7 @@ export default function SavingsTargetSheet({ open, onClose }) {
         {/* Month stepper — days mode edits the running period instead, so
             there's nothing to step through. */}
         <div
-          className={`flex items-center justify-between rounded-md bg-surface-2 p-1 ${
+          className={`flex items-center justify-between rounded-md bg-surface-2 p-0.5 ${
             isDays ? "hidden" : ""
           }`}
         >
@@ -145,7 +145,7 @@ export default function SavingsTargetSheet({ open, onClose }) {
             type="button"
             onClick={() => stepSavingsMonth(-1)}
             aria-label="Previous month"
-            className="flex h-9 w-9 items-center justify-center rounded-sm text-ink-2 transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-11 w-11 items-center justify-center rounded-sm text-ink-2 transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -156,7 +156,7 @@ export default function SavingsTargetSheet({ open, onClose }) {
             type="button"
             onClick={() => stepSavingsMonth(1)}
             aria-label="Next month"
-            className="flex h-9 w-9 items-center justify-center rounded-sm text-ink-2 transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-11 w-11 items-center justify-center rounded-sm text-ink-2 transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronRight className="h-5 w-5" />
           </button>

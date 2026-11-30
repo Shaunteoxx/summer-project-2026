@@ -388,7 +388,7 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                     setDayPickerOpen(false);
                   }}
                   aria-pressed={form.frequency === opt.value}
-                  className={`rounded-[9px] py-1.5 text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  className={`min-h-[44px] rounded-[9px] text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     form.frequency === opt.value
                       ? "bg-surface font-semibold text-ink shadow-card"
                       : "font-medium text-ink-3 hover:text-ink-2 active:opacity-60"
@@ -417,7 +417,9 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
               <div
                 role="group"
                 aria-label={form.frequency === "weekly" ? "Day of the week" : "Day of the month"}
-                className="grid grid-cols-7 gap-1.5 rounded-xl bg-surface-2 p-3"
+                // Seven 44px columns need 308px, so below 375 the grid takes the
+                // sheet's side padding too, as the spending calendar does.
+                className="-mx-5 grid grid-cols-7 bg-surface-2 py-2 min-[375px]:mx-0 min-[375px]:rounded-xl min-[375px]:px-1"
               >
                 {(form.frequency === "weekly" ? WEEKDAYS : DAYS_OF_MONTH).map((option, index) => {
                   const weekly = form.frequency === "weekly";
@@ -432,12 +434,16 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                       }}
                       aria-pressed={selected}
                       aria-label={weekly ? WEEKDAY_NAMES[index] : ordinal(option)}
-                      className={cn(
-                        "num grid h-9 place-items-center rounded-[9px] text-[13px] font-medium transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        selected ? "bg-ink text-surface" : "bg-surface text-ink-2 hover:bg-surface-3 active:bg-hairline-strong"
-                      )}
+                      className="group grid h-11 place-items-center focus-visible:outline-none"
                     >
-                      {weekly ? option.slice(0, 2) : option}
+                      <span
+                        className={cn(
+                          "num grid h-9 w-9 place-items-center rounded-[9px] text-[13px] font-medium transition-colors duration-base ease-out group-focus-visible:ring-2 group-focus-visible:ring-ring",
+                          selected ? "bg-ink text-surface" : "bg-surface text-ink-2 group-hover:bg-surface-3 group-active:bg-hairline-strong"
+                        )}
+                      >
+                        {weekly ? option.slice(0, 2) : option}
+                      </span>
                     </button>
                   );
                 })}
@@ -515,7 +521,7 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                             type="button"
                             onClick={() => handlePause(rule)}
                             aria-label={`${rule.paused ? "Resume" : "Pause"} ${rule.description}`}
-                            className="flex h-9 w-9 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className="-my-1 flex h-11 w-11 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             {rule.paused ? (
                               <Play className="h-4 w-4" />

@@ -108,7 +108,7 @@ export default function AccountsSheet({ open, onClose }) {
                   />
                   <span className="truncate text-sm font-medium">{a.name}</span>
                   {a.archived && (
-                    <span className="shrink-0 rounded-xs bg-surface-2 px-1.5 py-[3px] text-[11px] font-medium text-ink-2">
+                    <span className="shrink-0 rounded-xs bg-surface-2 px-1.5 py-[3px] text-[12px] font-medium text-ink-2">
                       Archived
                     </span>
                   )}
@@ -124,7 +124,7 @@ export default function AccountsSheet({ open, onClose }) {
                       aria-label={
                         a.archived ? `Restore ${a.name}` : `Archive ${a.name}`
                       }
-                      className="flex h-9 w-9 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="-my-1 flex h-11 w-11 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {a.archived ? (
                         <ArchiveRestore className="h-4 w-4" />
@@ -164,7 +164,7 @@ export default function AccountsSheet({ open, onClose }) {
               />
               {error && <FieldError id="account-error">{error}</FieldError>}
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-3">
               {CUSTOM_COLOR_OPTIONS.map((col) => (
                 <button
                   type="button"
@@ -172,7 +172,8 @@ export default function AccountsSheet({ open, onClose }) {
                   onClick={() => setColor(col)}
                   aria-label={`Colour ${col}`}
                   aria-pressed={color === col}
-                  className={`h-8 w-8 rounded-sm border-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
+                  // The after: box carries the tap out to 44px; the swatch stays 32.
+                  className={`relative h-8 w-8 rounded-sm border-2 transition after:absolute after:-inset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
                     color === col ? "border-foreground" : "border-transparent"
                   }`}
                   style={{ backgroundColor: col }}

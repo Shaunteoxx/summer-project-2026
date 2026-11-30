@@ -120,7 +120,7 @@ export function Segmented({ label, options, value, onChange, className }) {
             aria-pressed={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              "relative rounded-[9px] px-3.5 py-1.5 text-[13px] transition-colors duration-base ease-out",
+              "relative min-h-[44px] rounded-[9px] px-3.5 text-[13px] transition-colors duration-base ease-out",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               on ? "font-semibold text-ink" : "font-medium text-ink-3"
             )}

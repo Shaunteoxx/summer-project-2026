@@ -204,7 +204,7 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
                     type="button"
                     disabled={busy}
                     onClick={() => changeZone(detected)}
-                    className="text-[13px] font-medium text-ink-2 underline underline-offset-2"
+                    className="min-h-[44px] text-left text-[13px] font-medium text-ink-2 underline underline-offset-2 active:opacity-60"
                   >
                     This device is on {detected.replace(/_/g, " ")}. Use that instead
                   </button>
