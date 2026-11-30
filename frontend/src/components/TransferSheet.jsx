@@ -208,7 +208,7 @@ function AccountRow({ label, value, onChange, accounts }) {
               key={a.id}
               onClick={() => onChange(a.id)}
               aria-pressed={selected}
-              className={`flex h-9 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 selected
                   ? "border-transparent"
                   : "border-hairline-strong text-ink-2 hover:bg-surface-2 active:bg-surface-3"

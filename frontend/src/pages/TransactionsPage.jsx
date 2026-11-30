@@ -82,8 +82,8 @@ export default function TransactionsPage() {
   // row twice replays the highlight.
   const [landed, setLanded] = useState(null);
   const land = (key) => setLanded({ key, n: Date.now() });
-  // Bumped whenever the ledger changes in a way the Account Activity card
-  // above sums over, so it re-fetches instead of showing the old totals.
+  // Bumped whenever the ledger changes in a way the Account Activity
+  // row sums over, so it re-fetches instead of showing the old totals.
   const [ledgerVersion, setLedgerVersion] = useState(0);
   const touchedLedger = () => setLedgerVersion((v) => v + 1);
 
@@ -266,22 +266,11 @@ export default function TransactionsPage() {
         </p>
       </motion.div>
 
-      {/* Account activity — above the search and filter row on purpose. It
-          summarises the whole period, so it belongs above the controls that
-          narrow it, keeping the filters adjacent to the rows they filter. */}
-      <div className="mt-[15px]" data-tour="tx.accounts">
-        <AccountsCard
-          onTransfer={accounts.length > 1 ? () => setTransferOpen(true) : null}
-          refreshKey={ledgerVersion}
-        />
-      </div>
-
       {/* No Income/Expense buttons here any more. The sheet carries its own
           Expense/Income toggle, so the choice happens where the form is rather
           than before you've seen it — and the + in the dock is a persistent
           target that doesn't scroll away. Moving money between accounts lives
-          in the Account activity card above, next to the accounts it moves
-          between. */}
+          in Account Activity, next to the accounts it moves between. */}
 
       <AddTransactionSheet
         type={formType}
@@ -301,7 +290,7 @@ export default function TransactionsPage() {
       <TransferSheet
         open={transferOpen}
         onClose={() => setTransferOpen(false)}
-        // The new transfer belongs in the ledger and in the card's columns
+        // The new transfer belongs in the ledger and in the account totals
         // straight away, not after the next visit.
         onTransferred={() => {
           load();
@@ -333,6 +322,12 @@ export default function TransactionsPage() {
         }}
       />
 
+      {/* Account activity, as one row under the controls: it summarises the
+          whole period, whatever they narrow the list to. */}
+      <AccountsCard
+        onTransfer={accounts.length > 1 ? () => setTransferOpen(true) : null}
+        refreshKey={ledgerVersion}
+      />
 
       {/* List */}
       <div className="mt-4">

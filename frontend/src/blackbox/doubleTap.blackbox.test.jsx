@@ -58,7 +58,7 @@ const SURFACES = [
   { surface: "an edited entry", route: "/transactions", server: month, save: "Save Changes", request: "updateTransaction",
     fill: async () => { await tap(screen.getByRole("button", { name: "Edit Kopi" })); type("Description", "Kopi O"); } },
   { surface: "a transfer", route: "/transactions", server: month, save: "Move Money", request: "addTransfer",
-    fill: async () => { await tap(screen.getByRole("button", { name: "Transfer" })); type("Amount", "5"); } },
+    fill: async () => { await tap(screen.getByRole("button", { name: /^Account Activity:/ })); await tap(inSheet("Transfer")); type("Amount", "5"); } },
   { surface: "a new bank account", route: "/more", server: month, save: "Add Account", request: "addAccount",
     fill: async () => { await tap(screen.getByRole("button", { name: /^Bank Accounts/ })); await tap(inSheet(/Add an Account/)); type("Account Name", "Trust"); } },
   { surface: "starting a days period", route: "/more", server: daysNone, save: "Start Period", request: "startPeriod",

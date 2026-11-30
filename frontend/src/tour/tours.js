@@ -673,7 +673,8 @@ export const TOURS = {
     priority: 3,
     steps: [
       {
-        target: "tx.transfer",
+        // Transfer is inside the sheet this row opens.
+        target: "tx.accounts",
         title: "Moving Money",
         body: "Moving money between your own accounts isn't spending. Log it as a transfer and your budget stays put.",
       },

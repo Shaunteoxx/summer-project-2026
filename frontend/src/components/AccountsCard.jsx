@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import BottomSheet from "@/components/BottomSheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchAccountTotals } from "@/api/endpoints";
 import { useAccounts } from "@/hooks/useAccounts";
@@ -39,12 +39,17 @@ const columnWidth = (base, figures) => {
  * status: it summarises the period the list below is showing, and the Out
  * column is literally the sum of those rows.
  *
+ * On the page it is one 44px row — how many accounts, what came in, what went
+ * out — so the ledger starts near the top; the row opens the full card in a
+ * bottom sheet.
+ *
  * Renders nothing until the user has made an account.
  */
 export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
   const { hasAccounts } = useAccounts();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(false);
 
   // `refreshKey` is the page saying the ledger under this card changed — an
   // entry added or edited, a transfer made — so the sums are re-fetched.
@@ -63,17 +68,14 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
 
   if (!hasAccounts) return null;
 
-  // Skeleton on the first load only. A refresh keeps the old figures up until
-  // the new ones land, rather than blanking the card each time you log.
+  // Skeleton on the first load only, the row's own height, so nothing jumps
+  // when it lands. A refresh keeps the old figures up until the new ones land,
+  // rather than blanking the row each time you log.
   if (loading && !data) {
     return (
-      <Card>
-        <CardContent className="space-y-3 p-[18px]">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-full" />
-        </CardContent>
-      </Card>
+      <div className="mt-3" data-testid="account-row-loading">
+        <Skeleton className="h-11 w-full" />
+      </div>
     );
   }
 
@@ -123,50 +125,69 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
   };
 
   return (
-    <motion.div variants={fadeUp} initial="initial" animate="animate">
-      <Card>
-        <CardContent className="p-[18px]">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="text-title">Account Activity</h2>
-              {/* The card is a set of sums over one window and never says
-                  which, and it sits far enough down the page that the heading
-                  naming the month has scrolled away. */}
-              <p className="mt-0.5 text-[12px] text-ink-3">
-                {formatPeriodLabel(data.period)}
-              </p>
-            </div>
-            {/* Transfers move money between the accounts listed right below,
-                so this is where the action belongs — it used to be a
-                full-width button competing with adding a transaction, which
-                is a far more common thing to want.
+    <>
+      <motion.div variants={fadeUp} initial="initial" animate="animate">
+        {/* The tour points here, at the row's own box. */}
+        <div className="mt-3" data-tour="tx.accounts">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-haspopup="dialog"
+            className="flex min-h-11 w-full items-center justify-between gap-2 border-y border-hairline py-2 text-left text-meta text-ink-2 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {/* Each figure holds together; past the row's width the line
+                wraps between them rather than cutting one off. */}
+            <span className="min-w-0">
+              <span className="sr-only">Account Activity: </span>
+              {rows.length} {rows.length === 1 ? "account" : "accounts"} ·{" "}
+              <span className="num whitespace-nowrap font-medium text-positive">
+                {signed("+", totalIn)}
+              </span>{" "}
+              ·{" "}
+              <span className="num whitespace-nowrap font-medium">
+                {signed("−", totalOut)}
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" />
+          </button>
+        </div>
+      </motion.div>
 
-                A filled secondary button rather than bare text. As ink-2 text
-                with an icon it sat level with the period caption beside it and
-                read as another label on the card; the well is what says
-                "press me" without competing with the add button. */}
-            {onTransfer && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={onTransfer}
-                data-tour="tx.transfer"
-                className="shrink-0 gap-1.5 px-3 text-[12.5px]"
-              >
-                <ArrowLeftRight className="h-3.5 w-3.5" />
-                Transfer
-              </Button>
-            )}
-          </div>
+      <BottomSheet open={open} onClose={() => setOpen(false)} title="Account Activity">
+        <div className="flex items-center justify-between gap-3">
+          {/* The sheet is a set of sums over one window, so it names it. */}
+          <p className="min-w-0 text-meta text-ink-3">{formatPeriodLabel(data.period)}</p>
+          {/* Transfers move money between the accounts listed right below,
+              so this is where the action belongs. A filled secondary button
+              rather than bare text, which read as another label.
+
+              The sheet closes first: two stacked sheets would both answer
+              Escape. */}
+          {onTransfer && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setOpen(false);
+                onTransfer();
+              }}
+              data-tour="tx.transfer"
+              className="h-11 shrink-0 gap-1.5 px-3"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" />
+              Transfer
+            </Button>
+          )}
+        </div>
 
           <div data-testid="account-columns" style={columns}>
             <div className="mt-3 flex border-b border-hairline pb-2">
               <span className="flex-1" />
-              <span className="w-[var(--in-width)] text-right text-[10px] font-medium uppercase tracking-[0.07em] text-ink-3">
+              <span className="w-[var(--in-width)] text-right text-overline uppercase text-ink-3">
                 In
               </span>
-              <span className="w-[var(--out-width)] text-right text-[10px] font-medium uppercase tracking-[0.07em] text-ink-3">
+              <span className="w-[var(--out-width)] text-right text-overline uppercase text-ink-3">
                 Out
               </span>
             </div>
@@ -219,7 +240,7 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
               categories answers the same question in a few words, and the
               categories are capped at two names so it stays at two lines. */}
           {funding != null && (
-            <p className="mt-3 border-t border-hairline pt-3 text-[11.5px] leading-relaxed text-ink-3">
+            <p className="mt-3 border-t border-hairline pt-3 text-meta text-ink-3">
               <b className="font-medium text-ink-2">{formatMoney(funding)}</b> in
               {fundedBy.length > 0 && <> from {sourcesLabel(fundedBy)}</>}. Minus{" "}
               {formatMoney(totals.reserved)} reserved and {formatMoney(totals.spent)}{" "}
@@ -243,11 +264,13 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
               )}
             </p>
           )}
-        </CardContent>
-      </Card>
-    </motion.div>
+      </BottomSheet>
+    </>
   );
 }
+
+/** The row's figure: signed, except a zero, which moved neither way. */
+const signed = (sign, amount) => `${amount ? sign : ""}${formatMoney(amount)}`;
 
 /** "Allowance", "Allowance and Gifts", "Allowance and 2 others". */
 function sourcesLabel([first, ...rest]) {

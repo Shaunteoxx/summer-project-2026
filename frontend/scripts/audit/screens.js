@@ -39,7 +39,11 @@ export const SCREENS = [
   sheet("entry-account-picker", "/transactions", entry(css('[aria-label^="Paid from:"]'))),
   sheet("entry-edit", "/transactions", [css('button[aria-label="Edit Kopi"]')]),
   sheet("transactions-account-filter", "/transactions", [css('[data-tour="tx.account-filter"]')]),
-  sheet("transactions-transfer", "/transactions", [css('[data-tour="tx.transfer"]')]),
+  sheet("transactions-accounts", "/transactions", [css('[data-tour="tx.accounts"] button')]),
+  sheet("transactions-transfer", "/transactions", [
+    css('[data-tour="tx.accounts"] button'),
+    css('[data-tour="tx.transfer"]'),
+  ]),
 
   page("tracker", "/tracker"),
   page("tracker-new", "/tracker", { user: "new" }),
