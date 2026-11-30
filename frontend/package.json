@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "shots": "node scripts/shots.mjs",
-    "icons": "node scripts/icons.mjs"
+    "icons": "node scripts/icons.mjs",
+    "audit": "node scripts/audit/audit.mjs"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.0",

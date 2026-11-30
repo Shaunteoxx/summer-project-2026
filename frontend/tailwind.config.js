@@ -143,7 +143,7 @@ export default {
       fontSize: {
         /* The scale from the spec. Line-height and tracking travel with the
            size so a heading can't be built wrong by accident. */
-        overline: ["11px", { lineHeight: "1", letterSpacing: "0.07em", fontWeight: "500" }],
+        overline: ["12px", { lineHeight: "1", letterSpacing: "0.07em", fontWeight: "500" }],
         meta: ["12.5px", { lineHeight: "1.4" }],
         caption: ["13px", { lineHeight: "1.45" }],
         body: ["15px", { lineHeight: "1.45", letterSpacing: "-0.005em" }],
