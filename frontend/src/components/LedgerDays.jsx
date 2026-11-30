@@ -39,10 +39,10 @@ export default function LedgerDays({
             className="flex items-baseline justify-between gap-3 pb-2"
             data-tour={dayIndex === 0 ? "tx.day" : undefined}
           >
-            <h2 className="text-overline text-ink-3">{label}</h2>
+            <h2 className="text-meta font-medium text-ink-3">{label}</h2>
             <span
               className={cn(
-                "num text-[12px] font-medium",
+                "num text-meta font-medium",
                 counted && net > 0 ? "text-positive" : "text-ink-3"
               )}
             >

@@ -13,7 +13,7 @@
 // only happens when the money was banked in an earlier cycle. Everywhere else
 // the columns need no explaining and Home already carries all three figures.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 vi.mock("@/lib/utils", async (importOriginal) => ({
   ...(await importOriginal()),
@@ -61,6 +61,16 @@ const cellsFor = (label) => {
   return kids.slice(-2).map((n) => n.textContent);
 };
 
+const ROW = /accounts? ·/;
+const findRow = () => screen.findByRole("button", { name: ROW });
+/** The collapsed row, then the card in the sheet it opens. */
+const openCard = async (card = <AccountsCard />) => {
+  const view = render(card);
+  fireEvent.click(await findRow());
+  await screen.findByRole("dialog");
+  return view;
+};
+
 beforeEach(() => {
   mockHasAccounts = true;
   fetchAccountTotals.mockReset().mockResolvedValue(payload());
@@ -68,7 +78,7 @@ beforeEach(() => {
 
 describe("account activity", () => {
   it("splits each account into what came in and what went out", async () => {
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     expect(cellsFor("Trust")).toEqual(["—", "$448.00"]);
@@ -76,7 +86,7 @@ describe("account activity", () => {
   });
 
   it("shows an em-dash, not $0.00, where a direction is unused", async () => {
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     // A column of zeroes reads as data; a column of dashes reads as
@@ -93,7 +103,7 @@ describe("account activity", () => {
         ],
       })
     );
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     expect(cellsFor("Trust")).toEqual(["$400.00", "$448.00"]);
@@ -114,7 +124,7 @@ describe("account activity", () => {
         totals: { income: 800, spent: 6.9, net: 793.1, reserved: 200, leftToSpend: 593.1 },
       })
     );
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     expect(cellsFor("Trust")).toEqual(["—", "$12.80"]);
@@ -123,14 +133,14 @@ describe("account activity", () => {
   });
 
   it("totals what is on screen", async () => {
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Total")).toBeInTheDocument());
 
     expect(cellsFor("Total")).toEqual(["$800.00", "$448.00"]);
   });
 
   it("leaves the budget to Home when nothing needs reconciling", async () => {
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Total")).toBeInTheDocument());
 
     // Total In is the income and Total Out the spending, so the columns speak
@@ -145,7 +155,7 @@ describe("account activity", () => {
     fetchAccountTotals.mockResolvedValue(
       payload({ unassigned: { income: 0, spent: 12, net: -12 } })
     );
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Not Assigned")).toBeInTheDocument());
 
     expect(cellsFor("Not Assigned")).toEqual(["—", "$12.00"]);
@@ -161,7 +171,7 @@ describe("account activity", () => {
         ],
       })
     );
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     expect(screen.queryByText("Old card")).not.toBeInTheDocument();
@@ -176,19 +186,19 @@ describe("account activity", () => {
         ],
       })
     );
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Old card")).toBeInTheDocument());
   });
 
   it("offers a transfer only when there is somewhere to transfer to", async () => {
     // The page decides: it passes a handler only with two or more accounts,
     // since moving money to yourself isn't a thing.
-    const { unmount } = render(<AccountsCard />);
+    const { unmount } = await openCard();
     await waitFor(() => expect(screen.getByText("Total")).toBeInTheDocument());
     expect(screen.queryByRole("button", { name: "Transfer" })).not.toBeInTheDocument();
     unmount();
 
-    render(<AccountsCard onTransfer={() => {}} />);
+    await openCard(<AccountsCard onTransfer={() => {}} />);
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Transfer" })).toBeInTheDocument()
     );
@@ -236,7 +246,7 @@ describe("a funded term cycle", () => {
 
   it("says where the money came from", async () => {
     fetchAccountTotals.mockResolvedValue(funded());
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     expect(screen.getByText("$1,000.00")).toBeInTheDocument();
@@ -248,13 +258,13 @@ describe("a funded term cycle", () => {
       funded({ period: { ...funded().period, fundedBy } });
 
     fetchAccountTotals.mockResolvedValue(withSources(["Allowance", "Gifts"]));
-    const { unmount } = render(<AccountsCard />);
+    const { unmount } = await openCard();
     expect(await screen.findByText(/in from Allowance and Gifts\./)).toBeInTheDocument();
     unmount();
 
     // A third name would push the sentence onto a third line at phone width.
     fetchAccountTotals.mockResolvedValue(withSources(["Allowance", "Gifts", "Job"]));
-    render(<AccountsCard />);
+    await openCard();
     expect(await screen.findByText(/in from Allowance and 2 others\./)).toBeInTheDocument();
   });
 
@@ -262,7 +272,7 @@ describe("a funded term cycle", () => {
     fetchAccountTotals.mockResolvedValue(
       funded({ period: { ...funded().period, funding: 0, fundedBy: [] } })
     );
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     expect(screen.getByText(/^in\. Minus/)).toBeInTheDocument();
@@ -270,7 +280,7 @@ describe("a funded term cycle", () => {
 
   it("states the whole subtraction, not two thirds of it", async () => {
     fetchAccountTotals.mockResolvedValue(funded());
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     // It used to narrate $1,000 minus $200 and then announce $352, leaving the
@@ -298,7 +308,7 @@ describe("a funded term cycle", () => {
         },
       })
     );
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     expect(screen.getByText(/that's\s+over budget\./)).toBeInTheDocument();
@@ -317,7 +327,7 @@ describe("a funded term cycle", () => {
         ],
       })
     );
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     expect(cellsFor("Total")).toEqual(["$300.00", "$748.00"]);
@@ -326,7 +336,7 @@ describe("a funded term cycle", () => {
 
   it("keeps the Total equal to the account rows, not the allowance", async () => {
     fetchAccountTotals.mockResolvedValue(funded());
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     // Nothing came in through an account this month, so Total In is nil — the
@@ -348,7 +358,7 @@ describe("a funded term cycle", () => {
         },
       })
     );
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     // $6,000, not $7,000.
@@ -370,7 +380,7 @@ describe("a funded term cycle", () => {
         },
       })
     );
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     expect(
@@ -380,7 +390,7 @@ describe("a funded term cycle", () => {
 
   it("adds no sentence outside term mode", async () => {
     fetchAccountTotals.mockResolvedValue(payload());
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     expect(screen.queryByText(/reserved and/)).not.toBeInTheDocument();
@@ -390,7 +400,7 @@ describe("a funded term cycle", () => {
 // The card is a set of sums over one window and used to name none of them.
 describe("naming the window", () => {
   it("says which window the sums cover", async () => {
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
     expect(screen.getByText("August 2026")).toBeInTheDocument();
   });
@@ -399,7 +409,7 @@ describe("naming the window", () => {
     fetchAccountTotals.mockResolvedValue(
       payload({ period: { start: "2026-08-15", end: "2026-08-31", savings: 0, funding: null } })
     );
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
     expect(screen.getByText("15 – 31 Aug")).toBeInTheDocument();
   });
@@ -419,7 +429,7 @@ describe("figures too wide for their column", () => {
 
   it("sizes each figure to its column by its own length", async () => {
     fetchAccountTotals.mockResolvedValue(huge());
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Total")).toBeInTheDocument());
 
     // $1,000,000,658.88: 17 characters, three commas and a point counting half.
@@ -432,7 +442,7 @@ describe("figures too wide for their column", () => {
 
   it("gives each column one width, wide enough for its longest figure", async () => {
     fetchAccountTotals.mockResolvedValue(huge());
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Total")).toBeInTheDocument());
 
     const card = screen.getByTestId("account-columns");
@@ -442,18 +452,87 @@ describe("figures too wide for their column", () => {
   });
 
   it("keeps the type in rem, so it still follows the reader's text size", async () => {
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Total")).toBeInTheDocument());
 
     expect(screen.getAllByText("$800.00")[0].style.fontSize).toContain("0.875rem");
   });
 
   it("leaves the columns as they were for ordinary figures", async () => {
-    render(<AccountsCard />);
+    await openCard();
     await waitFor(() => expect(screen.getByText("Total")).toBeInTheDocument());
 
     const card = screen.getByTestId("account-columns");
     expect(card.style.getPropertyValue("--in-width")).toMatch(/^clamp\(84px,/);
     expect(card.style.getPropertyValue("--out-width")).toMatch(/^clamp\(80px,/);
+  });
+});
+
+describe("the collapsed row", () => {
+  it("says how many accounts, what came in and what went out", async () => {
+    render(<AccountsCard />);
+
+    expect(await findRow()).toHaveTextContent("2 accounts · +$800.00 · −$448.00");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByText("Trust")).not.toBeInTheDocument();
+  });
+
+  it("says 1 account for one", async () => {
+    fetchAccountTotals.mockResolvedValue(
+      payload({ accounts: [account({ spent: 448 })] })
+    );
+    render(<AccountsCard />);
+
+    expect(await findRow()).toHaveTextContent("1 account · $0.00 · −$448.00");
+  });
+
+  it("keeps a huge total whole", async () => {
+    fetchAccountTotals.mockResolvedValue(
+      payload({ accounts: [account({ income: 1234567.89 })] })
+    );
+    render(<AccountsCard />);
+
+    expect(await findRow()).toHaveTextContent("1 account · +$1,234,567.89 · $0.00");
+  });
+
+  it("never counts term funding as money in", async () => {
+    fetchAccountTotals.mockResolvedValue(
+      payload({
+        period: {
+          start: "2026-08-01", end: "2026-08-31", savings: 200, funding: 1000,
+          fundedBy: ["Allowance"],
+        },
+        accounts: [account({ spent: 448 })],
+      })
+    );
+    render(<AccountsCard />);
+
+    expect(await findRow()).toHaveTextContent("1 account · $0.00 · −$448.00");
+    expect(screen.queryByText(/1,000/)).not.toBeInTheDocument();
+  });
+
+  it("holds its place while the totals load", async () => {
+    fetchAccountTotals.mockReturnValue(new Promise(() => {}));
+    render(<AccountsCard />);
+
+    expect(screen.getByTestId("account-row-loading")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("opens the full card, with Transfer", async () => {
+    await openCard(<AccountsCard onTransfer={() => {}} />);
+
+    expect(screen.getByRole("dialog", { name: "Account Activity" })).toBeInTheDocument();
+    expect(screen.getByText("Total")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Transfer" })).toBeInTheDocument();
+  });
+
+  it("closes the sheet before handing over to the transfer", async () => {
+    const onTransfer = vi.fn();
+    await openCard(<AccountsCard onTransfer={onTransfer} />);
+    fireEvent.click(screen.getByRole("button", { name: "Transfer" }));
+
+    expect(onTransfer).toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });
