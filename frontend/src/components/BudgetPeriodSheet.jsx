@@ -36,8 +36,8 @@ import {
 } from "@/api/endpoints";
 import { SHAKE } from "@/animations/variants";
 
-// What each mode does, in one line: under the tabs for the running mode, and
-// in the confirm step for the one just tapped.
+// What each mode does, in one line: under the tabs for a running Month or
+// Days, and in the confirm step for the mode just tapped.
 const MODE_LINE = {
   month: "Runs from the 1st to the end of each month.",
   days: "Runs for as many days as you pick, like a fortnight.",
@@ -345,7 +345,8 @@ export default function BudgetPeriodSheet({ open, onClose }) {
               </Button>
             </div>
           </div>
-        ) : (
+        ) : isTerm ? null : (
+          // Allowance has no line here: its panel opens with its own.
           <p className="text-[13px] leading-relaxed text-ink-3">{MODE_LINE[period.mode]}</p>
         )}
 
