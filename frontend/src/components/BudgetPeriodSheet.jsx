@@ -36,9 +36,13 @@ import {
 } from "@/api/endpoints";
 import { SHAKE } from "@/animations/variants";
 
-// What each mode is called in the sheet's own tabs, so the confirm step names
-// the thing the reader just tapped rather than an internal key.
-const MODE_LABEL = { month: "Month", days: "Days", term: "Allowance" };
+// What each mode does, in one line: under the tabs for the running mode, and
+// in the confirm step for the one just tapped.
+const MODE_LINE = {
+  month: "Runs from the 1st to the end of each month.",
+  days: "Runs for as many days as you pick, like a fortnight.",
+  term: "One lump sum, spread over several months.",
+};
 
 /**
  * Budget Period: which of the three modes the budget runs in, and the form for
@@ -318,19 +322,15 @@ export default function BudgetPeriodSheet({ open, onClose }) {
         </div>
 
         {/* Switching modes re-scores every day you've logged, because the
-            streak resolves each one against whichever mode is current. It's
-            been true since days mode shipped, but a six-month allowance makes
-            it dramatic — a best streak can read 51 in Month and 8 in
-            Allowance — and with nothing said, that looks like lost data.
-
-            It sits above the tabs now: below them it was a footnote you read
-            after committing, which is the wrong order for a warning. */}
+            streak resolves each one against whichever mode is current. A
+            six-month allowance makes it dramatic — a best streak can read 51
+            in Month and 8 in Allowance — and unsaid, that looks like lost
+            data. Said here, where you're about to do it, and nowhere else. */}
         {pendingMode ? (
           <div className="space-y-2 rounded-md bg-surface-2 p-3">
+            <p className="text-[13px] leading-relaxed text-ink">{MODE_LINE[pendingMode]}</p>
             <p className="text-[12.5px] leading-relaxed text-ink-2">
-              Switching to {MODE_LABEL[pendingMode]} re-scores your streak
-              against the new windows. Your entries never change, and
-              switching back restores the old figures.
+              Your streak is re-scored. Entries stay, and switching back undoes it.
             </p>
             <div className="grid grid-cols-2 gap-2">
               <Button
@@ -346,10 +346,7 @@ export default function BudgetPeriodSheet({ open, onClose }) {
             </div>
           </div>
         ) : (
-          <p className="text-[12px] leading-relaxed text-ink-3">
-            Changing this re-scores your streak against the new windows. Your
-            entries never change, and switching back restores the old figures.
-          </p>
+          <p className="text-[13px] leading-relaxed text-ink-3">{MODE_LINE[period.mode]}</p>
         )}
 
         {/* Everything under the mode: the form the setup guide points at. */}
@@ -368,16 +365,7 @@ export default function BudgetPeriodSheet({ open, onClose }) {
               onDelete={handleDeleteTerm}
               onSave={period.term ? handleUpdateTerm : handleStartTerm}
             />
-          ) : !isDays ? (
-            <p className="text-[13px] leading-relaxed text-ink-3">
-              Your budget runs from the 1st to the last day of each calendar
-              month, and your daily budget is what's left spread over the days
-              remaining. Switch to <strong>Days</strong> if your allowance covers
-              something other than a month — a fortnight, or five weeks. Switch to{" "}
-              <strong>Allowance</strong> if one lump sum has to last several
-              months.
-            </p>
-          ) : (
+          ) : isDays ? (
             <>
               {period.current ? (
                 <div className="space-y-4">
@@ -431,7 +419,7 @@ export default function BudgetPeriodSheet({ open, onClose }) {
                             })
                           : "—"}
                       </strong>
-                      . Your daily budget is recalculated from what&apos;s left.
+                      .
                     </p>
                   </LengthField>
 
@@ -451,15 +439,14 @@ export default function BudgetPeriodSheet({ open, onClose }) {
                     <div className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3">
                       <p className="text-[12px] leading-relaxed text-ink-3">
                         Remove <strong>{formatPeriodLabel(period.current)}</strong>?
-                        Its days stop being budgeted and drop out of your streak.
-                        <strong> Your transactions are kept</strong> and still
-                        count on Stats.
+                        Its days leave your streak.{" "}
+                        <strong>Transactions are kept.</strong>
                       </p>
                       <div className="flex gap-2">
                         <Button
                           variant="outline"
                           size="sm"
-                          className="flex-1"
+                          className="h-11 flex-1"
                           disabled={savingPeriod}
                           onClick={() => setConfirmDeleteId(null)}
                         >
@@ -468,7 +455,7 @@ export default function BudgetPeriodSheet({ open, onClose }) {
                         <Button
                           variant="destructive"
                           size="sm"
-                          className="flex-1"
+                          className="h-11 flex-1"
                           disabled={savingPeriod}
                           onClick={() => handleDeletePeriod(period.current.id)}
                         >
@@ -480,7 +467,7 @@ export default function BudgetPeriodSheet({ open, onClose }) {
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(period.current.id)}
-                      className="w-full rounded-sm py-3 text-center text-[13px] font-medium text-negative transition-colors duration-base ease-out hover:bg-negative/[0.08] active:bg-negative/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-negative"
+                      className="min-h-[44px] w-full rounded-sm py-3 text-center text-[13px] font-medium text-negative transition-colors duration-base ease-out hover:bg-negative/[0.08] active:bg-negative/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-negative"
                     >
                       Remove This Period
                     </button>
@@ -491,12 +478,11 @@ export default function BudgetPeriodSheet({ open, onClose }) {
                   {period.status === "lapsed" && period.previous && (
                     <div className="rounded-lg border border-hairline bg-surface-2 p-4">
                       <p className="text-[13px] leading-relaxed text-ink-3">
-                        Your last period ran{" "}
+                        Your last period,{" "}
                         <strong className="text-foreground">
                           {formatPeriodLabel(period.previous)}
-                        </strong>{" "}
-                        and has ended. Days since then aren't tracked until you
-                        start the next one.
+                        </strong>
+                        , has ended. Start another to keep tracking.
                       </p>
                     </div>
                   )}
@@ -571,7 +557,7 @@ export default function BudgetPeriodSheet({ open, onClose }) {
                   <p className="text-overline text-ink-3">
                     Past periods
                   </p>
-                  <ul className="space-y-1.5">
+                  <ul>
                     {pastPeriods.slice(0, 5).map((p) => (
                       <li key={p.id}>
                         {confirmDeleteId === p.id ? (
@@ -585,7 +571,7 @@ export default function BudgetPeriodSheet({ open, onClose }) {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-7 flex-1 text-xs"
+                                className="h-11 flex-1"
                                 disabled={savingPeriod}
                                 onClick={() => setConfirmDeleteId(null)}
                               >
@@ -594,7 +580,7 @@ export default function BudgetPeriodSheet({ open, onClose }) {
                               <Button
                                 variant="destructive"
                                 size="sm"
-                                className="h-7 flex-1 text-xs"
+                                className="h-11 flex-1"
                                 disabled={savingPeriod}
                                 onClick={() => handleDeletePeriod(p.id)}
                               >
@@ -615,7 +601,7 @@ export default function BudgetPeriodSheet({ open, onClose }) {
                               type="button"
                               onClick={() => setConfirmDeleteId(p.id)}
                               aria-label={`Remove ${formatPeriodLabel(p)}`}
-                              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-negative/[0.08] active:bg-negative/[0.14] hover:text-negative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-negative"
+                              className="-mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-negative/[0.08] active:bg-negative/[0.14] hover:text-negative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-negative"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -627,7 +613,7 @@ export default function BudgetPeriodSheet({ open, onClose }) {
                 </div>
               )}
             </>
-          )}
+          ) : null}
         </div>
       </motion.div>
     </BottomSheet>
@@ -642,7 +628,7 @@ function ModeTab({ active, disabled, onClick, label, tour }) {
       disabled={disabled}
       aria-pressed={active}
       data-tour={tour}
-      className={`relative rounded-[9px] px-3 py-1.5 text-center text-[13px] transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+      className={`relative min-h-[44px] rounded-[9px] px-3 py-1.5 text-center text-[13px] transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
         active
           ? "font-semibold text-ink"
           : "font-medium text-ink-3 hover:text-ink-2 active:opacity-60"
@@ -699,10 +685,8 @@ function TermPanel({
       )}
 
       <p className="text-[13px] leading-relaxed text-ink-3">
-        For one lump sum that has to last a while. Log the money as income the
-        way you always would, and it gets spread across the months it covers —
-        spend more one month and the rest shrink to match, spend less and they
-        grow.
+        Log the money as income. Each month gets a share, and overspending
+        shrinks the rest.
       </p>
 
       <div className="space-y-2">
@@ -730,7 +714,7 @@ function TermPanel({
           disabled={disabled}
           onChange={(e) => onMonths(e.target.value)}
         />
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex gap-1.5">
           {[3, 4, 6, 12].map((n) => (
             <button
               key={n}
@@ -738,7 +722,7 @@ function TermPanel({
               disabled={disabled}
               aria-pressed={monthCount === n}
               onClick={() => onMonths(String(n))}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`min-h-[44px] min-w-[44px] flex-auto whitespace-nowrap rounded-full border px-1 text-xs font-medium transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 monthCount === n
                   ? "border-transparent bg-ink text-surface"
                   : "border-hairline-strong text-ink-2 hover:bg-surface-2 active:bg-surface-3"
@@ -780,7 +764,7 @@ function TermPanel({
             type="button"
             onClick={onConfirm}
             disabled={disabled}
-            className="w-full rounded-sm py-1 text-[12.5px] font-medium text-ink-3 transition-colors hover:text-negative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-h-[44px] w-full rounded-sm text-[12.5px] font-medium text-ink-3 transition-colors hover:text-negative active:bg-negative/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Remove This Allowance
           </button>
@@ -810,7 +794,7 @@ function LengthField({ id, value, onChange, disabled, children }) {
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
       />
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex gap-1.5">
         {[7, 14, 15, 30].map((n) => (
           <button
             key={n}
@@ -818,7 +802,7 @@ function LengthField({ id, value, onChange, disabled, children }) {
             disabled={disabled}
             aria-pressed={Number(value) === n}
             onClick={() => onChange(String(n))}
-            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            className={`min-h-[44px] min-w-[44px] flex-auto whitespace-nowrap rounded-full border px-1 text-xs font-medium transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               Number(value) === n
                 ? "border-transparent bg-ink text-surface"
                 : "border-hairline-strong text-ink-2 hover:bg-surface-2 active:bg-surface-3"
