@@ -414,7 +414,9 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
             className="mt-2.5 bg-surface"
           />
           <p className="mb-2 mt-3.5 text-overline text-ink-3">Colour</p>
-          <div className="flex flex-wrap gap-2.5">
+          {/* 14px apart so each swatch's 44px tap area has room; the slight
+              pull into the panel's padding keeps all six on one line at 320. */}
+          <div className="-mx-1 flex flex-wrap gap-3.5">
             {CUSTOM_COLOR_OPTIONS.map((col) => (
               <button
                 type="button"
@@ -425,7 +427,8 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
                 // Ringed in ink with a gap in the panel's own surface, so the
                 // marker reads at every hue — a border in the swatch colour
                 // disappears on the swatch it's marking.
-                className="h-[30px] w-[30px] rounded-[9px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2"
+                // The after: box carries the tap out to 44px; the swatch stays 30.
+                className="relative h-[30px] w-[30px] rounded-[9px] transition after:absolute after:-inset-[7px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2"
                 style={{
                   backgroundColor: col,
                   boxShadow:
@@ -441,7 +444,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
               type="button"
               variant="ghost"
               onClick={picker.resetNew}
-              className="h-10 flex-1 bg-surface text-sm"
+              className="h-11 flex-1 bg-surface text-sm"
             >
               Cancel
             </Button>
@@ -449,7 +452,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
               type="button"
               onClick={handleAddCategory}
               disabled={!picker.newName.trim() || picker.saving}
-              className="h-10 flex-1 text-sm"
+              className="h-11 flex-1 text-sm"
             >
               {picker.saving ? "Creating…" : "Create"}
             </Button>

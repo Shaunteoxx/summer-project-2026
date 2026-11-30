@@ -35,6 +35,7 @@ export const SCREENS = [
   }),
   sheet("entry-expense", "/transactions", entry()),
   sheet("entry-income", "/transactions", entry(text("Income"))),
+  sheet("entry-new-category", "/transactions", entry(text("New"))),
   sheet("entry-calculator", "/transactions", entry(css('[aria-label^="Amount,"]'))),
   sheet("entry-account-picker", "/transactions", entry(css('[aria-label^="Paid from:"]'))),
   sheet("entry-edit", "/transactions", [css('button[aria-label="Edit Kopi"]')]),
