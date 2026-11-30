@@ -211,6 +211,7 @@ describe("the daily calendar", () => {
 
     const user = userEvent.setup();
     await user.click(await screen.findByLabelText(/^4 Mar: spent/));
+    await user.click(screen.getByTestId("day-strip"));
 
     const sheet = within(await screen.findByRole("dialog"));
     expect(sheet.getByText("Transport")).toBeInTheDocument();

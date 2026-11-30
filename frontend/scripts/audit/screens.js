@@ -44,7 +44,7 @@ export const SCREENS = [
   page("tracker", "/tracker"),
   page("tracker-new", "/tracker", { user: "new" }),
   page("tracker-chart", "/tracker", { steps: [css('[aria-label="Chart view"]')] }),
-  sheet("tracker-day", "/tracker", [css("button.aspect-square:not([disabled])")]),
+  sheet("tracker-day", "/tracker", [css('[data-testid="day-strip"]')]),
 
   page("stats", "/stats"),
   page("stats-per-month", "/stats", { steps: [text("Per Month")] }),

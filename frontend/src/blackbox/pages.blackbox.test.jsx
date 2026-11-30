@@ -414,8 +414,9 @@ describe("tracker page", () => {
     expect(pageText()).toMatch(/Reserved\s*\$50\.00/);
     expect(pageText()).toMatch(/Spent\s*\$47\.00/);
     expect(pageText()).toMatch(/Income\s*\$700\.00/);
-    expect(pageText()).toMatch(/25\s*\$35\.00/); // 25 Feb's cell
-    expect(pageText()).toMatch(/28\s*\$12\.00/);
+    // Cells name their day's spending but don't print it (ADR 0014).
+    expect(screen.getByLabelText(/^25 Feb: spent \$35\.00/)).toHaveTextContent(/^25$/);
+    expect(screen.getByLabelText(/^28 Feb: spent \$12\.00/)).toHaveTextContent(/^28$/);
   });
 
   it("today's budget is the figure the streak endpoint gave — the same as Home's", async () => {
@@ -448,6 +449,8 @@ describe("tracker page", () => {
     const cell = screen.getAllByRole("button").find((b) => /25 Feb/.test(b.getAttribute("aria-label") || ""));
     expect(cell, "no calendar cell for 25 Feb").toBeTruthy();
     fireEvent.click(cell);
+    await settle(400);
+    fireEvent.click(screen.getByTestId("day-strip"));
     await settle(400);
     expect(screen.getByRole("dialog")).toHaveTextContent("Groceries run");
     expect(screen.getByRole("dialog")).not.toHaveTextContent("Bubble tea");

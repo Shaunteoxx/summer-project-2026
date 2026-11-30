@@ -197,6 +197,7 @@ describe("income", () => {
   it("lists the day's income under the spending in its sheet", async () => {
     renderStats();
     await userEvent.click(screen.getByLabelText(/^1 Sep:/));
+    await userEvent.click(screen.getByTestId("day-strip"));
 
     const sheet = screen.getByRole("dialog");
     expect(within(sheet).getByText("Lunch")).toBeInTheDocument();
@@ -210,6 +211,7 @@ describe("income", () => {
   it("opens an income-only day with no spending and its income listed", async () => {
     renderStats();
     await userEvent.click(screen.getByLabelText("3 Sep: spent $0.00, income $30.00"));
+    await userEvent.click(screen.getByTestId("day-strip"));
 
     const sheet = screen.getByRole("dialog");
     expect(within(sheet).getByText("No spending logged this day.")).toBeInTheDocument();
@@ -263,6 +265,7 @@ describe("restored days", () => {
   it("keeps the overspend in the day's sheet", async () => {
     renderRestored();
     await userEvent.click(screen.getByLabelText(/^3 Sep:/));
+    await userEvent.click(screen.getByTestId("day-strip"));
     const line = within(screen.getByRole("dialog")).getByText("Restored · $25.00 Over Budget");
     expect(line).toHaveClass("text-positive");
   });
@@ -270,7 +273,194 @@ describe("restored days", () => {
   it("says Over Budget for a day that wasn't restored", async () => {
     renderRestored();
     await userEvent.click(screen.getByLabelText(/^5 Sep:/));
+    await userEvent.click(screen.getByTestId("day-strip"));
     const line = within(screen.getByRole("dialog")).getByText("$10.00 Over Budget");
     expect(line).toHaveClass("text-negative");
+  });
+});
+
+// ADR 0014: cells carry only the date and the verdict. A tapped day shows its
+// figures in the strip under the calendar, and the strip opens the day sheet.
+describe("the selected-day strip", () => {
+  const strip = () => screen.getByTestId("day-strip");
+  const cell = (label) => screen.getByLabelText(label);
+  const line = (text) => within(strip()).getByText(text);
+  const entry = (id, ymd, amount, type = "expense") => ({
+    _id: id,
+    type,
+    amount,
+    date: `${ymd}T00:00:00.000Z`,
+    description: `Entry ${id}`,
+    category: "Food",
+  });
+
+  const period = makePeriod("2026-09-01", 30);
+  const transactions = [
+    entry("a", "2026-09-08", 30),
+    entry("b", "2026-09-08", 9.8),
+    entry("c", "2026-09-08", 100, "income"),
+    entry("d", "2026-09-15", 4.5),
+  ];
+  const spend = { "2026-09-08": 39.8, "2026-09-15": 4.5 };
+  const renderStrip = (props = {}) =>
+    render(
+      <DailySpendingCard
+        transactions={transactions}
+        income={3000}
+        period={period}
+        periodDays={makePeriodDays(period, spend)}
+        todayBudget={20}
+        {...props}
+      />
+    );
+
+  it("starts on today", () => {
+    renderStrip();
+    expect(line("Tue 15 Sep")).toBeInTheDocument();
+    expect(line("$4.50")).toBeInTheDocument();
+    expect(line("Within that day's $20.00 budget · 1 entry")).toBeInTheDocument();
+    expect(cell("15 Sep: spent $4.50, within budget")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("prints no amounts in the cells", () => {
+    renderStrip();
+    expect(cell("8 Sep: spent $39.80, over budget, income $100.00")).toHaveTextContent(/^8$/);
+    expect(cell("15 Sep: spent $4.50, within budget")).toHaveTextContent(/^15$/);
+  });
+
+  it("moves to the tapped day without opening the sheet", async () => {
+    renderStrip();
+    await userEvent.click(cell("8 Sep: spent $39.80, over budget, income $100.00"));
+
+    expect(line("Tue 8 Sep")).toBeInTheDocument();
+    expect(line("$39.80")).toHaveClass("text-negative");
+    expect(line("$19.80 over that day's $20.00 budget · 3 entries")).toBeInTheDocument();
+    expect(cell("8 Sep: spent $39.80, over budget, income $100.00")).toHaveAttribute("aria-pressed", "true");
+    expect(cell("15 Sep: spent $4.50, within budget")).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("opens the day sheet from the strip", async () => {
+    renderStrip();
+    await userEvent.click(cell("8 Sep: spent $39.80, over budget, income $100.00"));
+    await userEvent.click(strip());
+
+    const sheet = screen.getByRole("dialog");
+    expect(within(sheet).getByText("Entry a")).toBeInTheDocument();
+    expect(within(sheet).queryByText("Entry d")).not.toBeInTheDocument();
+  });
+
+  it("describes a $0 day", async () => {
+    renderStrip();
+    await userEvent.click(cell("2 Sep: spent $0.00, within budget"));
+    expect(line("$0.00")).toBeInTheDocument();
+    expect(line("Within that day's $20.00 budget · No entries")).toBeInTheDocument();
+  });
+
+  it("describes a restored day", async () => {
+    renderStrip({
+      periodDays: makePeriodDays(period, spend).map((d) =>
+        d.date === "2026-09-08" ? { ...d, status: "saved" } : d
+      ),
+    });
+    await userEvent.click(cell("8 Sep: spent $39.80, over budget, restored, income $100.00"));
+    expect(line("Restored · $19.80 over that day's $20.00 budget · 3 entries")).toBeInTheDocument();
+    expect(line("$39.80")).not.toHaveClass("text-negative");
+  });
+
+  it("says a day before the period started had no budget", async () => {
+    renderStrip({
+      periodDays: makePeriodDays(period, spend).filter((d) => d.date >= "2026-09-10"),
+    });
+    await userEvent.click(cell("8 Sep: spent $39.80, income $100.00"));
+    expect(line("No budget that day · 3 entries")).toBeInTheDocument();
+  });
+
+  // No streak figures at all (Stats, or the streak request failing) isn't the
+  // same as knowing a day had no budget, so the strip doesn't claim it.
+  it("says nothing about budgets when there are none to know", () => {
+    renderStrip({ periodDays: [], income: 0 });
+    expect(line("1 entry")).toBeInTheDocument();
+    expect(line("$4.50")).toBeInTheDocument();
+    expect(strip()).not.toHaveTextContent("budget");
+  });
+
+  it("keeps a huge amount whole", () => {
+    renderStrip({
+      periodDays: makePeriodDays(period, { "2026-09-15": 123456789.5 }),
+    });
+    expect(line("$123,456,789.50")).toBeInTheDocument();
+    expect(line("$123,456,769.50 over that day's $20.00 budget · 1 entry")).toBeInTheDocument();
+  });
+
+  it("selects the first and last day of a month", async () => {
+    renderStrip({
+      period: makePeriod("2026-08-01", 31),
+      transactions: [entry("h", "2026-08-15", 3)],
+      periodDays: [],
+      income: 0,
+    });
+    // No today on this page, so nothing is selected until a day is tapped.
+    expect(screen.queryByTestId("day-strip")).not.toBeInTheDocument();
+    await userEvent.click(cell("1 Aug: spent $0.00"));
+    expect(screen.queryByTestId("day-strip")).toBeInTheDocument();
+    expect(line("Sat 1 Aug")).toBeInTheDocument();
+    await userEvent.click(cell("31 Aug: spent $0.00"));
+    expect(line("Mon 31 Aug")).toBeInTheDocument();
+  });
+
+  it("handles a month starting on the last weekday column, and February", async () => {
+    // 1 Aug 2026 is a Saturday; February 2026 has 28 days.
+    const feb = renderStrip({
+      period: makePeriod("2026-02-01", 28),
+      transactions: [entry("e", "2026-02-28", 12)],
+      periodDays: [],
+      income: 0,
+    });
+    expect(dayButtons()).toHaveLength(28);
+    await userEvent.click(cell("28 Feb: spent $12.00"));
+    expect(line("Sat 28 Feb")).toBeInTheDocument();
+    feb.unmount();
+
+    renderStrip({
+      period: makePeriod("2026-08-01", 31),
+      transactions: [entry("f", "2026-08-01", 7)],
+      periodDays: [],
+      income: 0,
+    });
+    await userEvent.click(cell("1 Aug: spent $7.00"));
+    expect(line("Sat 1 Aug")).toBeInTheDocument();
+  });
+
+  it("names the year of a day outside this one", async () => {
+    renderStrip({
+      period: makePeriod("2025-12-01", 31),
+      transactions: [entry("g", "2025-12-31", 7)],
+      periodDays: [],
+      income: 0,
+    });
+    await userEvent.click(cell("31 Dec: spent $7.00"));
+    expect(line("Wed 31 Dec 2025")).toBeInTheDocument();
+  });
+
+  it("goes with the page: no strip for a day that isn't on it", async () => {
+    renderStrip({ period: makePeriod("2026-08-01", 151) });
+    expect(line("Tue 15 Sep")).toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText("Previous month"));
+    expect(screen.queryByTestId("day-strip")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText("Next month"));
+    expect(line("Tue 15 Sep")).toBeInTheDocument();
+  });
+
+  it("is a calendar thing: the chart has none", async () => {
+    renderStrip();
+    await userEvent.click(screen.getByLabelText("Chart view"));
+    expect(screen.queryByTestId("day-strip")).not.toBeInTheDocument();
+  });
+
+  it("is absent in a month with no entries", () => {
+    renderStrip({ transactions: [], periodDays: makePeriodDays(period) });
+    expect(screen.getByText(/^No spending logged yet this period\./)).toBeInTheDocument();
+    expect(screen.queryByTestId("day-strip")).not.toBeInTheDocument();
   });
 });

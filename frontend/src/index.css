@@ -484,7 +484,7 @@
   }
 
   /* A restored day in the spending calendar: diagonal lines laid over its
-     green tint. Faint on purpose — the 9px amount sits on top of them, and at
+     green tint. Faint on purpose — the day's date sits on top of them, and at
      a stronger weight the lines started running through it. Takes the text
      colour's token, so it follows light and dark. */
   .hatch-restored {

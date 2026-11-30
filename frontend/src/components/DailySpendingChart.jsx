@@ -32,7 +32,7 @@ function DayTick({ x, y, payload, days, today, axis, primary }) {
       x={x}
       y={y + 10}
       textAnchor="middle"
-      fontSize={10.5}
+      fontSize={12}
       fontWeight={isToday ? 600 : 400}
       fill={isToday ? primary : axis}
     >
@@ -77,7 +77,7 @@ export default function DailySpendingChart({
         <YAxis
           tickLine={false}
           axisLine={false}
-          fontSize={10.5}
+          fontSize={12}
           width={44}
           stroke={colors.axis}
           tickFormatter={(v) => `$${v}`}

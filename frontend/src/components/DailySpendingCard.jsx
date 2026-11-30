@@ -87,7 +87,9 @@ export default function DailySpendingCard({
   const [view, setView] = useState(
     () => localStorage.getItem(VIEW_KEY) || "calendar"
   );
-  const [selected, setSelected] = useState(null);
+  // The day whose sheet is open, and the day picked on the calendar.
+  const [sheetDay, setSheetDay] = useState(null);
+  const [picked, setPicked] = useState(null);
   const [page, setPage] = useState(null);
 
   const todayYmd = localToday();
@@ -115,7 +117,7 @@ export default function DailySpendingCard({
   const days = [];
   let totalSpent = 0;
   let elapsed = 0;
-  periodDayList(period).forEach((key, index) => {
+  periodDayList(period).forEach((key) => {
     const entry = budgetByDay.get(key);
     const txns = txnsByDay.get(key) ?? [];
     const incomeTxns = incomeByDay.get(key) ?? [];
@@ -131,12 +133,7 @@ export default function DailySpendingCard({
       budgetsAvailable && entry && !isFuture ? Math.max(0, entry.budget) : null;
     days.push({
       ymd: key,
-      index,
       day: date.getUTCDate(),
-      monthIdx: date.getUTCMonth(),
-      // First day of a month inside the period — the grid labels these so a
-      // period spanning two months stays readable.
-      startsMonth: date.getUTCDate() === 1,
       amount,
       budget,
       over: budget !== null && amount > budget + 1e-9,
@@ -169,6 +166,12 @@ export default function DailySpendingCard({
   const shownDays = pages[activePage]?.days ?? [];
   const pageSpent = shownDays.reduce((sum, d) => sum + d.amount, 0);
 
+  // Today until a day is tapped, so the strip is there from the start (no jump
+  // on the first tap) showing the day most often asked about. A page without the
+  // selected day has no strip.
+  const selectedYmd = picked ?? todayYmd;
+  const stripDay = shownDays.find((d) => d.ymd === selectedYmd && !d.isFuture);
+
   const switchView = (v) => {
     setView(v);
     localStorage.setItem(VIEW_KEY, v);
@@ -176,7 +179,9 @@ export default function DailySpendingCard({
 
   return (
     <motion.div variants={fadeUp} initial="initial" animate="animate">
-      <Card>
+      {/* Below 340px the card takes some of the page's margin: seven 44px days
+          don't fit otherwise. */}
+      <Card className="max-[339px]:-mx-2.5">
         <CardContent className="px-[18px] py-5">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -247,9 +252,20 @@ export default function DailySpendingCard({
                   <SpendingCalendar
                     days={shownDays}
                     budgetsAvailable={budgetsAvailable}
-                    showMonthTags={!paginated}
-                    onSelectDay={setSelected}
+                    selectedYmd={selectedYmd}
+                    onSelectDay={(day) => setPicked(day.ymd)}
                   />
+                  <div aria-live="polite">
+                    {stripDay && (
+                      <DayStrip
+                        day={stripDay}
+                        // No streak figures at all isn't "no budget": say nothing.
+                        budgetsKnown={periodDays.length > 0}
+                        withYear={stripDay.ymd.slice(0, 4) !== todayYmd.slice(0, 4)}
+                        onOpen={() => setSheetDay(stripDay)}
+                      />
+                    )}
+                  </div>
                 </div>
               ) : (
                 <div className={paginated ? "mt-2.5 h-52" : "mt-4 h-52"}>
@@ -263,14 +279,14 @@ export default function DailySpendingCard({
                       colors={colors}
                       todayYmd={todayYmd}
                       budgetsAvailable={budgetsAvailable}
-                      onSelectDay={setSelected}
+                      onSelectDay={setSheetDay}
                     />
                   </Suspense>
                 </div>
               )}
 
               {/* Legend / context */}
-              <div className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-t border-hairline pt-3.5 text-[11.5px] text-ink-3">
+              <div className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-t border-hairline pt-3.5 text-[12px] text-ink-3">
                 {budgetsAvailable &&
                   (view === "chart" ? (
                     <span className="flex items-center gap-1.5">
@@ -322,51 +338,51 @@ export default function DailySpendingCard({
 
       {/* Day detail sheet */}
       <BottomSheet
-        open={!!selected}
-        onClose={() => setSelected(null)}
-        title={selected ? formatDay(selected.ymd, { withYear: true }) : ""}
+        open={!!sheetDay}
+        onClose={() => setSheetDay(null)}
+        title={sheetDay ? formatDay(sheetDay.ymd, { withYear: true }) : ""}
       >
-        {selected && (
+        {sheetDay && (
           <div className="pb-2">
             <div className="flex items-center justify-between rounded-md bg-surface-2 p-3.5">
               <div>
-                <p className="text-[11.5px] text-ink-3">Spent</p>
+                <p className="text-[12px] text-ink-3">Spent</p>
                 <p className="num mt-1 text-[19px] font-medium">
-                  {formatMoney(selected.amount)}
+                  {formatMoney(sheetDay.amount)}
                 </p>
               </div>
-              {selected.budget !== null && (
+              {sheetDay.budget !== null && (
                 <div className="text-right">
-                  <p className="text-[11.5px] text-ink-3">Budget That Day</p>
+                  <p className="text-[12px] text-ink-3">Budget That Day</p>
                   <p className="num mt-1 text-[19px] font-medium">
-                    {formatMoney(selected.budget)}
+                    {formatMoney(sheetDay.budget)}
                   </p>
                 </div>
               )}
             </div>
 
-            {selected.budget !== null && (
+            {sheetDay.budget !== null && (
               <p
                 className={cn(
                   "mt-2.5 flex items-center gap-1.5 text-[13px] font-medium",
-                  selected.over && !selected.restored ? "text-negative" : "text-positive"
+                  sheetDay.over && !sheetDay.restored ? "text-negative" : "text-positive"
                 )}
               >
                 {/* A restored day still went over, so it keeps the figure — the
                     restore changed the streak, not what was spent. The shield is
                     the one Home's week strip uses for the same day. */}
-                {selected.restored && <Shield className="h-3.5 w-3.5" aria-hidden="true" />}
-                {selected.restored
-                  ? `Restored · ${formatMoney(selected.amount - selected.budget)} Over Budget`
-                  : selected.over
-                    ? `${formatMoney(selected.amount - selected.budget)} Over Budget`
+                {sheetDay.restored && <Shield className="h-3.5 w-3.5" aria-hidden="true" />}
+                {sheetDay.restored
+                  ? `Restored · ${formatMoney(sheetDay.amount - sheetDay.budget)} Over Budget`
+                  : sheetDay.over
+                    ? `${formatMoney(sheetDay.amount - sheetDay.budget)} Over Budget`
                     : "Within Budget"}
               </p>
             )}
 
             <div className="mt-3 max-h-64 space-y-2 overflow-y-auto">
-              {selected.txns.length > 0 ? (
-                selected.txns.map((t) => (
+              {sheetDay.txns.length > 0 ? (
+                sheetDay.txns.map((t) => (
                   <DayEntry key={t._id} entry={t} category={getCategory(t.category)} />
                 ))
               ) : (
@@ -376,10 +392,10 @@ export default function DailySpendingCard({
               )}
               {/* Below the spending and under its own heading, so it never
                   reads as part of the Spent figure above. */}
-              {selected.incomeTxns.length > 0 && (
+              {sheetDay.incomeTxns.length > 0 && (
                 <>
                   <p className="pt-2 text-[12px] font-medium text-ink-3">Income</p>
-                  {selected.incomeTxns.map((t) => (
+                  {sheetDay.incomeTxns.map((t) => (
                     <DayEntry key={t._id} entry={t} category={getCategory(t.category)} />
                   ))}
                 </>
@@ -410,6 +426,45 @@ function DayEntry({ entry, category }) {
   );
 }
 
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** The selected day's figures, under the calendar. Opens the day's sheet. */
+function DayStrip({ day, budgetsKnown, withYear, onOpen }) {
+  const count = day.txns.length + day.incomeTxns.length;
+  // Non-breaking spaces: a wrapped line never splits the count from its noun,
+  // or starts with the separator.
+  const entries = count === 0 ? "No\u00a0entries" : count === 1 ? "1\u00a0entry" : `${count}\u00a0entries`;
+  const verdict =
+    day.budget === null
+      ? budgetsKnown && "No budget that day"
+      : day.over
+        ? `${day.restored ? "Restored · " : ""}${formatMoney(day.amount - day.budget)} over that day's ${formatMoney(day.budget)} budget`
+        : `Within that day's ${formatMoney(day.budget)} budget`;
+  const weekday = WEEKDAYS[new Date(`${day.ymd}T00:00:00.000Z`).getUTCDay()];
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      data-testid="day-strip"
+      className="mt-3 flex min-h-[44px] w-full items-center gap-2 rounded-md border border-hairline bg-surface px-3.5 py-3 text-left transition-colors duration-base ease-out hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-surface-2"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-[15px] font-semibold tracking-[-0.01em]">
+          <span>{`${weekday} ${formatDay(day.ymd, { withYear })}`}</span>
+          <span className={cn("num break-all", day.over && !day.restored && "text-negative")}>
+            {formatMoney(day.amount)}
+          </span>
+        </span>
+        <span className="num mt-1 block text-[13px] leading-snug text-ink-2">
+          {verdict ? `${verdict}\u00a0· ${entries}` : entries}
+        </span>
+      </span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
+    </button>
+  );
+}
+
 function PagePicker({ label, spent, index, count, onChange }) {
   const step = (delta) => onChange(Math.min(count - 1, Math.max(0, index + delta)));
   return (
@@ -419,13 +474,13 @@ function PagePicker({ label, spent, index, count, onChange }) {
         onClick={() => step(-1)}
         disabled={index === 0}
         aria-label="Previous month"
-        className="flex h-[30px] w-[30px] items-center justify-center rounded-[9px] bg-surface-2 text-ink-2 transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong disabled:opacity-30 disabled:hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex h-11 w-11 items-center justify-center rounded-md bg-surface-2 text-ink-2 transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong disabled:opacity-30 disabled:hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ChevronLeft className="h-4 w-4" />
       </button>
       <div className="text-center">
         <p className="text-[14.5px] font-semibold leading-none tracking-[-0.01em]">{label}</p>
-        <p className="num mt-1 text-[11.5px] text-ink-3">
+        <p className="num mt-1 text-[12px] text-ink-3">
           {formatMoney(spent)} · {index + 1} of {count}
         </p>
       </div>
@@ -434,7 +489,7 @@ function PagePicker({ label, spent, index, count, onChange }) {
         onClick={() => step(1)}
         disabled={index === count - 1}
         aria-label="Next month"
-        className="flex h-[30px] w-[30px] items-center justify-center rounded-[9px] bg-surface-2 text-ink-2 transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong disabled:opacity-30 disabled:hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex h-11 w-11 items-center justify-center rounded-md bg-surface-2 text-ink-2 transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong disabled:opacity-30 disabled:hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ChevronRight className="h-4 w-4" />
       </button>
@@ -450,7 +505,7 @@ function ViewToggle({ active, onClick, icon: Icon, label }) {
       aria-label={label}
       aria-pressed={active}
       className={cn(
-        "flex h-7 w-9 items-center justify-center rounded-[9px] transition-colors duration-base ease-out",
+        "flex h-11 w-11 items-center justify-center rounded-[9px] transition-colors duration-base ease-out",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         active
           ? "bg-surface text-ink shadow-card dark:bg-surface-3"
