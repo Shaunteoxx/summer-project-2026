@@ -2,7 +2,7 @@
 // (further down) its labels and the date. Saving and the ledger are covered by
 // the page's suite.
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, waitForElementToBeRemoved } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitForElementToBeRemoved, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import AddTransactionSheet from "@/components/AddTransactionSheet";
@@ -37,6 +37,7 @@ vi.mock("@/hooks/useCategories", async () => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   mockAccounts = [];
 });
 
@@ -123,5 +124,108 @@ describe("the submit button says what's missing", () => {
       screen.getByRole("button", { name: "Amount, 1.80 dollars. Opens calculator." })
     ).toBeInTheDocument();
     expectOn("Save Changes");
+  });
+});
+
+// The device's clock, in local time. Month is 1-based.
+const at = (y, m, d, h = 12, min = 0) => {
+  vi.useFakeTimers({
+    toFake: ["Date", "setTimeout", "clearTimeout"],
+    now: new Date(y, m - 1, d, h, min),
+  });
+};
+
+const dateInput = () => screen.getByLabelText("Date");
+const pickDate = (value) => fireEvent.change(dateInput(), { target: { value } });
+
+describe("the date reads like a person would say it", () => {
+  it.each([
+    ["2026-11-16", "Today, 16 Nov"],
+    ["2026-11-15", "Yesterday, 15 Nov"],
+    ["2026-11-12", "12 Nov"],
+    ["2026-11-17", "17 Nov"],
+    ["2025-11-12", "12 Nov 2025"],
+    ["2026-09-03", "3 Sep"],
+  ])("shows %s as %s, following the field as it changes", (value, shown) => {
+    at(2026, 11, 16);
+    open();
+
+    pickDate(value);
+
+    expect(screen.getByText(shown)).toBeInTheDocument();
+    expect(dateInput()).toHaveValue(value);
+  });
+
+  it("asks for a date when the field is emptied", () => {
+    at(2026, 11, 16);
+    open();
+
+    pickDate("");
+
+    expect(screen.getByText("Choose a date")).toBeInTheDocument();
+  });
+
+  // The entry keeps the day it was drafted for, so the words have to move.
+  it.each([
+    [[2026, 11, 16], "Today, 16 Nov", "Yesterday, 16 Nov", "2026-11-16"],
+    [[2026, 12, 31], "Today, 31 Dec", "Yesterday, 31 Dec", "2026-12-31"],
+  ])("follows the device's day past midnight while the sheet is open (%j)", (day, before, after, saved) => {
+    at(...day, 23, 59);
+    open();
+    expect(screen.getByText(before)).toBeInTheDocument();
+
+    act(() => vi.advanceTimersByTime(2 * 60 * 1000));
+
+    expect(screen.getByText(after)).toBeInTheDocument();
+    expect(dateInput()).toHaveValue(saved);
+  });
+
+  it("catches up when the app comes back to the front, timers having slept", () => {
+    at(2026, 11, 16);
+    open();
+
+    vi.setSystemTime(new Date(2026, 10, 18, 9, 0));
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    expect(screen.getByText("16 Nov")).toBeInTheDocument();
+  });
+});
+
+describe("the fields carry visible labels", () => {
+  it.each([
+    ["Description", "Description"],
+    ["Date", "Date"],
+  ])("ties the %s label to its field", (text, name) => {
+    open();
+
+    const label = screen.getByText(text, { selector: "label" });
+    expect(label.control).toBe(screen.getByLabelText(name, { selector: "input" }));
+  });
+
+  it("says the description is optional", () => {
+    open();
+
+    expect(screen.getByText("Description", { selector: "label" })).toHaveTextContent(
+      "Description · optional"
+    );
+  });
+
+  it("ties the Account label to the account field", () => {
+    mockAccounts = [{ id: "a1", name: "DBS", color: "#888" }];
+    open();
+
+    expect(screen.getByText("Account", { selector: "label" }).control).toBe(
+      screen.getByRole("button", { name: "Paid from: DBS. Choose account" })
+    );
+  });
+
+  it("keeps the date a real input, reachable by keyboard", () => {
+    open();
+
+    expect(dateInput()).toHaveAttribute("type", "date");
+    expect(dateInput()).not.toHaveAttribute("tabindex", "-1");
+    expect(dateInput()).not.toHaveAttribute("aria-hidden");
   });
 });

@@ -4,7 +4,8 @@
  * AddTransactionSheet holds the state and the saving; these hold no state.
  */
 import { fetchStreak } from "@/api/endpoints";
-import { localToday, ordinal } from "@/lib/utils";
+import { addDaysYmd, dayFromYmd } from "@/lib/period";
+import { localToday, monthName, ordinal } from "@/lib/utils";
 
 export const emptyForm = (accountId = "") => ({
   description: "",
@@ -15,6 +16,21 @@ export const emptyForm = (accountId = "") => ({
   paidBack: "",
   paidBackAccountId: "",
 });
+
+/**
+ * The entry's date in words: "Today, 16 Nov", "Yesterday, 15 Nov", "12 Nov",
+ * with the year only once it isn't this one. `value` is the field's day key,
+ * the one the entry is saved under, and `today` the device's.
+ */
+export function dateLabel(value, today) {
+  const date = dayFromYmd(value);
+  if (Number.isNaN(date.getTime())) return "Choose a date";
+
+  const day = `${date.getUTCDate()} ${monthName(date.getUTCMonth()).slice(0, 3)}`;
+  if (value === today) return `Today, ${day}`;
+  if (value === addDaysYmd(today, -1)) return `Yesterday, ${day}`;
+  return value.slice(0, 4) === today.slice(0, 4) ? day : `${day} ${date.getUTCFullYear()}`;
+}
 
 /**
  * What a "repeat this" rule would do, worked out from the entry being added.

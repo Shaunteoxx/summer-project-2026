@@ -2,9 +2,20 @@ import { motion } from "framer-motion";
 
 import FieldError from "@/components/FieldError";
 import { AccountOptions, AccountSelect } from "@/components/EntryFields";
-import { FIELD } from "@/components/ui/field";
+import { FIELD, FIELD_LABEL } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useLocalToday } from "@/hooks/useLocalToday";
+import { dateLabel } from "@/lib/entryDraft";
 import { cn } from "@/lib/utils";
+
+/** A click on a computer only focuses the day segment; ask for the calendar. */
+const openPicker = (e) => {
+  try {
+    e.currentTarget.showPicker?.();
+  } catch {
+    // Refused (a cross-origin frame): the input still takes typing.
+  }
+};
 
 /**
  * The entry's description, date and account, the three facts that are usually
@@ -23,6 +34,7 @@ export default function EntryDetails({
   setPickerOpen,
   onChange,
 }) {
+  const today = useLocalToday();
   /**
    * The description's return key just puts the keyboard away.
    *
@@ -38,55 +50,64 @@ export default function EntryDetails({
     e.currentTarget.blur();
   };
 
-  // Three fields, no labels above them. The description carries the
-  // name that will be saved as its placeholder, and the date and
-  // account show their own values — a label over each would be a third
-  // row of text saying what the row already says.
-  return (
-    <div className="space-y-2.5" data-tour="entry.details">
-      <Input
-        id="description"
-        aria-label="Description"
-        // Once a category is picked the placeholder becomes the name
-        // that will actually be saved, so the fallback is visible
-        // rather than a surprise in the ledger.
-        placeholder={
-          form.category ||
-          (type === "income" ? "e.g. Monthly allowance" : "e.g. Lunch")
-        }
-        value={form.description}
-        maxLength={120}
-        className={FIELD}
-        enterKeyHint="done"
-        onKeyDown={handleDescriptionKeyDown}
-        onChange={(e) => onChange({ description: e.target.value })}
-      />
-      {/* Side by side when they fit, stacked when they don't — a wrapping
-          flex row, not a two-column grid.
+  const label = cn("mb-1.5 block", FIELD_LABEL);
 
-          The grid was the bug: its tracks were sized off the date input,
-          which on iOS is a native control that refuses to shrink, so it
-          overflowed its column and sat on the account field. Dropping the
-          native appearance (see index.css) makes it shrink, and this makes
-          the point moot either way — anything that still can't fit in half
-          the width pushes the account onto its own line instead of
-          overlapping it. Correctness first; the row is the nice-to-have. */}
+  return (
+    <div className="space-y-3" data-tour="entry.details">
+      <div>
+        <label htmlFor="description" className={label}>
+          Description <span className="font-normal text-ink-3">· optional</span>
+        </label>
+        <Input
+          id="description"
+          aria-label="Description"
+          // Once a category is picked the placeholder becomes the name
+          // that will actually be saved, so the fallback is visible
+          // rather than a surprise in the ledger.
+          placeholder={
+            form.category ||
+            (type === "income" ? "e.g. Monthly allowance" : "e.g. Lunch")
+          }
+          value={form.description}
+          maxLength={120}
+          className={FIELD}
+          enterKeyHint="done"
+          onKeyDown={handleDescriptionKeyDown}
+          onChange={(e) => onChange({ description: e.target.value })}
+        />
+      </div>
+      {/* Side by side when they fit, stacked when they don't — a wrapping
+          flex row, not a two-column grid. Neither the date's words nor an
+          account's name gets cut to stay in half a row: a long one takes a
+          line of its own. */}
       <div className="flex flex-wrap items-start gap-2.5">
-        <motion.div animate={shake} className="flex-1 basis-[9rem]">
-          <Input
-            id="date"
-            type="date"
-            aria-label="Date"
-            value={form.date}
-            required
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? "tx-date-error" : undefined}
+        <motion.div animate={shake} className="flex-1 basis-[8rem]">
+          <label htmlFor="date" className={cn(label, error && "text-negative")}>
+            Date
+          </label>
+          {/* The words are drawn; the real date input lies over them, unseen,
+              so a tap or a keyboard still reaches the native picker. */}
+          <div
             className={cn(
               FIELD,
-              error && "border-destructive focus-visible:ring-destructive"
+              "relative flex items-center whitespace-nowrap px-3.5 text-[15px] transition-colors duration-base ease-out focus-within:ring-2 focus-within:ring-ring has-[:active]:bg-surface-3",
+              error && "border-destructive"
             )}
-            onChange={(e) => onChange({ date: e.target.value })}
-          />
+          >
+            <span aria-hidden="true">{dateLabel(form.date, today)}</span>
+            <input
+              id="date"
+              type="date"
+              value={form.date}
+              required
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? "tx-date-error" : undefined}
+              // 16px, or iOS zooms the page as it takes focus.
+              className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0"
+              onChange={(e) => onChange({ date: e.target.value })}
+              onClick={openPicker}
+            />
+          </div>
           {error && (
             <FieldError id="tx-date-error">{error}</FieldError>
           )}
@@ -98,14 +119,19 @@ export default function EntryDetails({
             isn't. Hidden entirely for anyone with no accounts, so the
             form is exactly as it was for them. */}
         {choice.available && (
-          <AccountSelect
-            type={type}
-            choice={choice}
-            open={pickerOpen}
-            onToggle={() => setPickerOpen((v) => !v)}
-            className="flex-1 basis-[9rem]"
-            data-tour="entry.account"
-          />
+          <div className="min-w-[8rem] max-w-full flex-auto">
+            <label htmlFor="account" className={label}>
+              Account
+            </label>
+            <AccountSelect
+              id="account"
+              type={type}
+              choice={choice}
+              open={pickerOpen}
+              onToggle={() => setPickerOpen((v) => !v)}
+              data-tour="entry.account"
+            />
+          </div>
         )}
       </div>
 
