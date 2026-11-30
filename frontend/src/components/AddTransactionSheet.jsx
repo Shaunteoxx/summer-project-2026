@@ -19,6 +19,7 @@ import { useAccounts } from "@/hooks/useAccounts";
 import { useEntrySave } from "@/hooks/useEntrySave";
 import { useEntryTip } from "@/hooks/useEntryTip";
 import { haptic } from "@/lib/haptics";
+import { cn } from "@/lib/utils";
 import { SHAKE } from "@/animations/variants";
 import { emptyForm, formFrom, readDraft } from "@/lib/entryDraft";
 
@@ -236,6 +237,10 @@ export default function AddTransactionSheet({
     onSaved,
     onFailed,
   });
+  // The button says what's missing rather than waiting to be refused. It is
+  // `aria-disabled`, not `disabled`: a tap on it still sends nothing, and
+  // lights up every field that needs filling.
+  const noAmount = form.amount === "";
   return (
   <BottomSheet
     open={type !== null}
@@ -353,12 +358,21 @@ export default function AddTransactionSheet({
             reserved for being over budget. */}
         <Button
           type="submit"
-          className="w-full"
+          className={cn(
+            "w-full",
+            // Plainly off, not a faded "on": it carries words to be read.
+            noAmount && "bg-surface-3 text-ink-3 hover:bg-surface-3 active:bg-surface-3"
+          )}
+          aria-disabled={noAmount || undefined}
+          // No press feedback on a button that is off.
+          {...(noAmount && { whileTap: undefined })}
           data-tour="entry.submit"
           aria-describedby={formError ? "transaction-form-error" : undefined}
           disabled={submitting}
         >
-          {isEdit
+          {noAmount
+            ? "Enter an amount"
+            : isEdit
             ? submitting
               ? "Saving…"
               : "Save Changes"

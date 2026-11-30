@@ -3,6 +3,7 @@ import { HandCoins, X } from "lucide-react";
 
 import FieldError from "@/components/FieldError";
 import { AccountOptions, AccountSelect } from "@/components/EntryFields";
+import { FIELD_BUTTON } from "@/components/ui/field";
 import { cn, countedAmount, extraPaidBack, formatMoney } from "@/lib/utils";
 
 /**
@@ -45,8 +46,9 @@ export default function PaidBackField({
           aria-invalid={Boolean(error)}
           aria-describedby={error ? "tx-paid-back-error" : undefined}
           className={cn(
-            "flex h-[46px] w-full min-w-0 flex-1 basis-[9rem] items-center gap-2.5 rounded-md bg-surface-2 px-3.5 text-sm transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            error && "ring-2 ring-negative"
+            FIELD_BUTTON,
+            "flex-1 basis-[9rem]",
+            error && "border-negative"
           )}
         >
           <HandCoins className="h-[15px] w-[15px] shrink-0 text-ink-3" />
@@ -114,7 +116,7 @@ export default function PaidBackField({
                 onChange({ paidBack: "", paidBackAccountId: "" });
                 setPickerOpen(false);
               }}
-              className="-my-1 flex shrink-0 items-center gap-1 rounded-sm px-1 py-1 font-medium text-ink-3 hover:text-ink active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="-my-3 flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-sm px-1 font-medium text-ink-3 hover:text-ink active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="h-3.5 w-3.5" />
               Remove

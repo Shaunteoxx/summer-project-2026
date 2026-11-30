@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 
 import { haptic } from "@/lib/haptics";
+import { cn } from "@/lib/utils";
 
 /**
  * A labelled on/off setting: title, supporting text, and a switch, with the
@@ -29,6 +30,7 @@ export default function SwitchRow({
   disabled,
   // Drawn instead of the switch when its position isn't known.
   placeholder,
+  className,
 }) {
   const id = useId();
 
@@ -44,11 +46,11 @@ export default function SwitchRow({
         haptic();
         onChange(!checked);
       }}
-      className={`group flex w-full items-center gap-4 rounded-xl border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 ${
-        checked
-          ? "border-hairline-strong bg-surface-2"
-          : "border-hairline-strong hover:bg-surface-2 active:bg-surface-3"
-      }`}
+      className={cn(
+        "group flex w-full items-center gap-4 rounded-xl border border-hairline-strong p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
+        checked ? "bg-surface-2" : "hover:bg-surface-2 active:bg-surface-3",
+        className
+      )}
     >
       <span className="min-w-0 flex-1">
         <span id={`${id}-label`} className="block font-semibold">

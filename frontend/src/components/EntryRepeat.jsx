@@ -1,6 +1,8 @@
 import { Repeat } from "lucide-react";
 
 import SwitchRow from "@/components/SwitchRow";
+import { FIELD } from "@/components/ui/field";
+import { cn } from "@/lib/utils";
 import { repeatPlan } from "@/lib/entryDraft";
 
 /**
@@ -22,6 +24,8 @@ export default function EntryRepeat({ editing, repeat, onRepeat, date }) {
             checked={repeat}
             onChange={onRepeat}
             label="Repeat Monthly"
+            // The field's outline and radius, growing only for the caption.
+            className={cn(FIELD, "h-auto min-h-12 px-3.5 py-2 text-[15px]")}
             description={
               repeat && repeatPlan(date)
                 ? repeatPlan(date).caption

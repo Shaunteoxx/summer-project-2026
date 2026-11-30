@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 
 import FieldError from "@/components/FieldError";
 import { AccountOptions, AccountSelect } from "@/components/EntryFields";
+import { FIELD } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +56,7 @@ export default function EntryDetails({
         }
         value={form.description}
         maxLength={120}
+        className={FIELD}
         enterKeyHint="done"
         onKeyDown={handleDescriptionKeyDown}
         onChange={(e) => onChange({ description: e.target.value })}
@@ -80,6 +82,7 @@ export default function EntryDetails({
             aria-invalid={Boolean(error)}
             aria-describedby={error ? "tx-date-error" : undefined}
             className={cn(
+              FIELD,
               error && "border-destructive focus-visible:ring-destructive"
             )}
             onChange={(e) => onChange({ date: e.target.value })}

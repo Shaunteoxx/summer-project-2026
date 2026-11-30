@@ -5,6 +5,7 @@ import { Plus, Wallet, ChevronDown, Check, Tag } from "lucide-react";
 import FieldError from "@/components/FieldError";
 import SegmentPill from "@/components/SegmentPill";
 import { Button } from "@/components/ui/button";
+import { FIELD, FIELD_BUTTON, FIELD_LABEL } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/useToast";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
@@ -46,7 +47,7 @@ export function EntryTypeToggle({ value, onChange }) {
           type="button"
           aria-pressed={value === opt.value}
           onClick={() => onChange(opt.value)}
-          className={`relative rounded-[9px] py-1.5 text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          className={`relative min-h-11 rounded-[9px] text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
             value === opt.value
               ? "font-semibold text-ink"
               : "font-medium text-ink-3 hover:text-ink-2 active:opacity-60"
@@ -64,8 +65,7 @@ export function EntryTypeToggle({ value, onChange }) {
  * parent swaps in for the form.
  *
  * The amount is the one field that is never optional and never guessable, and
- * at 44px it's legible from the moment the sheet lands — which is what the old
- * 44px-tall input, sharing a row with the date, was not.
+ * in its own tall outlined field it reads as the first thing to tap.
  *
  * One control on every device, not a keypad on phones and a text input on
  * desktop: the keypad takes digits, operators, backspace and Enter from a
@@ -85,10 +85,10 @@ export function AmountHero({ id, amount, type, error, shake, onOpen }) {
   const figure = `${amountSign}${money}`;
 
   return (
-    // A size container, so the figure can shrink to the sheet's width: the
-    // largest amount at 44px is wider than a 320px phone.
-    <motion.div animate={shake} className="text-center [container-type:inline-size]">
-      <p className={`text-overline ${error ? "text-negative" : "text-ink-3"}`}>Amount</p>
+    <motion.div animate={shake} className="space-y-1.5">
+      <label htmlFor={id} className={cn("block", FIELD_LABEL, error && "text-negative")}>
+        Amount
+      </label>
       <button
         type="button"
         id={id}
@@ -100,15 +100,25 @@ export function AmountHero({ id, amount, type, error, shake, onOpen }) {
         }
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
-        // 44px until the line would outgrow the sheet.
-        style={fitText("amount", figureUnits(figure), "44px")}
         className={cn(
-          "num-display mt-1.5 w-full whitespace-nowrap rounded-md py-1 leading-[1.1] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          FIELD,
+          "block h-16 w-full px-3 text-center transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          error && "border-negative",
           !amountSet && "text-ink-3",
           amountSet && type === "income" && "text-positive"
         )}
       >
-        {figure}
+        {/* A size container, so the figure can shrink to the field's width:
+            the largest amount at 32px is wider than a 320px phone's. */}
+        <span className="block [container-type:inline-size]">
+          {/* 32px until the line would outgrow the field. */}
+          <span
+            style={fitText("amount", figureUnits(figure), "32px")}
+            className="num-display block whitespace-nowrap leading-[1.1]"
+          >
+            {figure}
+          </span>
+        </span>
       </button>
       {error && (
         <FieldError id={errorId} className="justify-center">
@@ -120,10 +130,9 @@ export function AmountHero({ id, amount, type, error, shake, onOpen }) {
 }
 
 /**
- * How many categories the six-across grid will show before the picker
- * collapses to a field and a list. Two full rows: a third row is 81px the
- * sheet doesn't have on a short phone, and by then the tiles are being read
- * as names rather than recognised as icons.
+ * How many categories the five-across grid will show before the picker
+ * collapses to a field and a list. Past this the tiles are being read as names
+ * rather than recognised as icons.
  */
 const CATEGORY_GRID_MAX = 12;
 
@@ -184,9 +193,8 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
   const guard = useDemoGuard();
   const { categoriesByType, getCategory, addCategory } = useCategories();
 
-  // The grid is six across, so twelve is exactly two rows — the most it can
-  // show without the sheet getting taller than the screen it opens on. Past
-  // that it becomes a field and a list, which costs one tap and a fixed 44px
+  // Five across, so each tile is at least 44px wide on a 320px phone and its
+  // name fits at 12px. Past twelve it becomes a field and a list, which costs one tap and a fixed 44px
   // however many categories you have.
   //
   // An entry can be filed under a category that has since been deleted. Show
@@ -237,12 +245,12 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
             shaped like a category tile has nowhere to live. On the label line
             it reads the same in both modes. */}
         <div className="flex items-center justify-between gap-2">
-          <p className={`text-overline ${error ? "text-negative" : "text-ink-3"}`}>Category</p>
+          <p className={cn(FIELD_LABEL, error && "text-negative")}>Category</p>
           <button
             type="button"
             onClick={() => picker.setShowNew((v) => !v)}
             aria-expanded={picker.showNew}
-            className={`-my-1 flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            className={`-my-2 flex h-11 min-w-11 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               picker.showNew ? "bg-ink/[0.06] text-ink" : "text-ink-3 hover:bg-surface-2 active:bg-surface-3 hover:text-ink"
             }`}
           >
@@ -253,7 +261,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
 
         {useGrid ? (
           <div
-            className={`grid grid-cols-6 gap-[7px] ${
+            className={`grid grid-cols-5 gap-x-1 gap-y-2 ${
               error ? "rounded-sm ring-2 ring-negative ring-offset-4 ring-offset-surface" : ""
             }`}
           >
@@ -270,10 +278,10 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
                   // The tile may show a short label; the full name is what the
                   // entry is filed under, so that's what it announces.
                   aria-label={c.name}
-                  className="group flex flex-col items-center gap-1.5 rounded-[11px] text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                  className="group flex min-w-0 flex-col items-center gap-1 rounded-[11px] text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 >
                   <span
-                    className={`grid aspect-square w-full place-items-center rounded-[11px] transition-colors duration-base ease-out ${
+                    className={`grid h-11 w-full place-items-center rounded-[11px] transition-colors duration-base ease-out ${
                       selected ? "" : "bg-surface-2 group-hover:bg-surface-3 active:bg-hairline-strong"
                     }`}
                     style={
@@ -293,7 +301,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
                       lines and would otherwise both overflow their column and
                       leave the tiles beside them sitting at different heights. */}
                   <span
-                    className={`block h-[22px] w-full overflow-hidden text-center text-[9px] leading-[1.1] ${
+                    className={`-mx-0.5 line-clamp-2 h-7 self-stretch hyphens-auto break-words text-center text-[12px] leading-[14px] tracking-[-0.01em] ${
                       selected ? "font-semibold text-ink" : "font-medium text-ink-3"
                     }`}
                   >
@@ -317,8 +325,8 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
               aria-invalid={Boolean(error)}
               aria-describedby={error ? errorId : undefined}
               className={cn(
-                "flex h-11 w-full items-center gap-2.5 rounded-md bg-surface-2 px-3.5 text-sm transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                error && "ring-2 ring-negative"
+                FIELD_BUTTON,
+                error && "border-negative"
               )}
             >
               {selectedCategory ? (
@@ -366,7 +374,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
                           picker.setListOpen(false);
                         }}
                         aria-pressed={selected}
-                        className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                        className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                           selected
                             ? "bg-surface font-semibold text-ink shadow-card"
                             : "font-medium text-ink-2 hover:bg-surface"
@@ -489,10 +497,7 @@ export function AccountSelect({ type, choice, open, onToggle, className, ...rest
       aria-label={`${type === "income" ? "Paid into" : "Paid from"}: ${
         selected ? selected.name : "no account"
       }. Choose account`}
-      className={cn(
-        "flex h-[46px] w-full min-w-0 items-center gap-2.5 rounded-md bg-surface-2 px-3.5 text-sm transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        className
-      )}
+      className={cn(FIELD_BUTTON, className)}
     >
       {selected ? (
         <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: selected.color }} />
@@ -534,7 +539,7 @@ export function AccountOptions({ type, choice, value, onChange, onClose }) {
               onClose();
             }}
             aria-pressed={selected}
-            className={`flex h-9 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2 ${
+            className={`flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2 ${
               selected
                 ? "border-transparent"
                 : "border-hairline-strong bg-surface text-ink-2 hover:bg-surface-3 active:bg-hairline-strong"

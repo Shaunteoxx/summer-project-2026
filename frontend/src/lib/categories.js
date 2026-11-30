@@ -29,8 +29,8 @@ import {
  * Each category pairs a colour with an icon and a label, so nothing ever
  * depends on colour alone.
  *
- * `short` is the label for the six-across picker in the entry sheet, where a
- * tile is about 53px wide. Only names that can't fit carry one — and only names
+ * `short` is the label for the five-across picker in the entry sheet, where a
+ * tile is about 53px wide on a 320px phone. Only names that can't fit carry one — and only names
  * that are a single unbreakable word need it at all, since anything with a
  * space wraps to the second line on its own. It is a display label and nothing
  * more: `name` is what gets stored, searched and shown everywhere else.
