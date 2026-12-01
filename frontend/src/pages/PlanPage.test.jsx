@@ -214,7 +214,9 @@ describe("when the streak fails to load", () => {
     fetchStreak.mockRejectedValue({ response: { status } });
     open();
     expect(await screen.findByText("Couldn't Load Your Plan")).toBeInTheDocument();
-    expect(screen.queryByText("What If I Buy…")).not.toBeInTheDocument();
+    // Loose on purpose: an absence check on the exact title would pass if the
+    // title changed, so it matches any casing of the words.
+    expect(screen.queryByText(/what if i buy/i)).not.toBeInTheDocument();
     expect(screen.queryByText("Nothing Logged Yet")).not.toBeInTheDocument();
   });
 
