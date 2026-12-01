@@ -99,6 +99,9 @@ export default function EntryDetails({
               id="date"
               type="date"
               value={form.date}
+              // The phone's own today. The server takes up to a day past its
+              // UTC today only so phones ahead of UTC can log their today.
+              max={today}
               required
               aria-invalid={Boolean(error)}
               aria-describedby={error ? "tx-date-error" : undefined}

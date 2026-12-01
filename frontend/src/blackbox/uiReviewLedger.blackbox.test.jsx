@@ -668,7 +668,7 @@ describe("entry sheet: the date (R33, R34)", () => {
     expect(inDialog().getByText("Yesterday, 31 Dec")).toBeInTheDocument();
   });
 
-  it.fails("the date input can't be set past tomorrow (max is today, or tomorrow for timezone skew)", async () => {
+  it("the date input can't be set past tomorrow (max is today, or tomorrow for timezone skew)", async () => {
     await open();
     await newEntry();
     expect(["2026-03-10", "2026-03-11"]).toContain(dateInput().getAttribute("max"));

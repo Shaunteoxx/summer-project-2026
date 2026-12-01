@@ -11,6 +11,11 @@ vi.mock("@/hooks/useToast", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), show: vi.fn() }),
 }));
 vi.mock("@/hooks/useDemoGuard", () => ({ useDemoGuard: () => () => false }));
+// No network: a save resolves as the server would, with the row it stored.
+vi.mock("@/api/endpoints", async (original) => ({
+  ...(await original()),
+  addTransaction: vi.fn(async (payload) => ({ _id: "saved-1", ...payload })),
+}));
 vi.mock("@/hooks/useRecurring", () => ({ useRecurring: () => ({ rules: [], addRule: vi.fn() }) }));
 let mockAccounts = [];
 vi.mock("@/hooks/useAccounts", () => ({
@@ -210,6 +215,32 @@ describe("the date reads like a person would say it", () => {
     });
 
     expect(screen.getByText("16 Nov")).toBeInTheDocument();
+  });
+});
+
+// Ticket 27: the picker stops at the phone's today. Left open past midnight,
+// the cap moves to the new day while the entry keeps the day it was drafted for.
+describe("the date can't be picked past today", () => {
+  it("moves the cap at midnight, and still saves the day that was picked", async () => {
+    at(2026, 3, 10, 23, 59);
+    const onAdded = vi.fn();
+    open({ type: "expense", onAdded, onSaved: vi.fn(), onFailed: vi.fn() });
+    expect(dateInput()).toHaveAttribute("max", "2026-03-10");
+
+    act(() => vi.advanceTimersByTime(2 * 60 * 1000));
+
+    expect(dateInput()).toHaveAttribute("max", "2026-03-11");
+    expect(screen.getByText("Yesterday, 10 Mar")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "F & B" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Amount,/ }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Clear" }), { key: "5" });
+    fireEvent.click(screen.getByRole("button", { name: /^Use/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Expense" }));
+
+    expect(onAdded).toHaveBeenCalledWith(
+      expect.objectContaining({ date: "2026-03-10T00:00:00.000Z", amount: 5 })
+    );
   });
 });
 

@@ -254,7 +254,7 @@ else changes an expectation.
 
 ## The bug
 
-### 20. The entry date input has no `max`
+### 20. The entry date input has no `max` — fixed (ticket 27)
 The new-entry sheet's date input accepts any future date; the server refuses
 past-tomorrow dates only after the sheet has closed. UI review #13 and ticket 14
 keep "the existing max-date rule (today, or tomorrow for timezone skew)" on the
@@ -263,7 +263,7 @@ real `<input type="date">`.
   tomorrow (max is today, or tomorrow for timezone skew)".
 - Expected: `max` is today's or tomorrow's day key, by the device's local day.
 - Likely file: `frontend/src/components/EntryDetails.jsx`.
-- Ticket: `.scratch/ui-review/issues/27` (ready-for-agent).
+- Ticket: `.scratch/ui-review/issues/27`. Fixed 2026-12-01: `max` is the phone's local today and moves at midnight; the test's marker is gone.
 
 ## Questions — *ask*
 
