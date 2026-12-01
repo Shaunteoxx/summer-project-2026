@@ -278,7 +278,7 @@ allows "any script and emoji" and clears blank names, but is silent on these.
 - Ticket 68 (needs-info). Whatever the server does, `frontend/src/lib/displayName.js`
   must mirror it.
 
-### 22. Deleting a transfer offers no Undo — decided, ADR 0024: offer Undo (ticket 64, ready-for-agent)
+### 22. Deleting a transfer offers no Undo — fixed (ADR 0024, ticket 64)
 Entry rows get the 10-second Undo toast; transfer rows get a toast with only
 Dismiss. ADR 0013 reads as if both get Undo; ticket 04 said "undo toast
 unchanged". Raised during the build, never answered.

@@ -189,7 +189,7 @@ describe("ledger: deleting rows (R22, ADR 0013)", () => {
   // entry and transfer rows alike; ticket 04 says "deleting a transfer row (undo
   // toast unchanged)", which could instead mean a transfer keeps whatever toast
   // it had before. Read here as: a transfer gets the same Undo.
-  it.fails("deleting a transfer takes it out, offers Undo, and Undo puts it back", async () => {
+  it("deleting a transfer takes it out, offers Undo, and Undo puts it back", async () => {
     const server = await open("/transactions", withAccounts({}, { fetchTransfers: [move] }));
     expect(screen.getByText("$50.00")).toBeInTheDocument();
     await tap(screen.getByRole("button", { name: /^Delete transfer/ }));

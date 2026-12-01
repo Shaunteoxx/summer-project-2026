@@ -92,6 +92,15 @@ export default function TransactionsPage() {
   const current = budgetPeriod.current;
   const unknown = Boolean(budgetPeriod.unknown);
 
+  // Deleting, with the undo window. See useLedgerDeletes.
+  const { handleDelete, handleDeleteTransfer, swipedId, isDeleting } = useLedgerDeletes({
+    transactions,
+    setTransactions,
+    transfers,
+    setTransfers,
+    land,
+  });
+
   // The ledger lists the active budget period. With no period running there's
   // no window to list, so it falls back to the calendar month. A period that
   // isn't known is different: it lists nothing (ADR 0011).
@@ -113,7 +122,8 @@ export default function TransactionsPage() {
     ])
       .then(([txns, moves]) => {
         setTransactions(txns);
-        setTransfers(moves);
+        // A transfer still in its undo window is still on the server.
+        setTransfers(moves.filter((m) => !isDeleting(m._id)));
       })
       .catch((err) => {
         setFailed(failureReason(err));
@@ -207,15 +217,6 @@ export default function TransactionsPage() {
     );
     if (inView) land(rowKey(updated));
   };
-
-  // Deleting, with the undo window. See useLedgerDeletes.
-  const { handleDelete, handleDeleteTransfer, swipedId } = useLedgerDeletes({
-    transactions,
-    setTransactions,
-    transfers,
-    setTransfers,
-    land,
-  });
 
   const { visibleTransactions, visible, days } = ledgerView({
     transactions,

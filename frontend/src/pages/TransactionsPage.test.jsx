@@ -24,6 +24,7 @@ let mockTotals = NO_TOTALS;
 let mockTransactions = [];
 let mockTransfers = [];
 const removeTransfer = vi.fn();
+const addTransfer = vi.fn();
 const removeTransaction = vi.fn();
 // Asked after an add, for what the entry did to today. Offline by default, so
 // every confirmation below that doesn't care is the plain one.
@@ -36,6 +37,7 @@ vi.mock("@/api/endpoints", () => ({
   removeTransaction: (...args) => removeTransaction(...args),
   fetchTransfers: () => Promise.resolve(mockTransfers),
   removeTransfer: (...args) => removeTransfer(...args),
+  addTransfer: (...args) => addTransfer(...args),
   // Account activity sits above the list on this page. It has its own suite;
   // here it just needs to resolve, and with no accounts created it renders
   // nothing anyway.
@@ -155,6 +157,17 @@ const openExpenseSheet = async () => {
   return within(await screen.findByRole("dialog"));
 };
 
+// The undo window's timer, held rather than waited out: the 10s commit is
+// run by hand, and nothing else is slowed down.
+const holdUndoWindow = () => {
+  const held = [];
+  const realSetTimeout = globalThis.setTimeout;
+  vi.spyOn(globalThis, "setTimeout").mockImplementation((fn, ms, ...rest) =>
+    ms === 10000 ? (held.push(fn), 0) : realSetTimeout(fn, ms, ...rest)
+  );
+  return () => act(() => held.splice(0).forEach((fn) => fn()));
+};
+
 const submitted = () => addTransaction.mock.calls.at(-1)[0];
 
 /**
@@ -208,6 +221,7 @@ beforeEach(() => {
   mockTransactions = [];
   mockTransfers = [];
   removeTransfer.mockReset().mockResolvedValue({});
+  addTransfer.mockReset().mockResolvedValue({});
   removeTransaction.mockReset().mockResolvedValue({});
   addTransaction.mockReset().mockImplementation((payload) =>
     Promise.resolve({ ...payload, _id: "t1", date: `${payload.date}T00:00:00.000Z` })
@@ -716,13 +730,77 @@ describe("transfers in the ledger", () => {
     mockAccounts = twoAccounts;
     mockTransactions = [expense];
     mockTransfers = [move];
-    removeTransfer.mockRejectedValue(new Error("nope"));
+    removeTransfer.mockImplementation(() => Promise.reject(new Error("nope")));
+    const closeWindow = holdUndoWindow();
     const user = userEvent.setup();
     await show();
 
     await user.click(screen.getByRole("button", { name: /Delete transfer of/ }));
+    await waitFor(() => expect(screen.queryByText("$50.00")).not.toBeInTheDocument());
+    closeWindow();
     expect(removeTransfer).toHaveBeenCalledWith("m1");
     expect(await screen.findByText("$50.00")).toBeInTheDocument();
+    expect(errorToast).toHaveBeenCalledWith("Couldn't remove that transfer. Please try again.");
+  });
+
+  // ADR 0024: the same 10-second Undo an entry gets.
+  const deleteMove = async (user) => {
+    await user.click(screen.getByRole("button", { name: /Delete transfer of/ }));
+    await waitFor(() => expect(screen.queryByText("$50.00")).not.toBeInTheDocument());
+  };
+
+  it("never sends a transfer delete that was undone", async () => {
+    mockAccounts = twoAccounts;
+    mockTransactions = [expense];
+    mockTransfers = [move];
+    const user = userEvent.setup();
+    const { unmount } = renderPage();
+    await screen.findByText("Lunch");
+
+    await deleteMove(user);
+    act(() => showToast.mock.calls.at(-1)[0].action.onClick());
+    expect(await screen.findByText("$50.00")).toBeInTheDocument();
+    unmount();
+    expect(removeTransfer).not.toHaveBeenCalled();
+  });
+
+  it("sends a transfer delete still in its undo window when the page is left", async () => {
+    mockAccounts = twoAccounts;
+    mockTransactions = [expense];
+    mockTransfers = [move];
+    const user = userEvent.setup();
+    const { unmount } = renderPage();
+    await screen.findByText("Lunch");
+
+    await deleteMove(user);
+    unmount();
+    expect(removeTransfer).toHaveBeenCalledWith("m1");
+    expect(removeTransaction).not.toHaveBeenCalled();
+  });
+
+  it("keeps a deleted transfer out when moving money reloads the ledger", async () => {
+    mockAccounts = twoAccounts;
+    mockTransactions = [expense];
+    mockTransfers = [move];
+    mockTotals = {
+      period: { start: "2026-08-01", end: "2026-08-31", savings: 0, funding: null },
+      accounts: twoAccounts.map((a) => ({ ...a, income: 0, spent: 0 })),
+      totals: { income: 0, spent: 0, net: 0, reserved: 0, leftToSpend: 0 },
+    };
+    const user = userEvent.setup();
+    await show();
+    await deleteMove(user);
+
+    // The server still has the old one: its delete hasn't been sent yet.
+    mockTransfers = [{ ...move, _id: "m2", amount: 7 }, move];
+    await user.click(await screen.findByRole("button", { name: /2 accounts ·/ }));
+    await user.click(screen.getByRole("button", { name: "Transfer" }));
+    const sheet = within(await screen.findByRole("dialog", { name: "Move Money" }));
+    await enterAmount(user, sheet, "7");
+    await user.click(screen.getByRole("button", { name: "Move Money" }));
+
+    expect(await screen.findByText("$7.00")).toBeInTheDocument();
+    expect(screen.queryByText("$50.00")).not.toBeInTheDocument();
   });
 
   it("keeps every type filter on screen without scrolling", async () => {
@@ -1614,17 +1692,6 @@ describe("deleting an entry", () => {
     expect(await screen.findByText("Lunch")).toBeInTheDocument();
   });
 
-  // The undo window's timer, held rather than waited out: the 10s commit is
-  // run by hand, and nothing else is slowed down.
-  const holdUndoWindow = () => {
-    const held = [];
-    const realSetTimeout = globalThis.setTimeout;
-    vi.spyOn(globalThis, "setTimeout").mockImplementation((fn, ms, ...rest) =>
-      ms === 10000 ? (held.push(fn), 0) : realSetTimeout(fn, ms, ...rest)
-    );
-    return () => act(() => held.splice(0).forEach((fn) => fn()));
-  };
-
   it("sends the delete once the undo window closes", async () => {
     mockTransactions = [lunch];
     const closeWindow = holdUndoWindow();
@@ -1970,14 +2037,22 @@ describe("the filter bar", () => {
     mockTransfers = [
       { _id: "m1", date: "2026-08-06T00:00:00.000Z", from: "a2", to: "a1", amount: 50 },
     ];
+    const closeWindow = holdUndoWindow();
     const user = userEvent.setup();
     renderPage();
 
     await user.click(await screen.findByRole("button", { name: "Delete transfer of $50.00" }));
 
+    await waitFor(() => expect(screen.queryByText("$50.00")).not.toBeInTheDocument());
+    expect(showToast.mock.calls.at(-1)[0]).toMatchObject({
+      message: "Transfer removed",
+      variant: "info",
+      duration: 10000,
+      action: { label: "Undo" },
+    });
+    expect(removeTransfer).not.toHaveBeenCalled();
+    closeWindow();
     expect(removeTransfer).toHaveBeenCalledWith("m1");
-    await waitFor(() => expect(infoToast).toHaveBeenCalledWith("Transfer removed"));
-    expect(screen.queryByText("$50.00")).not.toBeInTheDocument();
   });
 });
 

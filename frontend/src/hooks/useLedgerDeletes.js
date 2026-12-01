@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { removeTransaction, removeTransfer } from "@/api/endpoints";
 import { ruleFor } from "@/components/RepeatBadge";
@@ -25,19 +25,20 @@ export function deletedMessage(transaction, rules) {
 }
 
 /**
- * Deleting from TransactionsPage's ledger. A transaction leaves at once and is
- * sent once its undo window closes; a transfer is sent straight away and put
- * back if the server refuses.
+ * Deleting from TransactionsPage's ledger. A transaction or a transfer leaves
+ * at once and is sent once its undo window closes (ADR 0024), and is put back
+ * if the server refuses.
  *
- * Takes the page's two lists with their setters, and `land`, which highlights
- * a row that comes back. Hands back the two handlers, and `swipedId`, the row
- * the last swipe deleted, for the exit animation.
+ * Takes the page's two list setters with the lists, and `land`, which
+ * highlights an entry that comes back. Hands back the two handlers, `swipedId`,
+ * the row the last swipe deleted, for the exit animation, and `isDeleting`, so
+ * a reload can leave out rows the server hasn't been told about yet.
  */
 export function useLedgerDeletes({ transactions, setTransactions, transfers, setTransfers, land }) {
   const toast = useToast();
   const guard = useDemoGuard();
   const { rules } = useRecurring();
-  // Pending deletes awaiting their 10s undo window: id -> timeout handle.
+  // Deletes still in their 10s undo window: id -> { timer, send }.
   const pendingDeletes = useRef(new Map());
   // The row deleted by swiping, if the last delete was one. Read by the exit
   // animation through AnimatePresence, since a removed row can't take props.
@@ -45,70 +46,45 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
 
   // On unmount, commit any deletes still in their undo window so they aren't lost.
   useEffect(() => {
-    const timers = pendingDeletes.current;
+    const pending = pendingDeletes.current;
     return () => {
-      timers.forEach((timer, id) => {
+      pending.forEach(({ timer, send }, id) => {
         clearTimeout(timer);
-        removeTransaction(id).catch(() => {});
+        send(id).catch(() => {});
       });
-      timers.clear();
+      pending.clear();
     };
   }, []);
 
-  /**
-   * Same optimistic-with-undo shape as a transaction delete, but transfers are
-   * cheap to restore (nothing derived hangs off them), so this commits straight
-   * away and puts the row back if the server refuses.
-   */
-  const handleDeleteTransfer = (id) => {
-    if (guard()) return;
-    const index = transfers.findIndex((m) => m._id === id);
-    if (index === -1) return;
-    const removed = transfers[index];
-
-    setTransfers((prev) => prev.filter((m) => m._id !== id));
-    removeTransfer(id)
-      .then(() => toast.info("Transfer removed"))
-      .catch(() => {
-        setTransfers((prev) => {
-          if (prev.some((m) => m._id === id)) return prev;
-          const next = [...prev];
-          next.splice(Math.min(index, next.length), 0, removed);
-          return next;
-        });
-        toast.error("Couldn't remove that transfer. Please try again.");
-      });
-  };
+  const isDeleting = useCallback((id) => pendingDeletes.current.has(id), []);
 
   // Optimistically remove, then commit the server delete after a 10s undo window.
-  const handleDelete = (id, { swiped = false } = {}) => {
-    if (guard()) return;
-    const index = transactions.findIndex((t) => t._id === id);
+  const deleteWithUndo = ({ list, setList, id, send, message, failure, onUndone }) => {
+    const index = list.findIndex((row) => row._id === id);
     if (index === -1) return;
-    const removed = transactions[index];
+    const removed = list[index];
 
     const restore = () =>
-      setTransactions((prev) => {
-        if (prev.some((t) => t._id === removed._id)) return prev;
+      setList((prev) => {
+        if (prev.some((row) => row._id === id)) return prev;
         const next = [...prev];
         next.splice(Math.min(index, next.length), 0, removed);
         return next;
       });
 
-    setSwipedId(swiped ? id : null);
-    setTransactions((prev) => prev.filter((t) => t._id !== id));
+    setList((prev) => prev.filter((row) => row._id !== id));
 
     const timer = setTimeout(() => {
       pendingDeletes.current.delete(id);
-      removeTransaction(id).catch(() => {
+      send(id).catch(() => {
         restore();
-        toast.error("Couldn't delete transaction. Please try again.");
+        toast.error(failure);
       });
     }, DELETE_GRACE_MS);
-    pendingDeletes.current.set(id, timer);
+    pendingDeletes.current.set(id, { timer, send });
 
     toast.show({
-      message: deletedMessage(removed, rules),
+      message: message(removed),
       variant: "info",
       duration: DELETE_GRACE_MS,
       action: {
@@ -116,15 +92,41 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
         onClick: () => {
           const pending = pendingDeletes.current.get(id);
           if (pending) {
-            clearTimeout(pending);
+            clearTimeout(pending.timer);
             pendingDeletes.current.delete(id);
           }
           restore();
-          land(rowKey(removed));
+          onUndone?.(removed);
         },
       },
     });
   };
 
-  return { handleDelete, handleDeleteTransfer, swipedId };
+  const handleDelete = (id, { swiped = false } = {}) => {
+    if (guard()) return;
+    setSwipedId(swiped ? id : null);
+    deleteWithUndo({
+      list: transactions,
+      setList: setTransactions,
+      id,
+      send: removeTransaction,
+      message: (removed) => deletedMessage(removed, rules),
+      failure: "Couldn't delete transaction. Please try again.",
+      onUndone: (removed) => land(rowKey(removed)),
+    });
+  };
+
+  const handleDeleteTransfer = (id) => {
+    if (guard()) return;
+    deleteWithUndo({
+      list: transfers,
+      setList: setTransfers,
+      id,
+      send: removeTransfer,
+      message: () => "Transfer removed",
+      failure: "Couldn't remove that transfer. Please try again.",
+    });
+  };
+
+  return { handleDelete, handleDeleteTransfer, swipedId, isDeleting };
 }
