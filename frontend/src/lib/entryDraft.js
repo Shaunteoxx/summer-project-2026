@@ -132,7 +132,17 @@ export const formFrom = (transaction) => ({
  * `amount` as they'd be saved, and `errors` by field (category, amount, date),
  * empty when there's nothing to fix.
  */
-export function readDraft(form) {
+/**
+ * The last day an entry may be dated: the device's today, or the entry's own
+ * saved day when that's later. An entry logged on a device further east can
+ * carry tomorrow's date here, and editing it mustn't force the date back.
+ */
+export function latestEntryDay(today, savedDay) {
+  return savedDay && savedDay > today ? savedDay : today;
+}
+
+/** The draft as it would be sent, and what's wrong with it. `latest` is `latestEntryDay`. */
+export function readDraft(form, latest) {
   // Typing is the slowest step in this form, so the description is optional
   // and falls back to the category — "F & B" reads fine in the
   // ledger, and the placeholder shows what will be saved before you submit.
@@ -150,6 +160,9 @@ export function readDraft(form) {
   }
   if (!form.date || Number.isNaN(new Date(`${form.date}T00:00:00`).getTime())) {
     errors.date = "Choose a valid date.";
+  } else if (latest && form.date > latest) {
+    // The picker stops at `latest`, but a date typed into the field doesn't.
+    errors.date = "Choose today or an earlier date.";
   }
   return { description, amount, errors };
 }

@@ -18,10 +18,11 @@ import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { useAccounts } from "@/hooks/useAccounts";
 import { useEntrySave } from "@/hooks/useEntrySave";
 import { useEntryTip } from "@/hooks/useEntryTip";
+import { useLocalToday } from "@/hooks/useLocalToday";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { SHAKE } from "@/animations/variants";
-import { emptyForm, formFrom, readDraft } from "@/lib/entryDraft";
+import { emptyForm, formFrom, latestEntryDay, readDraft } from "@/lib/entryDraft";
 
 
 /**
@@ -91,6 +92,10 @@ export default function AddTransactionSheet({
   useEffect(() => setDraftType(addType), [addType]);
   const type = editing ? editing.type : draftType;
   const isEdit = Boolean(editing);
+  // Ticket 27: nothing dated after the device's today, except an entry that
+  // already carries a later day (logged further east) keeps it.
+  const today = useLocalToday();
+  const latestDay = latestEntryDay(today, editing ? String(editing.date).slice(0, 10) : "");
   const guard = useDemoGuard();
   const { defaultAccountId } = useAccounts();
 
@@ -201,7 +206,7 @@ export default function AddTransactionSheet({
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const { description, amount, errors: nextErrors } = readDraft(form);
+    const { description, amount, errors: nextErrors } = readDraft(form, latestDay);
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -306,6 +311,8 @@ export default function AddTransactionSheet({
         <EntryDetails
           type={type}
           form={form}
+          today={today}
+          latestDay={latestDay}
           error={errors.date}
           shake={shakeControls.date}
           choice={accountChoice}

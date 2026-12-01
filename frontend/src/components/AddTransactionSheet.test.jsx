@@ -1,11 +1,13 @@
 // What the entry sheet shows about itself: the submit button's two states, and
 // (further down) its labels and the date. Saving and the ledger are covered by
-// the page's suite.
+// the page's suite, except the date rule (ticket 27): what a save sends for the
+// day, and that a day past today is refused before anything is sent.
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitForElementToBeRemoved, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import AddTransactionSheet from "@/components/AddTransactionSheet";
+import { addTransaction } from "@/api/endpoints";
 
 vi.mock("@/hooks/useToast", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), show: vi.fn() }),
@@ -15,6 +17,7 @@ vi.mock("@/hooks/useDemoGuard", () => ({ useDemoGuard: () => () => false }));
 vi.mock("@/api/endpoints", async (original) => ({
   ...(await original()),
   addTransaction: vi.fn(async (payload) => ({ _id: "saved-1", ...payload })),
+  updateTransaction: vi.fn(async (id, patch) => ({ _id: id, ...patch })),
 }));
 vi.mock("@/hooks/useRecurring", () => ({ useRecurring: () => ({ rules: [], addRule: vi.fn() }) }));
 let mockAccounts = [];
@@ -49,9 +52,10 @@ afterEach(() => {
 const open = (props = { type: "expense" }) =>
   render(<AddTransactionSheet onClose={vi.fn()} {...props} />);
 
-/** Open the keypad, type, and put the figure on the entry. */
-const enterAmount = async (user, keys) => {
-  await user.click(screen.getByRole("button", { name: /^Amount,/ }));
+/** Open the keypad, type, and put the figure on the entry. Plain events, so it
+ *  also works under the fake clock the date tests run on. */
+const enterAmount = (keys) => {
+  fireEvent.click(screen.getByRole("button", { name: /^Amount,/ }));
   const keypad = screen.getByRole("button", { name: "Clear" });
   for (const key of keys) fireEvent.keyDown(keypad, { key });
   fireEvent.click(screen.getByRole("button", { name: /^Use/ }));
@@ -62,7 +66,7 @@ describe("the keypad sheet", () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     render(<AddTransactionSheet type="expense" onClose={onClose} />);
-    await enterAmount(user, "12");
+    enterAmount("12");
 
     await user.click(screen.getByRole("button", { name: /^Amount,/ }));
     expect(screen.getByRole("heading", { name: "Amount" })).toBeInTheDocument();
@@ -109,11 +113,10 @@ describe("the submit button says what's missing", () => {
   it.each([
     ["expense", "Add Expense"],
     ["income", "Add Income"],
-  ])("reads for an %s once there is an amount", async (type, label) => {
-    const user = userEvent.setup();
+  ])("reads for an %s once there is an amount", (type, label) => {
     open({ type });
 
-    await enterAmount(user, "12");
+    enterAmount("12");
 
     expectOn(label);
   });
@@ -121,7 +124,7 @@ describe("the submit button says what's missing", () => {
   it("keeps the amount when the keypad is cleared and closed without using it", async () => {
     const user = userEvent.setup();
     open();
-    await enterAmount(user, "12");
+    enterAmount("12");
 
     await user.click(screen.getByRole("button", { name: /^Amount,/ }));
     await user.click(screen.getByRole("button", { name: "Clear" }));
@@ -131,9 +134,8 @@ describe("the submit button says what's missing", () => {
   });
 
   it("is off again once the draft's amount is cleared by reopening the sheet", async () => {
-    const user = userEvent.setup();
     const { rerender } = open();
-    await enterAmount(user, "12");
+    enterAmount("12");
 
     rerender(<AddTransactionSheet type={null} onClose={vi.fn()} />);
     await waitForElementToBeRemoved(() => screen.queryByRole("dialog"));
@@ -190,19 +192,22 @@ describe("the date reads like a person would say it", () => {
     expect(screen.getByText("Choose a date")).toBeInTheDocument();
   });
 
-  // The entry keeps the day it was drafted for, so the words have to move.
+  // The entry keeps the day it was drafted for, so the words have to move, and
+  // the picker's latest day moves with the device's today (ticket 27).
   it.each([
-    [[2026, 11, 16], "Today, 16 Nov", "Yesterday, 16 Nov", "2026-11-16"],
-    [[2026, 12, 31], "Today, 31 Dec", "Yesterday, 31 Dec", "2026-12-31"],
-  ])("follows the device's day past midnight while the sheet is open (%j)", (day, before, after, saved) => {
+    [[2026, 11, 16], "Today, 16 Nov", "Yesterday, 16 Nov", "2026-11-16", "2026-11-17"],
+    [[2026, 12, 31], "Today, 31 Dec", "Yesterday, 31 Dec", "2026-12-31", "2027-01-01"],
+  ])("follows the device's day past midnight while the sheet is open (%j)", (day, before, after, saved, nextDay) => {
     at(...day, 23, 59);
     open();
     expect(screen.getByText(before)).toBeInTheDocument();
+    expect(dateInput()).toHaveAttribute("max", saved);
 
     act(() => vi.advanceTimersByTime(2 * 60 * 1000));
 
     expect(screen.getByText(after)).toBeInTheDocument();
     expect(dateInput()).toHaveValue(saved);
+    expect(dateInput()).toHaveAttribute("max", nextDay);
   });
 
   it("catches up when the app comes back to the front, timers having slept", () => {
@@ -218,29 +223,53 @@ describe("the date reads like a person would say it", () => {
   });
 });
 
-// Ticket 27: the picker stops at the phone's today. Left open past midnight,
-// the cap moves to the new day while the entry keeps the day it was drafted for.
-describe("the date can't be picked past today", () => {
-  it("moves the cap at midnight, and still saves the day that was picked", async () => {
+// Ticket 27: nothing dated after the device's today, whether picked or typed.
+describe("the date can't be later than today", () => {
+  const fillExpense = () => {
+    fireEvent.click(screen.getByRole("button", { name: "F & B" }));
+    enterAmount("5");
+    fireEvent.click(screen.getByRole("button", { name: "Add Expense" }));
+  };
+
+  it("saves the day it was drafted for after midnight passes", () => {
     at(2026, 3, 10, 23, 59);
-    const onAdded = vi.fn();
-    open({ type: "expense", onAdded, onSaved: vi.fn(), onFailed: vi.fn() });
-    expect(dateInput()).toHaveAttribute("max", "2026-03-10");
+    open({ type: "expense", onAdded: vi.fn(), onSaved: vi.fn(), onFailed: vi.fn() });
 
     act(() => vi.advanceTimersByTime(2 * 60 * 1000));
+    fillExpense();
 
+    expect(addTransaction).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-03-10", amount: 5 }));
+  });
+
+  it("refuses a date typed past today before the sheet closes", () => {
+    at(2026, 3, 10);
+    const onAdded = vi.fn();
+    open({ type: "expense", onAdded, onSaved: vi.fn(), onFailed: vi.fn() });
+
+    pickDate("2026-03-12");
+    fillExpense();
+
+    expect(screen.getByText("Choose today or an earlier date.")).toBeInTheDocument();
+    expect(onAdded).not.toHaveBeenCalled();
+    expect(addTransaction).not.toHaveBeenCalled();
+  });
+
+  it("keeps an entry dated after today editable, as one logged further east is", () => {
+    at(2026, 3, 10);
+    const onUpdated = vi.fn();
+    open({
+      editing: { ...existing, date: "2026-03-11T00:00:00.000Z" },
+      onUpdated,
+      onSaved: vi.fn(),
+      onFailed: vi.fn(),
+    });
     expect(dateInput()).toHaveAttribute("max", "2026-03-11");
-    expect(screen.getByText("Yesterday, 10 Mar")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "F & B" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Amount,/ }));
-    fireEvent.keyDown(screen.getByRole("button", { name: "Clear" }), { key: "5" });
-    fireEvent.click(screen.getByRole("button", { name: /^Use/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Add Expense" }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Teh" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
 
-    expect(onAdded).toHaveBeenCalledWith(
-      expect.objectContaining({ date: "2026-03-10T00:00:00.000Z", amount: 5 })
-    );
+    expect(screen.queryByText("Choose today or an earlier date.")).not.toBeInTheDocument();
+    expect(onUpdated).toHaveBeenCalledWith(expect.objectContaining({ description: "Teh" }));
   });
 });
 

@@ -982,26 +982,17 @@ describe("repeating an entry as you add it", () => {
     await enterAmount(user, sheet, "850");
   };
 
-  // Dated from today rather than a fixed calendar date. This used to pin
-  // "2026-08-15" against an expected start of "2026-08-16", which only held
-  // while the suite ran on or before the 16th — after that `repeatPlan` clamps
-  // the start to today (a rule can't reach into days already lived through)
-  // and the assertion failed for reasons that had nothing to do with the code.
+  // Dated the app's today, which this file pins (2026-08-12). It used to read
+  // the real clock, back when the app's today did too; with the two apart, the
+  // entry sheet rightly refuses a date past the app's today (ticket 27), and
+  // `repeatPlan` clamps a start to that same pinned today.
   it("starts the rule after this entry, so the month isn't logged twice", async () => {
     const user = userEvent.setup();
     const sheet = await openExpenseSheet();
 
-    const ymd = (d) =>
-      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-        d.getDate()
-      ).padStart(2, "0")}`;
-    const today = new Date();
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
     await fillExpense(user, sheet);
     fireEvent.change(sheet.getByLabelText("Date"), {
-      target: { value: ymd(today) },
+      target: { value: "2026-08-12" },
     });
     await user.click(sheet.getByRole("switch", { name: /Repeat Monthly/ }));
     await user.click(screen.getByRole("button", { name: "Add Expense" }));
@@ -1012,10 +1003,10 @@ describe("repeating an entry as you add it", () => {
         amount: 850,
         type: "expense",
         frequency: "monthly",
-        dayOfMonth: today.getDate(),
+        dayOfMonth: 12,
         // Tomorrow, not today: today's entry is already in the ledger, and a
         // rule that also fired today would post it twice.
-        startKey: ymd(tomorrow),
+        startKey: "2026-08-13",
       })
     );
   });

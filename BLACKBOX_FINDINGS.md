@@ -263,7 +263,7 @@ real `<input type="date">`.
   tomorrow (max is today, or tomorrow for timezone skew)".
 - Expected: `max` is today's or tomorrow's day key, by the device's local day.
 - Likely file: `frontend/src/components/EntryDetails.jsx`.
-- Ticket: `.scratch/ui-review/issues/27`. Fixed 2026-12-01: `max` is the phone's local today and moves at midnight; the test's marker is gone.
+- Ticket: `.scratch/ui-review/issues/27`. Fixed 2026-12-01: `max` is the device's local today (or an edited entry's own later day) and moves at midnight, and a later date typed into the field is refused before the sheet closes; the test's marker is gone.
 
 ## Questions — *ask*
 

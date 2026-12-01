@@ -4,7 +4,6 @@ import FieldError from "@/components/FieldError";
 import { AccountOptions, AccountSelect } from "@/components/EntryFields";
 import { FIELD, FIELD_LABEL } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useLocalToday } from "@/hooks/useLocalToday";
 import { dateLabel } from "@/lib/entryDraft";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +26,8 @@ const openPicker = (e) => {
 export default function EntryDetails({
   type,
   form,
+  today,
+  latestDay,
   error,
   shake,
   choice,
@@ -34,7 +35,6 @@ export default function EntryDetails({
   setPickerOpen,
   onChange,
 }) {
-  const today = useLocalToday();
   /**
    * The description's return key just puts the keyboard away.
    *
@@ -99,9 +99,10 @@ export default function EntryDetails({
               id="date"
               type="date"
               value={form.date}
-              // The phone's own today. The server takes up to a day past its
-              // UTC today only so phones ahead of UTC can log their today.
-              max={today}
+              // The device's today (or the entry's own later day). The server
+              // takes up to a day past its UTC today only so devices ahead of
+              // UTC can log theirs. A typed date is checked by readDraft.
+              max={latestDay}
               required
               aria-invalid={Boolean(error)}
               aria-describedby={error ? "tx-date-error" : undefined}

@@ -33,6 +33,7 @@ const answerWith = (...values) => {
 import {
   emptyForm,
   formFrom,
+  latestEntryDay,
   pickEntryTip,
   readDraft,
   repeatPlan,
@@ -241,6 +242,35 @@ describe("readDraft", () => {
 
   it("refuses a date it can't read", () => {
     expect(readDraft(draft({ date: "2026-13-45" })).errors.date).toBe("Choose a valid date.");
+  });
+
+  // Ticket 27: a date typed past the picker's limit is caught here, before the
+  // sheet closes, not by the server afterwards.
+  it("refuses a date after the latest day the entry may have", () => {
+    expect(readDraft(draft({ date: "2026-08-11" }), "2026-08-10").errors.date).toBe(
+      "Choose today or an earlier date."
+    );
+    expect(readDraft(draft({ date: "2027-01-01" }), "2026-08-10").errors.date).toBe(
+      "Choose today or an earlier date."
+    );
+  });
+
+  it("takes the latest day itself", () => {
+    expect(readDraft(draft({ date: "2026-08-10" }), "2026-08-10").errors).toEqual({});
+  });
+});
+
+describe("latestEntryDay", () => {
+  it("is the device's today for a new entry", () => {
+    expect(latestEntryDay("2026-08-10")).toBe("2026-08-10");
+  });
+
+  it("is the entry's own day when that's later, so an entry logged further east stays editable", () => {
+    expect(latestEntryDay("2026-08-10", "2026-08-11")).toBe("2026-08-11");
+  });
+
+  it("is today when the entry's own day is earlier", () => {
+    expect(latestEntryDay("2026-08-10", "2026-08-01")).toBe("2026-08-10");
   });
 });
 
