@@ -52,11 +52,24 @@ export function characterCount(text) {
   return charactersOf(text).length;
 }
 
+// ADR 0023, as on the server: characters that draw nothing (zero-width spaces
+// and joiners, the word joiner, the byte-order mark, Hangul fillers, the
+// braille blank…) are fine inside a name but can't be all of it, and a line
+// break or control character can't be in it at all.
+const INVISIBLE = /[\p{Default_Ignorable_Code_Point}\u2800]/u;
+const NOTHING_VISIBLE = /^[\s\p{Default_Ignorable_Code_Point}\u2800]*$/u;
+const CONTROL = /[\p{Cc}\u2028\u2029]/u;
+
 /** The inline error for a display name as typed, or "" when it can be saved. */
 export function displayNameError(raw) {
   const value = raw.trim();
   // Before splitting, so a huge paste costs nothing to refuse.
   if (value.length > DISPLAY_NAME_MAX * MAX_UNITS_PER_CHARACTER) return tooLong();
+  // On what was typed, since trim() also takes the byte-order mark.
+  if (NOTHING_VISIBLE.test(raw) && INVISIBLE.test(raw)) {
+    return "Type a name you can see, or clear the field.";
+  }
+  if (CONTROL.test(value)) return "Keep it on one line, with no tabs or hidden characters.";
   const characters = charactersOf(value);
   if (characters.length > DISPLAY_NAME_MAX) return tooLong();
   if (characters.some((character) => character.length > MAX_UNITS_PER_CHARACTER)) return tooLong();

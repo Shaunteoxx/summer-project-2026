@@ -166,6 +166,55 @@ describe("the cap", () => {
   });
 });
 
+// ADR 0023: Home must greet someone you can see, on one line.
+describe("characters you can't see", () => {
+  it("refuses with 400 a name made only of them, and keeps the name it had", async () => {
+    const { token } = await makeUser();
+    await patch(token, { displayName: "Shaun" });
+    for (const name of [
+      "\u200B", // zero-width space
+      "\u200C\u200D", // zero-width non-joiner and joiner
+      "\u2060", // word joiner
+      "\uFEFF", // byte-order mark
+      " \u200B\u200B ", // with spaces around
+      "\u3164", // Hangul filler
+      "\u2800", // braille blank
+    ]) {
+      const { status, body } = await patch(token, { displayName: name });
+      assert.equal(status, 400, JSON.stringify(name));
+      assert.equal(body.message, "Type a name you can see, or clear the field.");
+    }
+    assert.equal((await me(token)).displayName, "Shaun");
+  });
+
+  it("refuses with 400 a line break or control character inside the name", async () => {
+    const { token } = await makeUser();
+    await patch(token, { displayName: "Shaun" });
+    for (const name of ["Mei\nLing", "Mei\r\nLing", "Mei\u2028Ling", "Mei\tLing", "Mei\u0000", "\u0007Mei", "Mei\u001BLing", "Mei\u007F", "Mei\u0085Ling"]) {
+      const { status, body } = await patch(token, { displayName: name });
+      assert.equal(status, 400, JSON.stringify(name));
+      assert.equal(body.message, "Keep it on one line, with no tabs or hidden characters.");
+    }
+    assert.equal((await me(token)).displayName, "Shaun");
+  });
+
+  it("still trims line breaks and tabs from the ends", async () => {
+    const { token } = await makeUser();
+    const { status, body } = await patch(token, { displayName: "\t Mei Ling \n" });
+    assert.equal(status, 200);
+    assert.equal(body.displayName, "Mei Ling");
+  });
+
+  it("keeps the joiners an emoji or a script needs inside a name", async () => {
+    const { token } = await makeUser();
+    for (const name of ["\u{1F469}\u{1F3FD}\u200D\u{1F4BB} Mei", "\u{1F3F3}\uFE0F\u200D\u{1F308}", "\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645"]) {
+      const { status, body } = await patch(token, { displayName: name });
+      assert.equal(status, 200, name);
+      assert.equal(body.displayName, name);
+    }
+  });
+});
+
 describe("anything that isn't text", () => {
   it("is refused with 400 and changes nothing", async () => {
     const { token } = await makeUser();

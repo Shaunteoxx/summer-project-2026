@@ -168,7 +168,7 @@ describe("setting, changing and clearing the display name", () => {
   });
 
   // GUESS: a name made only of invisible characters is blank to a person; it should clear (or be refused), never be kept as an invisible greeting.
-  it("never keeps a name nobody can see (only zero-width characters)", { todo: "open question, see BLACKBOX_FINDINGS.md" }, async () => {
+  it("never keeps a name nobody can see (only zero-width characters)", async () => {
     const { token } = await fresh();
     for (const invisible of ["​", "​​​", "‍", "⁠"]) {
       await setName(token, "Mei");
@@ -323,7 +323,7 @@ describe("a display name that isn't text is refused with 400 and nothing is save
   });
 
   // GUESS: a greeting is one line; a line break or a control character is either refused or cleaned out, never stored.
-  it("never stores a line break or control character inside the name", { todo: "open question, see BLACKBOX_FINDINGS.md" }, async () => {
+  it("never stores a line break or control character inside the name", async () => {
     const { token } = await fresh();
     for (const name of ["Mei\nLing", "Mei\u0000Ling", "Mei\u0007", "Mei\u001BLing"]) {
       await setName(token, "Before Name");

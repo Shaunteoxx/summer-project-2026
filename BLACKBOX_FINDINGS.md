@@ -267,7 +267,7 @@ real `<input type="date">`.
 
 ## Questions — *ask*
 
-### 21. Display names that are invisible or hold control characters — decided, ADR 0023: refuse (ticket 68, ready-for-agent)
+### 21. Display names that are invisible or hold control characters — fixed (ticket 68)
 `PATCH /api/auth/profile` stores a name made only of zero-width characters
 (U+200B, U+200D, U+2060), so Home would greet nobody visible, and stores line
 breaks and control characters (NUL, BEL, ESC, tab) inside a name. ADR 0015
@@ -275,8 +275,12 @@ allows "any script and emoji" and clears blank names, but is silent on these.
 - Tests: `displayName.blackbox.test.js` — "never keeps a name nobody can see
   (only zero-width characters)", "never stores a line break or control
   character inside the name".
-- Ticket 68 (needs-info). Whatever the server does, `frontend/src/lib/displayName.js`
-  must mirror it.
+- Ticket 68. Fixed 2026-12-01 (ADR 0023): the server refuses with 400 a name of
+  only spaces and invisible characters (Unicode's default-ignorables, such as
+  zero-width spaces and joiners, the word joiner, the byte-order mark and Hangul
+  fillers, plus the braille blank), and any line break or control character left
+  inside after trimming. `frontend/src/lib/displayName.js` refuses the same; both
+  tests' markers are gone.
 
 ### 22. Deleting a transfer offers no Undo — fixed (ADR 0024, ticket 64)
 Entry rows get the 10-second Undo toast; transfer rows get a toast with only
@@ -312,11 +316,14 @@ keep it, delete the test.
 - Test: `uiReviewScreens.blackbox.test.jsx` — "on Stats the strip also shows
   that day's budget". Ticket 69 (needs-info).
 
-### 27. The display name's length error waits for Save — decided, ADR 0023: show it while typing (ticket 66, ready-for-agent)
+### 27. The display name's length error waits for Save — fixed (ticket 66)
 Typing a 21st character shows nothing until Save is tapped; then the error
 appears and nothing is sent. The docs only say the check is inline.
 - Test: `uiReviewHome.blackbox.test.jsx` — "the over-cap error shows as you
-  type, before Save". Ticket 66 (needs-info).
+  type, before Save". Ticket 66. Fixed 2026-12-01 (ADR 0023): Edit Profile
+  checks the display name on every keystroke, so the 21st character shows the
+  error at once and deleting it clears it; Save still sends nothing while it
+  shows. The test's marker is gone.
 
 ### 28. "Yesterday" on 1 January carries no year — decided, ADR 0029: correct as is; test now pins it
 On 1 Jan 2027 the entry date for 31 Dec 2026 reads "Yesterday, 31 Dec".

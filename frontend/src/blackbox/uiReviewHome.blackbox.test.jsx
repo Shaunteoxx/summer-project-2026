@@ -482,7 +482,7 @@ describe("Edit Profile", () => {
   });
 
   // GUESS: "the inline error for a display name as typed" (displayNameError's doc comment) shows while typing, before Save is tapped.
-  it.fails("the over-cap error shows as you type, before Save", async () => {
+  it("the over-cap error shows as you type, before Save", async () => {
     await openAccount("/more", { displayName: "" });
     await openProfile();
     const before = normal(profileSheet().textContent);

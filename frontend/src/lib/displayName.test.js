@@ -55,4 +55,42 @@ describe.each([
     const { displayNameError } = await load(options);
     expect(displayNameError(`a${"́".repeat(40)}`)).toBe("Keep it to 20 characters or fewer.");
   });
+
+  // ADR 0023: Home must greet someone you can see, on one line.
+  it.each([
+    ["a zero-width space", "\u200B"],
+    ["joiners", "\u200C\u200D"],
+    ["a word joiner", "\u2060"],
+    ["a byte-order mark", "\uFEFF"],
+    ["zero-width spaces between spaces", " \u200B\u200B "],
+    ["a Hangul filler", "\u3164"],
+    ["a braille blank", "\u2800"],
+  ])("refuses a name of only %s", async (_, name) => {
+    const { displayNameError } = await load(options);
+    expect(displayNameError(name)).toBe("Type a name you can see, or clear the field.");
+  });
+
+  it.each([
+    ["a line break", "Mei\nLing"],
+    ["a line separator", "Mei\u2028Ling"],
+    ["a tab", "Mei\tLing"],
+    ["NUL", "Mei\u0000"],
+    ["ESC", "Mei\u001BLing"],
+    ["DEL", "Mei\u007F"],
+  ])("refuses %s inside a name", async (_, name) => {
+    const { displayNameError } = await load(options);
+    expect(displayNameError(name)).toBe("Keep it on one line, with no tabs or hidden characters.");
+  });
+
+  it("still lets line breaks and tabs around a name be trimmed off", async () => {
+    const { displayNameError } = await load(options);
+    expect(displayNameError("\t Mei Ling \n")).toBe("");
+  });
+
+  it("keeps the joiners an emoji or a script needs inside a name", async () => {
+    const { displayNameError } = await load(options);
+    for (const name of ["\u{1F469}\u{1F3FD}\u200D\u{1F4BB} Mei", "\u{1F3F3}\uFE0F\u200D\u{1F308}", "\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645"]) {
+      expect(displayNameError(name), name).toBe("");
+    }
+  });
 });

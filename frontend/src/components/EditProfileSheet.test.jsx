@@ -119,6 +119,42 @@ describe("the display name", () => {
     expect(updateProfile).not.toHaveBeenCalled();
   });
 
+  // ADR 0023: the length error shows while you type, not only on Save.
+  it("says it's over 20 characters as you type the 21st, and clears it once back to 20", async () => {
+    await opened();
+    await userEvent.type(field(), "a".repeat(20));
+    expect(screen.queryByText("Keep it to 20 characters or fewer.")).not.toBeInTheDocument();
+    expect(field()).not.toHaveAttribute("aria-invalid", "true");
+    await userEvent.type(field(), "b");
+    expect(screen.getByText("Keep it to 20 characters or fewer.")).toBeInTheDocument();
+    expect(field()).toHaveAttribute("aria-invalid", "true");
+    await userEvent.type(field(), "{Backspace}");
+    expect(screen.queryByText("Keep it to 20 characters or fewer.")).not.toBeInTheDocument();
+    expect(field()).toHaveAttribute("aria-invalid", "false");
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  // ADR 0023: Home must greet someone you can see.
+  it("says inline when it's only characters you can't see, and sends nothing", async () => {
+    await opened();
+    await userEvent.click(field());
+    await userEvent.paste("\u200B\u200B");
+    await save();
+    expect(screen.getByText("Type a name you can see, or clear the field.")).toBeInTheDocument();
+    expect(field()).toHaveAttribute("aria-invalid", "true");
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  it("says inline when a tab is inside it, and sends nothing", async () => {
+    await opened();
+    await userEvent.click(field());
+    await userEvent.paste("Mei\tLing");
+    await save();
+    expect(screen.getByText("Keep it on one line, with no tabs or hidden characters.")).toBeInTheDocument();
+    expect(field()).toHaveAttribute("aria-invalid", "true");
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
   it("is editable in a demo, which sends it without the username", async () => {
     mockIsDemo = true;
     await opened();
