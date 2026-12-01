@@ -26,7 +26,7 @@ export async function makeFixtures(backend) {
       ...fields,
     });
   };
-  const entry = (user, type, amount, offset, description) => {
+  const entry = (user, type, amount, offset, description, extra = {}) => {
     const date = day(offset);
     return Transaction.create({
       userId: user._id,
@@ -37,6 +37,7 @@ export async function makeFixtures(backend) {
       date,
       month: date.getUTCMonth(),
       year: date.getUTCFullYear(),
+      ...extra,
     });
   };
 
@@ -85,8 +86,27 @@ export async function makeFixtures(backend) {
         dayOfMonth: 28,
         startKey: ymd(day(1)),
       },
+      // Already run today, so the ledger and Home's Recent list have a row
+      // with a repeat badge to measure. Written here rather than left to the
+      // app: the app's "today" can be the day before this script's in the
+      // early hours, and the row must land in this month on the 1st. Income,
+      // so today stays under budget and Home still shows that state.
+      {
+        description: "Pocket money",
+        amount: 20,
+        type: "income",
+        category: "Allowance",
+        frequency: "weekly",
+        weekday: day(0).getUTCDay(),
+        startKey: ymd(day(0)),
+        lastRunKey: ymd(day(0)),
+      },
     ];
     await user.save();
+    await entry(user, "income", 20, 0, "Pocket money", {
+      recurringId: user.recurring[1]._id,
+      dueKey: ymd(day(0)),
+    });
     friend.friends = [user._id];
     await friend.save();
     return user;
