@@ -124,6 +124,9 @@ export default function AddTransactionSheet({
   // the last one rendered while open: an edit closes before `submitting` can
   // disable its button, and only a ref reaches that copy's second tap.
   const sent = useRef(false);
+  // Set while the sheet is open on a new or edited entry, so a reseed can tell
+  // a switch of type from a fresh open.
+  const seeded = useRef(false);
   // Which figure the keypad is entering — "amount" or "paidBack" — or false
   // while the form shows. The keypad replaces the form rather than stacking
   // below it and pushing the submit button off screen.
@@ -169,11 +172,16 @@ export default function AddTransactionSheet({
   // the next one and an edit always starts from the row as it stands — unless
   // it's reopening on a save that failed, which puts the draft back.
   useEffect(() => {
-    if (type === null) return;
+    if (type === null) {
+      seeded.current = false;
+      return;
+    }
+    // Switching Expense / Income keeps the amount already entered (ADR 0025).
+    const switched = seeded.current && !editing;
+    seeded.current = true;
     sent.current = false;
-    setForm(
-      restore?.form ?? (editing ? formFrom(editing) : emptyForm(defaultAccountId()))
-    );
+    const seed = restore?.form ?? (editing ? formFrom(editing) : emptyForm(defaultAccountId()));
+    setForm((current) => (switched ? { ...seed, amount: current.amount } : seed));
     setErrors({});
     setFormError(restore?.message ?? "");
     setRepeat(restore?.repeat ?? false);

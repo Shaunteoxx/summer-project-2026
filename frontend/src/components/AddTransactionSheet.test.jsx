@@ -121,6 +121,22 @@ describe("the submit button says what's missing", () => {
     expectOn(label);
   });
 
+  it("keeps the amount through a switch to Income and back", async () => {
+    const user = userEvent.setup();
+    open();
+    enterAmount("12");
+    const kept = () =>
+      screen.getByRole("button", { name: "Amount, 12.00 dollars. Opens calculator." });
+
+    await user.click(screen.getByRole("button", { name: "Income" }));
+    expect(kept()).toBeInTheDocument();
+    expectOn("Add Income");
+
+    await user.click(screen.getByRole("button", { name: "Expense" }));
+    expect(kept()).toBeInTheDocument();
+    expectOn("Add Expense");
+  });
+
   it("keeps the amount when the keypad is cleared and closed without using it", async () => {
     const user = userEvent.setup();
     open();

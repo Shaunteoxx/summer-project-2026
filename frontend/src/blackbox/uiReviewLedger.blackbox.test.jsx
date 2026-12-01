@@ -452,7 +452,7 @@ describe("entry sheet: the submit button (R29)", () => {
   });
 
   // GUESS: the label follows the type when it is switched after the amount is in.
-  it.fails("switching to Income after the amount is in relabels it Add Income", async () => {
+  it("switching to Income after the amount is in relabels it Add Income", async () => {
     await open();
     await newEntry();
     await enterAmount("12");

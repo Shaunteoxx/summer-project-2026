@@ -285,7 +285,7 @@ unchanged". Raised during the build, never answered.
 - Test: `uiReviewLedger.blackbox.test.jsx` — "deleting a transfer takes it out,
   offers Undo, and Undo puts it back". Ticket 64 (needs-info).
 
-### 23. Switching Expense to Income clears the amount — decided, ADR 0025: keep it (ticket 65, ready-for-agent)
+### 23. Switching Expense to Income clears the amount — fixed (ADR 0025, ticket 65)
 In the new-entry sheet, an amount entered as an expense is cleared when the type
 is switched to Income. The docs don't say whether it should carry over.
 - Test: `uiReviewLedger.blackbox.test.jsx` — "switching to Income after the
