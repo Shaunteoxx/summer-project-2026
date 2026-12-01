@@ -11,24 +11,55 @@ const segmenter =
     ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
     : null;
 
+// Without Intl.Segmenter (Firefox before 125), the same count closely enough
+// for the names people type: a code point that only changes the one before it
+// (an accent, a skin tone, a variation selector, a flag's tag characters, or
+// anything after a zero-width joiner) doesn't start a character, and two
+// regional indicators make one flag. Counting plain code points would call a
+// family emoji seven characters and refuse names the server takes.
+const EXTENDS_PREVIOUS =
+  /^(?:\p{M}|‍|[︀-️]|[\u{1F3FB}-\u{1F3FF}]|[\u{E0020}-\u{E007F}])$/u;
+const REGIONAL_INDICATOR = /[\u{1F1E6}-\u{1F1FF}]/u;
+
+function approximateCharacters(text) {
+  const characters = [];
+  let afterJoiner = false;
+  for (const codePoint of text) {
+    const last = characters.length - 1;
+    const completesFlag =
+      REGIONAL_INDICATOR.test(codePoint) &&
+      last >= 0 &&
+      [...characters[last]].length === 1 &&
+      REGIONAL_INDICATOR.test(characters[last]);
+    if (last >= 0 && (afterJoiner || completesFlag || EXTENDS_PREVIOUS.test(codePoint))) {
+      characters[last] += codePoint;
+    } else {
+      characters.push(codePoint);
+    }
+    afterJoiner = codePoint === "‍";
+  }
+  return characters;
+}
+
+/** `text` split into the characters a person would count. */
+function charactersOf(text) {
+  if (!segmenter) return approximateCharacters(text);
+  return Array.from(segmenter.segment(text), ({ segment }) => segment);
+}
+
 /** How many characters a person would count in `text`. */
 export function characterCount(text) {
-  if (!segmenter) return [...text].length;
-  let count = 0;
-  for (const _ of segmenter.segment(text)) count += 1; // eslint-disable-line no-unused-vars
-  return count;
+  return charactersOf(text).length;
 }
 
 /** The inline error for a display name as typed, or "" when it can be saved. */
 export function displayNameError(raw) {
   const value = raw.trim();
+  // Before splitting, so a huge paste costs nothing to refuse.
   if (value.length > DISPLAY_NAME_MAX * MAX_UNITS_PER_CHARACTER) return tooLong();
-  if (characterCount(value) > DISPLAY_NAME_MAX) return tooLong();
-  if (segmenter) {
-    for (const { segment } of segmenter.segment(value)) {
-      if (segment.length > MAX_UNITS_PER_CHARACTER) return tooLong();
-    }
-  }
+  const characters = charactersOf(value);
+  if (characters.length > DISPLAY_NAME_MAX) return tooLong();
+  if (characters.some((character) => character.length > MAX_UNITS_PER_CHARACTER)) return tooLong();
   return "";
 }
 
