@@ -52,12 +52,14 @@ const showToast = vi.fn();
 const successToast = vi.fn();
 const errorToast = vi.fn();
 const infoToast = vi.fn();
+const dismissToast = vi.fn();
 vi.mock("@/hooks/useToast", () => ({
   useToast: () => ({
     success: (...args) => successToast(...args),
     error: (...args) => errorToast(...args),
     info: (...args) => infoToast(...args),
     show: (...args) => showToast(...args),
+    dismiss: (...args) => dismissToast(...args),
   }),
 }));
 vi.mock("@/hooks/useDemoGuard", () => ({ useDemoGuard: () => () => false }));
@@ -238,6 +240,7 @@ beforeEach(() => {
   successToast.mockReset();
   errorToast.mockReset();
   infoToast.mockReset();
+  dismissToast.mockReset();
   fetchStreak.mockReset().mockRejectedValue(new Error("offline"));
 });
 
@@ -776,6 +779,25 @@ describe("transfers in the ledger", () => {
     unmount();
     expect(removeTransfer).toHaveBeenCalledWith("m1");
     expect(removeTransaction).not.toHaveBeenCalled();
+  });
+
+  // ADR 0031: an Undo that can no longer undo anything leaves with the page.
+  it.each([
+    ["an entry", "Delete Lunch"],
+    ["a transfer", /Delete transfer of/],
+  ])("dismisses the Undo toast for %s when the page is left", async (_, name) => {
+    mockAccounts = twoAccounts;
+    mockTransactions = [expense];
+    mockTransfers = [move];
+    showToast.mockReturnValue(7);
+    const user = userEvent.setup();
+    const { unmount } = renderPage();
+    await screen.findByText("Lunch");
+
+    await user.click(screen.getByRole("button", { name }));
+    expect(dismissToast).not.toHaveBeenCalled();
+    unmount();
+    expect(dismissToast).toHaveBeenCalledWith(7);
   });
 
   it("keeps a deleted transfer out when moving money reloads the ledger", async () => {

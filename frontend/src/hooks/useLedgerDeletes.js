@@ -38,19 +38,21 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
   const toast = useToast();
   const guard = useDemoGuard();
   const { rules } = useRecurring();
-  // Deletes still in their 10s undo window: id -> { timer, send }.
+  // Deletes still in their 10s undo window: id -> { timer, send, dismiss }.
   const pendingDeletes = useRef(new Map());
   // The row deleted by swiping, if the last delete was one. Read by the exit
   // animation through AnimatePresence, since a removed row can't take props.
   const [swipedId, setSwipedId] = useState(null);
 
-  // On unmount, commit any deletes still in their undo window so they aren't lost.
+  // On unmount, commit any deletes still in their undo window so they aren't
+  // lost, and take their Undo toasts down with them (ADR 0031).
   useEffect(() => {
     const pending = pendingDeletes.current;
     return () => {
-      pending.forEach(({ timer, send }, id) => {
+      pending.forEach(({ timer, send, dismiss }, id) => {
         clearTimeout(timer);
         send(id).catch(() => {});
+        dismiss();
       });
       pending.clear();
     };
@@ -81,9 +83,7 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
         toast.error(failure);
       });
     }, DELETE_GRACE_MS);
-    pendingDeletes.current.set(id, { timer, send });
-
-    toast.show({
+    const toastId = toast.show({
       message: message(removed),
       variant: "info",
       duration: DELETE_GRACE_MS,
@@ -100,6 +100,7 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
         },
       },
     });
+    pendingDeletes.current.set(id, { timer, send, dismiss: () => toast.dismiss(toastId) });
   };
 
   const handleDelete = (id, { swiped = false } = {}) => {
