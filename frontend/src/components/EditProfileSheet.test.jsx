@@ -119,6 +119,21 @@ describe("the display name", () => {
     expect(updateProfile).not.toHaveBeenCalled();
   });
 
+  // ADR 0023: the length error shows while you type, not only on Save.
+  it("says it's over 20 characters as you type the 21st, and clears it once back to 20", async () => {
+    await opened();
+    await userEvent.type(field(), "a".repeat(20));
+    expect(screen.queryByText("Keep it to 20 characters or fewer.")).not.toBeInTheDocument();
+    expect(field()).not.toHaveAttribute("aria-invalid", "true");
+    await userEvent.type(field(), "b");
+    expect(screen.getByText("Keep it to 20 characters or fewer.")).toBeInTheDocument();
+    expect(field()).toHaveAttribute("aria-invalid", "true");
+    await userEvent.type(field(), "{Backspace}");
+    expect(screen.queryByText("Keep it to 20 characters or fewer.")).not.toBeInTheDocument();
+    expect(field()).toHaveAttribute("aria-invalid", "false");
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
   // ADR 0023: Home must greet someone you can see.
   it("says inline when it's only characters you can't see, and sends nothing", async () => {
     await opened();

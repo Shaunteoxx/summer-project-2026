@@ -144,9 +144,11 @@ export default function EditProfileSheet({ open, onClose }) {
                 ? "border-negative focus-visible:border-negative focus-visible:ring-negative"
                 : undefined
             }
+            // ADR 0023: its error follows what's typed, so the 21st
+            // character says so at once rather than waiting for Save.
             onChange={(e) => {
               setGreetAs(e.target.value);
-              setGreetAsError("");
+              setGreetAsError(displayNameError(e.target.value));
             }}
           />
           {greetAsError ? (

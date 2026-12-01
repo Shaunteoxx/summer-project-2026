@@ -316,11 +316,14 @@ keep it, delete the test.
 - Test: `uiReviewScreens.blackbox.test.jsx` — "on Stats the strip also shows
   that day's budget". Ticket 69 (needs-info).
 
-### 27. The display name's length error waits for Save — decided, ADR 0023: show it while typing (ticket 66, ready-for-agent)
+### 27. The display name's length error waits for Save — fixed (ticket 66)
 Typing a 21st character shows nothing until Save is tapped; then the error
 appears and nothing is sent. The docs only say the check is inline.
 - Test: `uiReviewHome.blackbox.test.jsx` — "the over-cap error shows as you
-  type, before Save". Ticket 66 (needs-info).
+  type, before Save". Ticket 66. Fixed 2026-12-01 (ADR 0023): Edit Profile
+  checks the display name on every keystroke, so the 21st character shows the
+  error at once and deleting it clears it; Save still sends nothing while it
+  shows. The test's marker is gone.
 
 ### 28. "Yesterday" on 1 January carries no year — decided, ADR 0029: correct as is; test now pins it
 On 1 Jan 2027 the entry date for 31 Dec 2026 reads "Yesterday, 31 Dec".
