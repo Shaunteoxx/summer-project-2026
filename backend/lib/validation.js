@@ -35,10 +35,11 @@ export function parseTransactionDate(value) {
   return date;
 }
 
+/** A request's month and year, defaulting to today's in UTC, the way rows are filed. */
 export function parseMonthYear(query) {
   const now = new Date();
-  const month = query.month === undefined ? now.getMonth() : Number(query.month);
-  const year = query.year === undefined ? now.getFullYear() : Number(query.year);
+  const month = query.month === undefined ? now.getUTCMonth() : Number(query.month);
+  const year = query.year === undefined ? now.getUTCFullYear() : Number(query.year);
   if (!Number.isInteger(month) || month < 0 || month > 11) return null;
   if (!Number.isInteger(year) || year < MIN_YEAR || year > MAX_YEAR) return null;
   return { month, year };
