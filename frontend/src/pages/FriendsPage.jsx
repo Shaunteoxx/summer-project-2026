@@ -4,6 +4,7 @@ import { Search, UserPlus } from "lucide-react";
 
 import PageWrapper from "@/components/PageWrapper";
 import Avatar from "@/components/Avatar";
+import LoadFailed from "@/components/LoadFailed";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +20,7 @@ import {
 import { useToast } from "@/hooks/useToast";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { cn, localToday } from "@/lib/utils";
+import { failureReason } from "@/lib/failure";
 import { formatDay } from "@/lib/period";
 import { useTour } from "@/tour/TourProvider";
 import { fadeUp, staggerContainer, fadeScaleItem } from "@/animations/variants";
@@ -31,6 +33,8 @@ export default function FriendsPage() {
   const [searching, setSearching] = useState(false);
   const [requests, setRequests] = useState([]);
   const [comparison, setComparison] = useState(null);
+  // Why the leaderboard didn't load, while there is none to show.
+  const [failed, setFailed] = useState(false);
   useTour("friends", Boolean(comparison));
   useTour("tip.friend-request", requests.length > 0);
   // The no-friends card's button acts on this: the field is already on the page.
@@ -45,10 +49,16 @@ export default function FriendsPage() {
   };
 
   const loadRequests = () => fetchRequests().then(setRequests).catch(() => {});
-  const loadComparison = () =>
-    fetchComparison(localToday())
+  const loadComparison = () => {
+    setFailed(false);
+    return fetchComparison(localToday())
       .then(setComparison)
-      .catch(() => toast.error("Couldn't load the leaderboard. Please try again."));
+      .catch((err) => {
+        setFailed(failureReason(err));
+        // A board already on screen stays, so a failed refresh needs the toast.
+        if (comparison) toast.error("Couldn't load the leaderboard. Please try again.");
+      });
+  };
 
   useEffect(() => {
     loadRequests();
@@ -234,7 +244,13 @@ export default function FriendsPage() {
         {!alone && (
           <h2 className="mb-2.5 px-0.5 text-overline text-ink-3">Leaderboard</h2>
         )}
-        {!comparison ? (
+        {!comparison && failed ? (
+          <LoadFailed
+            title="Couldn't Load the Leaderboard"
+            reason={failed}
+            onRetry={loadComparison}
+          />
+        ) : !comparison ? (
           <div className="border-y border-hairline bg-surface">
             {[0, 1, 2].map((i) => (
               <div

@@ -547,7 +547,7 @@ describe("Friends before there is a board", () => {
   });
 
   // GUESS: the catalog's "request failed" state offers a retry, as the other pages' failed states do.
-  it.fails("when the request fails, it offers Try Again", async () => {
+  it("when the request fails, it offers Try Again", async () => {
     await open("/friends", MAR10, friendsOpts({ fetchFriends: refusal(500), fetchComparison: refusal(500) }));
     expect(screen.getByRole("button", { name: "Try Again" })).toBeInTheDocument();
   });

@@ -291,7 +291,7 @@ is switched to Income. The docs don't say whether it should carry over.
 - Test: `uiReviewLedger.blackbox.test.jsx` — "switching to Income after the
   amount is in relabels it Add Income". Ticket 65 (needs-info).
 
-### 24. A failed leaderboard load has no Try Again — decided, ADR 0026: offer it (ticket 38, ready-for-agent)
+### 24. A failed leaderboard load has no Try Again — fixed (ADR 0026, ticket 38)
 Ticket 08 lists "friends request failed" as a state to handle but not what it
 shows. Today the page offers no retry.
 - Test: `uiReviewScreens.blackbox.test.jsx` — "when the request fails, it offers

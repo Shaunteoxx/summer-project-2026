@@ -124,6 +124,22 @@ describe("before there is a board to read", () => {
   });
 });
 
+describe("trying again after a failed load", () => {
+  it("fetches again and shows the board", async () => {
+    const user = userEvent.setup();
+    fetchRequests.mockResolvedValue([]);
+    fetchComparison
+      .mockRejectedValueOnce(new Error("Network Error"))
+      .mockResolvedValue({ through: "2026-08-31", leaderboard: [me, mate] });
+    render(<FriendsPage />);
+
+    await user.click(await screen.findByRole("button", { name: "Try Again" }));
+
+    expect(await screen.findByText("31%")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try Again" })).not.toBeInTheDocument();
+  });
+});
+
 // The board scores everyone all-time, over windows that have finished. Scoring
 // the period each player was in the middle of put everyone near 100% on day 2
 // and ranked them by who had logged least, so the header named your window;
