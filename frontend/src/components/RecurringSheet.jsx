@@ -318,7 +318,8 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
 
             {/* The start date takes the place the transaction form gives its
                 date, beside the account, and wraps the same way when the two
-                don't fit. It's fixed once the rule exists — it only ever means
+                don't fit: the account's 10rem basis is what "No account" needs
+                to be read whole (ADR 0033). The start date is fixed once the rule exists — it only ever means
                 the day this began, and moving it back would be a back-fill by
                 another name — so an edit shows the account alone. */}
             {(editing === "new" || accountChoice.available) && (
@@ -340,7 +341,7 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                     choice={accountChoice}
                     open={accountPickerOpen}
                     onToggle={() => setAccountPickerOpen((v) => !v)}
-                    className="flex-1 basis-[9rem]"
+                    className="flex-1 basis-[10rem]"
                   />
                 )}
               </div>
@@ -507,7 +508,7 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                             {formatMoney(rule.amount)}
                           </span>
                         </span>
-                        <span className="mt-0.5 block truncate text-meta text-ink-3">
+                        <span className="mt-0.5 block break-words text-meta text-ink-3">
                           {describeSchedule(rule)} · {rule.category}
                           {account && <> · {account.name}</>}
                           {rule.paused && " · Paused"}
