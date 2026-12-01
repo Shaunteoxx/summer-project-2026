@@ -447,7 +447,7 @@ function DayStrip({ day, budgetsKnown, withYear, onOpen }) {
       type="button"
       onClick={onOpen}
       data-testid="day-strip"
-      className="mt-3 flex min-h-[44px] w-full items-center gap-2 rounded-md border border-hairline bg-surface px-3.5 py-3 text-left transition-colors duration-base ease-out hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-surface-2"
+      className="mt-3 flex min-h-[44px] w-full items-center gap-2 rounded-md border border-hairline bg-surface px-3.5 py-3 text-left transition-colors duration-base ease-out hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-surface-3"
     >
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-[15px] font-semibold tracking-[-0.01em]">
