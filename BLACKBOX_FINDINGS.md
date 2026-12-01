@@ -267,7 +267,7 @@ real `<input type="date">`.
 
 ## Questions — *ask*
 
-### 21. Display names that are invisible or hold control characters — decided, ADR 0023: refuse (ticket 68, ready-for-agent)
+### 21. Display names that are invisible or hold control characters — fixed (ticket 68)
 `PATCH /api/auth/profile` stores a name made only of zero-width characters
 (U+200B, U+200D, U+2060), so Home would greet nobody visible, and stores line
 breaks and control characters (NUL, BEL, ESC, tab) inside a name. ADR 0015
@@ -275,8 +275,12 @@ allows "any script and emoji" and clears blank names, but is silent on these.
 - Tests: `displayName.blackbox.test.js` — "never keeps a name nobody can see
   (only zero-width characters)", "never stores a line break or control
   character inside the name".
-- Ticket 68 (needs-info). Whatever the server does, `frontend/src/lib/displayName.js`
-  must mirror it.
+- Ticket 68. Fixed 2026-12-01 (ADR 0023): the server refuses with 400 a name of
+  only spaces and invisible characters (Unicode's default-ignorables, such as
+  zero-width spaces and joiners, the word joiner, the byte-order mark and Hangul
+  fillers, plus the braille blank), and any line break or control character left
+  inside after trimming. `frontend/src/lib/displayName.js` refuses the same; both
+  tests' markers are gone.
 
 ### 22. Deleting a transfer offers no Undo — decided, ADR 0024: offer Undo (ticket 64, ready-for-agent)
 Entry rows get the 10-second Undo toast; transfer rows get a toast with only

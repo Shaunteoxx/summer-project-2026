@@ -119,6 +119,27 @@ describe("the display name", () => {
     expect(updateProfile).not.toHaveBeenCalled();
   });
 
+  // ADR 0023: Home must greet someone you can see.
+  it("says inline when it's only characters you can't see, and sends nothing", async () => {
+    await opened();
+    await userEvent.click(field());
+    await userEvent.paste("\u200B\u200B");
+    await save();
+    expect(screen.getByText("Type a name you can see, or clear the field.")).toBeInTheDocument();
+    expect(field()).toHaveAttribute("aria-invalid", "true");
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  it("says inline when a tab is inside it, and sends nothing", async () => {
+    await opened();
+    await userEvent.click(field());
+    await userEvent.paste("Mei\tLing");
+    await save();
+    expect(screen.getByText("Keep it on one line, with no tabs or hidden characters.")).toBeInTheDocument();
+    expect(field()).toHaveAttribute("aria-invalid", "true");
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
   it("is editable in a demo, which sends it without the username", async () => {
     mockIsDemo = true;
     await opened();
