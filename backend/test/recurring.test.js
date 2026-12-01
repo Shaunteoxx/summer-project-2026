@@ -6,7 +6,7 @@
 // produce an entry for a day the user has already lived through, because
 // computeStreak walks every day since the first transaction, so a back-filled
 // row rewrites a streak that has already been seen.
-import { after, before, beforeEach, describe, it } from "node:test";
+import { after, before, beforeEach, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { MongoMemoryServer } from "mongodb-memory-server";
@@ -47,6 +47,17 @@ const makeUser = (overrides = {}) => {
   });
 };
 
+/**
+ * The suite's today, pinned. What a rule does first depends on the day it is
+ * created: on the 1st, a rule for the 1st that starts today is due today, so
+ * against the real clock every "a month on" run found two rows on the 1st and
+ * one on any other day. Mid-month keeps each test meaning one thing: clear of
+ * the 1st, and of the month-end clamping a 31st would bring. Only Date is
+ * mocked, as in test/blackbox/_harness.js, so timers, sockets and the Mongo
+ * driver keep real time.
+ */
+const TODAY = "2026-08-12";
+
 const todayYmd = () => new Date().toISOString().slice(0, 10);
 
 /**
@@ -54,10 +65,6 @@ const todayYmd = () => new Date().toISOString().slice(0, 10);
  *
  * Rules can't be back-dated — the API clamps startKey up to today — so these
  * tests start one today and run the materialiser forward to see it come due.
- * Those run dates have to move with the clock. Pinned to fixed strings they
- * dated the suite: written in August 2026, they ran "a month on" at
- * 2026-09-05, and once the real date reached 2026-09-05 the run was happening
- * on the rule's own start day with nothing yet due.
  */
 const dayInMonth = (n, day) => {
   const t = new Date();
@@ -100,6 +107,8 @@ const rowsFor = (userId) =>
   Transaction.find({ userId }).sort({ date: 1 }).lean();
 
 before(async () => {
+  // Before the app loads, so nothing in it reads the real date first.
+  mock.timers.enable({ apis: ["Date"], now: Date.parse(`${TODAY}T10:00:00.000Z`) });
   mongo = await MongoMemoryServer.create();
   Object.assign(process.env, {
     NODE_ENV: "development",
@@ -132,6 +141,7 @@ after(async () => {
   await new Promise((resolve) => server.close(resolve));
   await mongoose.disconnect();
   await mongo.stop();
+  mock.timers.reset();
 });
 
 beforeEach(async () => {
