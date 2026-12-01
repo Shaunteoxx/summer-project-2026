@@ -306,7 +306,7 @@ function NoFriendsCard({ me, onFind }) {
         <p className="num text-[36px] font-semibold leading-none text-positive">
           {me.percentageSaved}%
         </p>
-        <p className="mt-2 text-[13px] text-ink-3">Your savings rate so far</p>
+        <p className="mt-2 text-[13px] text-ink-3">Your Savings Rate So Far</p>
         <p className="mt-3 text-[13px] text-ink-2">Add a friend to see how it compares.</p>
         <Button className="mt-4" onClick={onFind}>
           Find a Friend

@@ -56,7 +56,7 @@ export default function EntryDetails({
     <div className="space-y-3" data-tour="entry.details">
       <div>
         <label htmlFor="description" className={label}>
-          Description <span className="font-normal text-ink-3">· optional</span>
+          Description <span className="font-normal text-ink-3">· Optional</span>
         </label>
         <Input
           id="description"

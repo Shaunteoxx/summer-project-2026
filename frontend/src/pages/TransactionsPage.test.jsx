@@ -315,7 +315,7 @@ describe("optional description", () => {
     const user = userEvent.setup();
     const sheet = await openExpenseSheet();
 
-    await user.click(screen.getByRole("button", { name: "Enter an amount" }));
+    await user.click(screen.getByRole("button", { name: "Enter an Amount" }));
     expect(sheet.getByText("Choose a category.")).toBeInTheDocument();
     expect(addTransaction).not.toHaveBeenCalled();
   });
@@ -1793,7 +1793,7 @@ describe("checking an entry before it's sent", () => {
     const user = userEvent.setup();
     const sheet = await openExpenseSheet();
 
-    await user.click(screen.getByRole("button", { name: "Enter an amount" }));
+    await user.click(screen.getByRole("button", { name: "Enter an Amount" }));
     expect(sheet.getByText("Choose a category.")).toBeInTheDocument();
     expect(sheet.getByText("Enter an amount greater than $0.")).toBeInTheDocument();
     expect(addTransaction).not.toHaveBeenCalled();

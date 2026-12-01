@@ -82,7 +82,7 @@ const existing = {
 };
 
 const expectOff = () =>
-  expect(screen.getByRole("button", { name: "Enter an amount" })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: "Enter an Amount" })).toHaveAttribute(
     "aria-disabled",
     "true"
   );
@@ -228,7 +228,7 @@ describe("the fields carry visible labels", () => {
     open();
 
     expect(screen.getByText("Description", { selector: "label" })).toHaveTextContent(
-      "Description · optional"
+      "Description · Optional"
     );
   });
 

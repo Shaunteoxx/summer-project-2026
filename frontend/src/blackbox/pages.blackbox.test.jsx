@@ -350,7 +350,7 @@ describe("transactions page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add a transaction" }));
     await settle(400);
     fireEvent.click(screen.getByRole("button", { name: "Transport" }));
-    fireEvent.click(screen.getByRole("button", { name: "Enter an amount" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enter an Amount" }));
     await settle(300);
     expect(server.api.addTransaction).not.toHaveBeenCalled();
   });

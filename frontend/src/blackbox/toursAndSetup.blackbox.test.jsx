@@ -171,7 +171,7 @@ describe("the welcome is for a new user only", () => {
     const acct = await open();
     await press("Let's Go");
     await settle();
-    expect(screen.getByRole("button", { name: "Enter an amount" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Enter an Amount" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Income" })).toHaveAttribute("aria-pressed", "true");
     await reload(acct);
     expect(welcome()).toBeNull();

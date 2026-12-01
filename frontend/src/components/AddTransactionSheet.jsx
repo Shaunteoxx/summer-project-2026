@@ -370,7 +370,7 @@ export default function AddTransactionSheet({
           disabled={submitting}
         >
           {noAmount
-            ? "Enter an amount"
+            ? "Enter an Amount"
             : isEdit
             ? submitting
               ? "Saving…"

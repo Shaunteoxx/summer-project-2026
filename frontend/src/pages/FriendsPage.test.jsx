@@ -56,7 +56,7 @@ describe("with no friends", () => {
   it("shows your own rate and what a friend would add, not a one-row board", async () => {
     await show([me]);
     expect(screen.getByText("42%")).toBeInTheDocument();
-    expect(screen.getByText("Your savings rate so far")).toBeInTheDocument();
+    expect(screen.getByText("Your Savings Rate So Far")).toBeInTheDocument();
     expect(screen.getByText("Add a friend to see how it compares.")).toBeInTheDocument();
     expect(screen.queryByText("Leaderboard")).not.toBeInTheDocument();
     expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
@@ -97,7 +97,8 @@ describe("with one friend", () => {
     expect(screen.getByText("Leaderboard")).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.queryByText("Add a friend to see how it compares.")).not.toBeInTheDocument();
-    expect(screen.queryByText("Your savings rate so far")).not.toBeInTheDocument();
+    // Loose on purpose: an exact string would pass here if the label changed.
+    expect(screen.queryByText(/your savings rate so far/i)).not.toBeInTheDocument();
     expect(findAFriend()).not.toBeInTheDocument();
   });
 });
