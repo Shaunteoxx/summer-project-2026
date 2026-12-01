@@ -956,7 +956,7 @@ function LedgerGroupedView() {
     ["8 Aug", "−$10.90", null, [
       ["entertainment", "Spotify", "Entertainment · DBS", "−$10.90", true],
     ]],
-    ["4 Aug", "—", null, [["transfer", "DBS → Trust", "Transfer · doesn't touch your budget", "$400.00"]]],
+    ["4 Aug", "—", null, [["transfer", "DBS → Trust", "Transfer · not spending", "$400.00"]]],
     ["1 Aug", "+$1,240.00", "pos", [
       ["allowance", "Monthly allowance", "Allowance · DBS", "+$1,240.00", false, "pos"],
     ]],

@@ -17,13 +17,15 @@ export default function TransferRow({ transfer, from, to, onDelete }) {
           <ArrowLeftRight className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="flex min-w-0 items-center gap-1.5 truncate text-[15px] font-medium tracking-[-0.01em]">
+          {/* Wraps, so a long account name never pushes the arrow and the
+              destination out of the row. */}
+          <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[15px] font-medium tracking-[-0.01em] [overflow-wrap:anywhere]">
             {from?.name ?? "Removed Account"}
             <ArrowRight className="h-3.5 w-3.5 shrink-0 text-ink-3" />
             {to?.name ?? "Removed Account"}
           </p>
-          <p className="mt-0.5 truncate text-meta text-ink-3">
-            Transfer · doesn&apos;t touch your budget
+          <p className="mt-0.5 text-meta text-ink-3">
+            Transfer · not spending
           </p>
         </div>
         {/* No sign and a quiet ink-3: a transfer is neither income nor
