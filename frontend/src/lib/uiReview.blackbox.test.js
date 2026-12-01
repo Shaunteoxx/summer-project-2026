@@ -556,14 +556,9 @@ describe("entry date label (R33)", () => {
     expect(dateLabel("2026-12-01", "2026-12-01")).toBe("Today, 1 Dec");
   });
 
-  it("says Yesterday across New Year", () => {
-    expect(dateLabel("2026-12-31", "2027-01-01")).toMatch(/^Yesterday, 31 Dec/);
-  });
-
-  // GUESS: read literally, "with the year only once it isn't this one" puts the
-  // year on yesterday when yesterday was last year.
-  it.fails("adds last year to Yesterday on New Year's Day", () => {
-    expect(dateLabel("2026-12-31", "2027-01-01")).toBe("Yesterday, 31 Dec 2026");
+  // ADR 0029: "Yesterday" never carries a year, even when yesterday was last year.
+  it("says Yesterday across New Year, without last year's number", () => {
+    expect(dateLabel("2026-12-31", "2027-01-01")).toBe("Yesterday, 31 Dec");
   });
 
   it("says Today on New Year's Day without a year", () => {

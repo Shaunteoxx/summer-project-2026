@@ -239,7 +239,7 @@ opening an implementation file. They wrote 416 tests in five files:
 | `frontend/src/blackbox/uiReviewLedger.blackbox.test.jsx` | ledger, Account Activity, entry sheet, keypad | 73 |
 | `frontend/src/blackbox/uiReviewScreens.blackbox.test.jsx` | calendar, Friends, Plan, More, Budget Period, Login | 96 |
 
-It found **1 bug and 9 questions**. Each has a test that fails on purpose, marked
+It found **1 bug and 9 questions**. Shaun answered all nine on 2026-12-01 (ADRs 0023–0029): tickets 38, 64, 65, 66 and 68 carry the work, and findings 25, 26 and 28 confirmed what the app already does, so their tests now pin it. Each has a test that fails on purpose, marked
 so CI stays green: `{ todo: "open question, see BLACKBOX_FINDINGS.md" }` in the
 backend, `it.fails` in the frontend. Find them with:
 
@@ -267,7 +267,7 @@ real `<input type="date">`.
 
 ## Questions — *ask*
 
-### 21. Display names that are invisible or hold control characters — *ask*
+### 21. Display names that are invisible or hold control characters — decided, ADR 0023: refuse (ticket 68, ready-for-agent)
 `PATCH /api/auth/profile` stores a name made only of zero-width characters
 (U+200B, U+200D, U+2060), so Home would greet nobody visible, and stores line
 breaks and control characters (NUL, BEL, ESC, tab) inside a name. ADR 0015
@@ -278,33 +278,33 @@ allows "any script and emoji" and clears blank names, but is silent on these.
 - Ticket 68 (needs-info). Whatever the server does, `frontend/src/lib/displayName.js`
   must mirror it.
 
-### 22. Deleting a transfer offers no Undo — *ask*
+### 22. Deleting a transfer offers no Undo — decided, ADR 0024: offer Undo (ticket 64, ready-for-agent)
 Entry rows get the 10-second Undo toast; transfer rows get a toast with only
 Dismiss. ADR 0013 reads as if both get Undo; ticket 04 said "undo toast
 unchanged". Raised during the build, never answered.
 - Test: `uiReviewLedger.blackbox.test.jsx` — "deleting a transfer takes it out,
   offers Undo, and Undo puts it back". Ticket 64 (needs-info).
 
-### 23. Switching Expense to Income clears the amount — *ask*
+### 23. Switching Expense to Income clears the amount — decided, ADR 0025: keep it (ticket 65, ready-for-agent)
 In the new-entry sheet, an amount entered as an expense is cleared when the type
 is switched to Income. The docs don't say whether it should carry over.
 - Test: `uiReviewLedger.blackbox.test.jsx` — "switching to Income after the
   amount is in relabels it Add Income". Ticket 65 (needs-info).
 
-### 24. A failed leaderboard load has no Try Again — *ask*
+### 24. A failed leaderboard load has no Try Again — decided, ADR 0026: offer it (ticket 38, ready-for-agent)
 Ticket 08 lists "friends request failed" as a state to handle but not what it
 shows. Today the page offers no retry.
 - Test: `uiReviewScreens.blackbox.test.jsx` — "when the request fails, it offers
   Try Again". Ticket 38 (needs-info).
 
-### 25. The Budget Period tab moves before Switch — *ask*
+### 25. The Budget Period tab moves before Switch — decided, ADR 0027: correct as is; test now pins it
 Tapping another mode's tab highlights it at once, while the confirm step waits.
 UI review #18: "Nothing else changes in the panel until Switch is tapped" —
 whether the tabs count as the panel isn't said.
 - Test: `uiReviewScreens.blackbox.test.jsx` — "while a switch is proposed, the
   running mode's tab stays selected". Ticket 70 (needs-info).
 
-### 26. The Stats day strip has no budget — *ask*
+### 26. The Stats day strip has no budget — decided, ADR 0028: correct as is; test now pins it
 Ticket 06 says the strip shows "amount, budget and entry count" on Tracker and
 Stats. Stats' calendar has no budgets by design (it spans months with
 different targets), so its strip shows amount and count only. Likely answer:
@@ -312,13 +312,13 @@ keep it, delete the test.
 - Test: `uiReviewScreens.blackbox.test.jsx` — "on Stats the strip also shows
   that day's budget". Ticket 69 (needs-info).
 
-### 27. The display name's length error waits for Save — *ask*
+### 27. The display name's length error waits for Save — decided, ADR 0023: show it while typing (ticket 66, ready-for-agent)
 Typing a 21st character shows nothing until Save is tapped; then the error
 appears and nothing is sent. The docs only say the check is inline.
 - Test: `uiReviewHome.blackbox.test.jsx` — "the over-cap error shows as you
   type, before Save". Ticket 66 (needs-info).
 
-### 28. "Yesterday" on 1 January carries no year — *ask*
+### 28. "Yesterday" on 1 January carries no year — decided, ADR 0029: correct as is; test now pins it
 On 1 Jan 2027 the entry date for 31 Dec 2026 reads "Yesterday, 31 Dec".
 `dateLabel`'s doc says the year shows "only once it isn't this one", which
 would make it "Yesterday, 31 Dec 2026". Two writers guessed opposite ways.

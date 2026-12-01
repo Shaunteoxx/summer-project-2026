@@ -393,12 +393,13 @@ describe("Stats calendar", () => {
     expect(stripText()).not.toContain("$39.80");
   });
 
-  // GUESS: R37 says the strip shows the day's budget and that the card changed on
-  // Stats too; whether Stats knows this period's daily budgets is not stated.
-  it.fails("on Stats the strip also shows that day's budget", async () => {
+  // ADR 0028: Stats' calendar has no budgets, so its strip shows amount and count only.
+  it("on Stats the strip shows the day's amount and entries, but no budget", async () => {
     await open("/stats", MAR10, marchStats());
     await tapDay("5 Mar");
-    expect(stripText()).toContain("$30.00");
+    expect(stripText()).toContain("$4.50");
+    expect(stripText()).toContain("1 entry");
+    expect(stripText()).not.toContain("$30.00");
   });
 
   it("the first and last day of an earlier month can be selected", async () => {
@@ -743,13 +744,14 @@ describe("Budget Period sheet: the confirm step (R43)", () => {
     expect(server.api.setPeriodMode).not.toHaveBeenCalled();
   });
 
-  // GUESS: while a switch is only proposed, the tab for the running mode stays the selected one.
-  it.fails("while a switch is proposed, the running mode's tab stays selected", async () => {
+  // ADR 0027: while a switch is proposed, the tapped mode's tab is the highlighted one.
+  it("while a switch is proposed, the tapped mode's tab is highlighted", async () => {
     await periodSheet("month");
     expect(isSelected(inSheet("Month"))).toBe(true);
     await tap(inSheet("Days"));
-    expect(isSelected(inSheet("Month"))).toBe(true);
-    expect(isSelected(inSheet("Days"))).toBe(false);
+    expect(isSelected(inSheet("Days"))).toBe(true);
+    expect(isSelected(inSheet("Month"))).toBe(false);
+    expect(sheetText()).toMatch(/re-scored/i);
   });
 
   // GUESS: tapping the mode you're already in proposes nothing.
