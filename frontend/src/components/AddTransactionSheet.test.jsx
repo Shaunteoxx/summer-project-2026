@@ -137,6 +137,43 @@ describe("the submit button says what's missing", () => {
     expectOn("Add Expense");
   });
 
+  // ADR 0032: the category still resets, and Paid back is an expense's alone.
+  it("keeps the description, date and account through a switch, but not the category", async () => {
+    vi.mocked(addTransaction).mockClear();
+    mockAccounts = [
+      { id: "a1", name: "DBS", color: "#888" },
+      { id: "a2", name: "Cash", color: "#888" },
+    ];
+    const user = userEvent.setup();
+    open();
+    enterAmount("12");
+    await user.click(screen.getByRole("button", { name: "F & B" }));
+    await user.type(screen.getByLabelText("Description"), "Chicken rice");
+    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-08-05" } });
+    await user.click(screen.getByLabelText("Account"));
+    await user.click(screen.getByRole("button", { name: "Cash" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Paid back by friends,/ }));
+    for (const key of "5") fireEvent.keyDown(screen.getByRole("button", { name: "Clear" }), { key });
+    fireEvent.click(screen.getByRole("button", { name: /^Use/ }));
+    const kept = () => {
+      expect(screen.getByLabelText("Description")).toHaveValue("Chicken rice");
+      expect(screen.getByLabelText("Date")).toHaveValue("2026-08-05");
+      expect(screen.getByLabelText("Account")).toHaveTextContent("Cash");
+    };
+
+    await user.click(screen.getByRole("button", { name: "Income" }));
+    kept();
+
+    await user.click(screen.getByRole("button", { name: "Add Income" }));
+    expect(screen.getByText("Choose a category.")).toBeInTheDocument();
+    expect(addTransaction).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Expense" }));
+    kept();
+    expect(screen.getByRole("button", { name: "F & B" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByText(/\$5\.00/)).not.toBeInTheDocument();
+  });
+
   it("keeps the amount when the keypad is cleared and closed without using it", async () => {
     const user = userEvent.setup();
     open();

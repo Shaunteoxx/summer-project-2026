@@ -176,12 +176,15 @@ export default function AddTransactionSheet({
       seeded.current = false;
       return;
     }
-    // Switching Expense / Income keeps the amount already entered (ADR 0025).
+    // Switching Expense / Income keeps what was typed (ADRs 0025 and 0032), all
+    // but the category, whose list is per-type, and Paid back, an expense's alone.
     const switched = seeded.current && !editing;
     seeded.current = true;
     sent.current = false;
     const seed = restore?.form ?? (editing ? formFrom(editing) : emptyForm(defaultAccountId()));
-    setForm((current) => (switched ? { ...seed, amount: current.amount } : seed));
+    setForm((current) =>
+      switched ? { ...current, category: "", paidBack: "", paidBackAccountId: "" } : seed
+    );
     setErrors({});
     setFormError(restore?.message ?? "");
     setRepeat(restore?.repeat ?? false);
