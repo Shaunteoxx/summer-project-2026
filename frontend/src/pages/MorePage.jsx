@@ -60,7 +60,7 @@ const shortcuts = [
   {
     to: "/plan",
     label: "Plan",
-    desc: "See what today's spending leaves ahead",
+    desc: "What today's spending leaves ahead",
     icon: Calculator,
   },
   {
@@ -325,11 +325,11 @@ export default function MorePage() {
             periodGap ??
             (isDays
               ? period.current
-                ? `${formatPeriodLabel(period.current)} · reserved first`
+                ? `${formatPeriodLabel(period.current)} · reserved`
                 : "Start a period to set one"
               : repeatSavingsOn
                 ? `${monthName(now.getMonth())} · repeats monthly`
-                : `${monthName(now.getMonth())} · reserved first`)
+                : `${monthName(now.getMonth())} · reserved`)
           }
           value={periodGap ? null : <RowValue strong>{formatMoney(currentSavings)}</RowValue>}
           onClick={openSavings}
