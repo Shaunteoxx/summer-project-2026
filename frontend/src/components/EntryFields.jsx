@@ -260,6 +260,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
         </div>
 
         {useGrid ? (
+          <>
           <div
             className={`grid grid-cols-5 gap-x-1 gap-y-2 ${
               error ? "rounded-sm ring-2 ring-negative ring-offset-4 ring-offset-surface" : ""
@@ -311,6 +312,18 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
               );
             })}
           </div>
+          {/* The tiles clamp a long name, so the chosen one is written out
+              here in full (ADR 0039). The line is always there, empty until a
+              pick, so the first pick moves nothing below it. Decorative: the
+              tile already announces its name and that it is pressed. */}
+          <p
+            id={`${idPrefix}-category-name`}
+            aria-hidden="true"
+            className="line-clamp-2 min-h-4 break-words text-center text-[12px] font-medium leading-4 text-ink-2"
+          >
+            {!picker.showNew && selectedCategory ? selectedCategory.name : ""}
+          </p>
+          </>
         ) : (
           /* Past two rows the grid stops paying for itself: it costs a row of
              81px per six categories, and at that size the icon has stopped

@@ -67,3 +67,44 @@ describe("CategoryPicker colour", () => {
     expectColor(expect, own.style.color, "dark", "#CA5D76");
   });
 });
+
+// Ticket 28, ADR 0039: the tiles clamp a long name, so the chosen category's
+// full name is written under the grid. The line is always there, empty until a
+// pick, so the first pick moves nothing below it. jsdom has no layout, so the
+// reserved height is pinned as a class and measured in the real app.
+describe("CategoryPicker full name under the grid", () => {
+  const nameLine = () => document.getElementById("t-category-name");
+
+  it("is an empty line of reserved height while nothing is chosen", () => {
+    mockCategories = EXPENSE_CATEGORIES;
+    show("");
+    expect(nameLine()).toBeEmptyDOMElement();
+    expect(nameLine()).toHaveClass("min-h-4");
+  });
+
+  it("shows a built-in category's full name, not its tile's short form", () => {
+    mockCategories = EXPENSE_CATEGORIES;
+    const entertainment = EXPENSE_CATEGORIES.find((c) => c.short);
+    show(entertainment.name);
+    expect(nameLine()).toHaveTextContent(entertainment.name);
+    expect(nameLine()).toHaveClass("min-h-4");
+  });
+
+  it("shows a custom category's full name", () => {
+    mockCategories = [
+      ...EXPENSE_CATEGORIES.slice(0, 3),
+      { name: "Physiotherapy appts 2026", color: "#CA5D76", custom: true, icon: () => null },
+    ];
+    show("Physiotherapy appts 2026");
+    expect(nameLine()).toHaveTextContent("Physiotherapy appts 2026");
+  });
+
+  it("is not there in the list form, where the field already shows the name", () => {
+    mockCategories = [
+      ...EXPENSE_CATEGORIES,
+      ...Array.from({ length: 8 }, (_, i) => ({ name: `Own ${i}`, color: "#CA5D76", custom: true, icon: () => null })),
+    ];
+    show("Own 0");
+    expect(nameLine()).toBeNull();
+  });
+});
