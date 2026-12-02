@@ -58,6 +58,7 @@ export default function BottomSheet({
       if (sheetRef.current?.contains(e.target)) lastFocusRef.current = signature(e.target);
     };
     document.addEventListener("focusin", trackFocus);
+    const openers = openersRef.current;
     const frame = requestAnimationFrame(() => {
       const first = sheetRef.current?.querySelector(focusableSelector);
       (first || sheetRef.current)?.focus();
@@ -88,7 +89,7 @@ export default function BottomSheet({
       cancelAnimationFrame(frame);
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("focusin", trackFocus);
-      openersRef.current.clear();
+      openers.clear();
       document.body.style.overflow = prevOverflow;
       previousFocusRef.current?.focus?.();
     };
