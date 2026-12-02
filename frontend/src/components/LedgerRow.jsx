@@ -8,6 +8,7 @@ import SwipeToDelete from "@/components/SwipeToDelete";
 import { formatMoney } from "@/lib/utils";
 import { EASE } from "@/animations/variants";
 import { rowKey } from "@/lib/ledger";
+import { fromKeyboard } from "@/lib/ledgerFocus";
 
 // How a deleted row leaves. The trash button slides it right and fades it,
 // which is what says the delete can still be undone. A swipe has already
@@ -47,6 +48,9 @@ export default function LedgerRow({
     <motion.li
       data-entry-key={rowKey(t)}
       data-tour={isTourRow ? "tx.row" : undefined}
+      // Focus lands here after a keyboard delete or Undo (ledgerFocus), but is
+      // not a tab stop of its own.
+      tabIndex={-1}
       custom={swipedId}
       variants={{
         exit: (swiped) => (swiped === t._id ? SWIPE_EXIT : BUTTON_EXIT),
@@ -54,7 +58,7 @@ export default function LedgerRow({
       exit="exit"
       // Margins clear the sticky header above and the dock
       // below when this is scrolled to.
-      className="relative overflow-hidden scroll-mt-[72px] scroll-mb-[var(--dock-clear)]"
+      className="relative overflow-hidden scroll-mt-[72px] scroll-mb-[var(--dock-clear)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       <SwipeToDelete
         onDelete={() => onDelete({ swiped: true })}
@@ -117,7 +121,7 @@ export default function LedgerRow({
           <EntryAmount entry={t} />
         </button>
         <button
-          onClick={() => onDelete()}
+          onClick={(e) => onDelete(fromKeyboard(e))}
           disabled={t.pending}
           aria-label={`Delete ${t.description}`}
           // 44px of target in a 36px-looking button. It grows

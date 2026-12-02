@@ -6,6 +6,7 @@ import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { useRecurring } from "@/hooks/useRecurring";
 import { useToast } from "@/hooks/useToast";
 import { rowKey } from "@/lib/ledger";
+import { focusRow, hopToUndo, neighbourKey } from "@/lib/ledgerFocus";
 
 const DELETE_GRACE_MS = 10000;
 
@@ -34,13 +35,35 @@ export function deletedMessage(transaction, rules) {
  * and answered (or refused), since the server's totals have changed by then. Hands back the two handlers, `swipedId`,
  * the row the last swipe deleted, for the exit animation, and `isDeleting`, so
  * a reload can leave out rows the server hasn't been told about yet.
+ *
+ * One clock runs a delete and its toast. The toast stops it while hovered or
+ * focused (onPause/onResume), so the delete waits with it and an Undo is never
+ * on screen after the delete has gone. A delete from the keyboard moves focus
+ * to the neighbouring row, and an Undo from the keyboard to the returned one.
  */
 export function useLedgerDeletes({ transactions, setTransactions, transfers, setTransfers, land, onSettled }) {
   const toast = useToast();
   const guard = useDemoGuard();
   const { rules } = useRecurring();
-  // Deletes still in their 10s undo window: id -> { timer, send, dismiss }.
+  // Deletes still in their 10s undo window:
+  // id -> { timer, remaining, startedAt, send, dismiss }.
   const pendingDeletes = useRef(new Map());
+  // Where focus goes once the render after a delete or an Undo has landed:
+  // { key, toastId? }. Held in a ref, with a counter to run the effect.
+  const focusWant = useRef(null);
+  const [focusTick, setFocusTick] = useState(0);
+  const hops = useRef(new Set());
+  const askFocus = (want) => {
+    focusWant.current = want;
+    setFocusTick((n) => n + 1);
+  };
+  useEffect(() => {
+    const want = focusWant.current;
+    if (!want) return;
+    focusWant.current = null;
+    const el = focusRow(want.key);
+    if (el && want.toastId != null) hops.current.add(hopToUndo(el, want.toastId));
+  }, [focusTick]);
   // The row deleted by swiping, if the last delete was one. Read by the exit
   // animation through AnimatePresence, since a removed row can't take props.
   const [swipedId, setSwipedId] = useState(null);
@@ -49,23 +72,30 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
   // lost, and take their Undo toasts down with them (ADR 0031).
   useEffect(() => {
     const pending = pendingDeletes.current;
+    const hopping = hops.current;
     return () => {
-      pending.forEach(({ timer, send, dismiss }, id) => {
+      // Emptied first: dismissing a toast must not find its delete pending.
+      const leaving = [...pending];
+      pending.clear();
+      leaving.forEach(([id, { timer, send, dismiss }]) => {
         clearTimeout(timer);
         send(id).catch(() => {});
         dismiss();
       });
-      pending.clear();
+      hopping.forEach((stop) => stop());
+      hopping.clear();
     };
   }, []);
 
   const isDeleting = useCallback((id) => pendingDeletes.current.has(id), []);
 
-  // Optimistically remove, then commit the server delete after a 10s undo window.
-  const deleteWithUndo = ({ list, setList, id, send, message, failure, onUndone }) => {
+  // Optimistically remove, then commit the server delete after a 10s undo
+  // window. `from` is the bin that was pressed, when it was from the keyboard.
+  const deleteWithUndo = ({ list, setList, id, send, message, failure, keyOf, from }) => {
     const index = list.findIndex((row) => row._id === id);
     if (index === -1) return;
     const removed = list[index];
+    const neighbour = from ? neighbourKey(from) : null;
 
     const restore = () =>
       setList((prev) => {
@@ -77,36 +107,63 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
 
     setList((prev) => prev.filter((row) => row._id !== id));
 
-    const timer = setTimeout(() => {
+    let toastId;
+    const pending = {
+      remaining: DELETE_GRACE_MS,
+      startedAt: Date.now(),
+      send,
+      dismiss: () => toast.dismiss(toastId),
+    };
+    // The window closing: send the delete and take Undo down with it, so Undo
+    // is never on screen once the delete has gone.
+    const commit = () => {
       pendingDeletes.current.delete(id);
+      toast.dismiss(toastId);
       send(id)
         .catch(() => {
           restore();
           toast.error(failure);
         })
         .finally(() => onSettled?.());
-    }, DELETE_GRACE_MS);
-    const toastId = toast.show({
+    };
+    const run = (ms) => {
+      pending.remaining = ms;
+      pending.startedAt = Date.now();
+      pending.timer = setTimeout(commit, ms);
+    };
+    run(DELETE_GRACE_MS);
+    toastId = toast.show({
       message: message(removed),
       variant: "info",
       duration: DELETE_GRACE_MS,
+      // The toast stops its own clock while hovered or focused; this one
+      // stops and restarts with it.
+      onPause: () => {
+        clearTimeout(pending.timer);
+        pending.remaining = Math.max(0, pending.remaining - (Date.now() - pending.startedAt));
+      },
+      onResume: () => {
+        if (pendingDeletes.current.has(id)) run(pending.remaining);
+      },
       action: {
         label: "Undo",
-        onClick: () => {
-          const pending = pendingDeletes.current.get(id);
-          if (pending) {
-            clearTimeout(pending.timer);
+        onClick: ({ keyboard = false } = {}) => {
+          const live = pendingDeletes.current.get(id);
+          if (live) {
+            clearTimeout(live.timer);
             pendingDeletes.current.delete(id);
           }
           restore();
-          onUndone?.(removed);
+          land(keyOf(removed));
+          if (keyboard) askFocus({ key: keyOf(removed) });
         },
       },
     });
-    pendingDeletes.current.set(id, { timer, send, dismiss: () => toast.dismiss(toastId) });
+    pendingDeletes.current.set(id, pending);
+    if (from) askFocus({ key: neighbour, toastId });
   };
 
-  const handleDelete = (id, { swiped = false } = {}) => {
+  const handleDelete = (id, { swiped = false, from } = {}) => {
     if (guard()) return;
     setSwipedId(swiped ? id : null);
     deleteWithUndo({
@@ -116,11 +173,12 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
       send: removeTransaction,
       message: (removed) => deletedMessage(removed, rules),
       failure: "Couldn't delete transaction. Please try again.",
-      onUndone: (removed) => land(rowKey(removed)),
+      keyOf: rowKey,
+      from,
     });
   };
 
-  const handleDeleteTransfer = (id) => {
+  const handleDeleteTransfer = (id, { from } = {}) => {
     if (guard()) return;
     deleteWithUndo({
       list: transfers,
@@ -129,7 +187,8 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
       send: removeTransfer,
       message: () => "Transfer removed",
       failure: "Couldn't remove that transfer. Please try again.",
-      onUndone: (removed) => land(removed._id),
+      keyOf: (removed) => removed._id,
+      from,
     });
   };
 

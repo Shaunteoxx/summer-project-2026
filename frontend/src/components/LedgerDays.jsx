@@ -6,6 +6,7 @@ import { useAccounts } from "@/hooks/useAccounts";
 import { useCategories } from "@/hooks/useCategories";
 import { cn, formatMoney } from "@/lib/utils";
 import { rowKey } from "@/lib/ledger";
+import { fromKeyboard } from "@/lib/ledgerFocus";
 
 /**
  * The ledger a day at a time, with the day's net beside its date. Rows sit on
@@ -75,7 +76,7 @@ export default function LedgerDays({
                       from={getAccount(String(m.from))}
                       to={getAccount(String(m.to))}
                       landed={landed}
-                      onDelete={() => onDeleteTransfer(m._id)}
+                      onDelete={(e) => onDeleteTransfer(m._id, fromKeyboard(e))}
                     />
                   );
                 }

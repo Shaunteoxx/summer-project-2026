@@ -20,7 +20,7 @@ const SWIPE_VELOCITY = 500; // px/s
  * Renders the toast stack bottom-center, sitting just above the dock
  * (the standard mobile snackbar position). Newest toast appears at the bottom.
  */
-export default function ToastViewport({ toasts, onDismiss }) {
+export default function ToastViewport({ toasts, onDismiss, onHold }) {
   return (
     <div
       className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"
@@ -54,6 +54,17 @@ export default function ToastViewport({ toasts, onDismiss }) {
                 }}
                 className="surface-blur pointer-events-auto flex touch-none items-center gap-3 rounded-lg border border-hairline p-3.5 shadow-float"
                 role="status"
+                data-toast-id={t.id}
+                // The clock stops while the pointer is over the toast or focus
+                // is anywhere inside it.
+                onPointerEnter={() => onHold?.(t.id, "pointer", true)}
+                onPointerLeave={() => onHold?.(t.id, "pointer", false)}
+                onFocus={() => onHold?.(t.id, "focus", true)}
+                onBlur={(e) => {
+                  // Moving between the toast's own buttons isn't leaving it.
+                  if (e.currentTarget.contains(e.relatedTarget)) return;
+                  onHold?.(t.id, "focus", false);
+                }}
               >
                 <Icon className={`h-5 w-5 shrink-0 ${accent}`} />
                 <p className="flex-1 text-[13px] font-medium leading-snug text-ink">
@@ -61,8 +72,10 @@ export default function ToastViewport({ toasts, onDismiss }) {
                 </p>
                 {t.action ? (
                   <button
-                    onClick={() => {
-                      t.action.onClick();
+                    onClick={(e) => {
+                      // A keyboard press has detail 0, a pointer's 1 or more:
+                      // only the first needs focus put somewhere afterwards.
+                      t.action.onClick({ keyboard: e.detail === 0 });
                       onDismiss(t.id);
                     }}
                     className="-my-3 min-h-11 min-w-11 shrink-0 rounded-sm px-2.5 text-[13px] font-semibold text-ink transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

@@ -140,6 +140,7 @@ vi.mock("@/hooks/useCategories", async () => {
 import { MemoryRouter, useLocation } from "react-router-dom";
 
 import TransactionsPage from "@/pages/TransactionsPage";
+import ToastViewport from "@/components/ToastViewport";
 import { deletedMessage } from "@/hooks/useLedgerDeletes";
 
 // The page reads router state so the app-shell add button can ask it to open
@@ -1913,6 +1914,147 @@ describe("deleting an entry", () => {
     expect(showToast.mock.calls.at(-1)[0].message).toBe(
       "Deleted this one. Rent still repeats next month."
     );
+  });
+});
+
+// Ticket 55 (K2): after a delete from the keyboard focus moves to a row, not the
+// page body, and Undo is a Tab away.
+describe("deleting from the keyboard", () => {
+  const entry = (id, description, day) => ({
+    _id: id,
+    date: `2026-08-${day}T00:00:00.000Z`,
+    type: "expense",
+    amount: 5,
+    category: "F & B",
+    description,
+  });
+  // Newest first: Dinner, Lunch, Coffee.
+  const three = [entry("t3", "Dinner", "07"), entry("t2", "Lunch", "06"), entry("t1", "Coffee", "05")];
+  const rowOf = (name) => screen.getByRole("button", { name }).closest("li");
+
+  // Keyboard activation: focus the bin and press Enter, which is a click with
+  // no pointer behind it (detail 0), as a browser dispatches it.
+  const pressBin = async (user, name) => {
+    act(() => screen.getByRole("button", { name }).focus());
+    await user.keyboard("{Enter}");
+  };
+
+  it("moves focus to the next row", async () => {
+    mockTransactions = three;
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Lunch");
+
+    await pressBin(user, "Delete Lunch");
+    await waitFor(() => expect(screen.queryByText("Lunch")).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(rowOf("Delete Coffee"));
+  });
+
+  it("moves focus to the previous row when the last was deleted", async () => {
+    mockTransactions = three;
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Coffee");
+
+    await pressBin(user, "Delete Coffee");
+    await waitFor(() => expect(screen.queryByText("Coffee")).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(rowOf("Delete Lunch"));
+  });
+
+  it("falls back to the page heading when it was the only row", async () => {
+    mockTransactions = [entry("t1", "Coffee", "05")];
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Coffee");
+
+    await pressBin(user, "Delete Coffee");
+    await waitFor(() => expect(screen.queryByText("Coffee")).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Transactions" }));
+  });
+
+  it("does the same for a transfer's bin", async () => {
+    mockAccounts = [
+      { id: "a1", name: "Trust", color: "#c26b6b", archived: false },
+      { id: "a2", name: "DBS", color: "#7cb37c", archived: false },
+    ];
+    mockTransactions = [entry("t1", "Coffee", "05")];
+    mockTransfers = [{ _id: "m1", date: "2026-08-06T00:00:00.000Z", from: "a2", to: "a1", amount: 50 }];
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Coffee");
+
+    await pressBin(user, /Delete transfer of/);
+    await waitFor(() => expect(screen.queryByText("$50.00")).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(rowOf("Delete Coffee"));
+  });
+
+  it("leaves focus alone for a mouse click", async () => {
+    mockTransactions = three;
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Lunch");
+
+    await user.click(screen.getByRole("button", { name: "Delete Lunch" }));
+    await waitFor(() => expect(screen.queryByText("Lunch")).not.toBeInTheDocument());
+    expect(rowOf("Delete Coffee")).not.toBe(document.activeElement);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("takes one Tab from there to Undo, and Undo returns focus to the row", async () => {
+    mockTransactions = three;
+    showToast.mockReturnValue(7);
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Lunch");
+
+    await pressBin(user, "Delete Lunch");
+    await waitFor(() => expect(screen.queryByText("Lunch")).not.toBeInTheDocument());
+    const opts = showToast.mock.calls.at(-1)[0];
+    // The real toast, fed what the page asked for.
+    const toast = render(
+      <ToastViewport toasts={[{ id: 7, variant: "info", message: opts.message, action: opts.action }]} onDismiss={vi.fn()} />
+    );
+    expect(document.activeElement).toBe(rowOf("Delete Coffee"));
+
+    await user.tab();
+    const undo = screen.getByRole("button", { name: "Undo" });
+    expect(document.activeElement).toBe(undo);
+
+    await user.keyboard("{Enter}");
+    toast.unmount();
+    const lunch = await screen.findByText("Lunch");
+    expect(document.activeElement).toBe(lunch.closest("li"));
+    expect(removeTransaction).not.toHaveBeenCalled();
+  });
+
+  it("puts focus on a transfer that Undo brings back", async () => {
+    mockAccounts = [
+      { id: "a1", name: "Trust", color: "#c26b6b", archived: false },
+      { id: "a2", name: "DBS", color: "#7cb37c", archived: false },
+    ];
+    mockTransactions = [entry("t1", "Coffee", "05")];
+    mockTransfers = [{ _id: "m1", date: "2026-08-06T00:00:00.000Z", from: "a2", to: "a1", amount: 50 }];
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Coffee");
+
+    await pressBin(user, /Delete transfer of/);
+    await waitFor(() => expect(screen.queryByText("$50.00")).not.toBeInTheDocument());
+    act(() => showToast.mock.calls.at(-1)[0].action.onClick({ keyboard: true }));
+    const back = await screen.findByText("$50.00");
+    expect(document.activeElement).toBe(back.closest("li"));
+  });
+
+  it("leaves focus alone when Undo is clicked", async () => {
+    mockTransactions = three;
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Lunch");
+
+    await user.click(screen.getByRole("button", { name: "Delete Lunch" }));
+    act(() => showToast.mock.calls.at(-1)[0].action.onClick({ keyboard: false }));
+    const back = await screen.findByText("Lunch");
+    expect(document.activeElement).not.toBe(back.closest("li"));
   });
 });
 
