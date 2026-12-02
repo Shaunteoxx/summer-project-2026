@@ -1070,8 +1070,8 @@ function HeroView() {
 
   return (
     <div className="mx-auto w-full max-w-app px-4 pt-6">
-      <h1 className="text-title">Welcome back, shaunteo</h1>
-      <p className="mt-1 text-[13px] text-ink-3">13 August 2026 · 20 days left</p>
+      <h1 className="break-words text-title">Welcome back, shaunteo</h1>
+      <p className="mt-1 text-[13px] text-ink-3">13 Aug · 20 days left in August</p>
       <div className="mt-[34px]">
         <div className="text-center">
           <p className="text-overline text-ink-3">{over ? "Over Budget" : "Left to Spend This Month"}</p>
