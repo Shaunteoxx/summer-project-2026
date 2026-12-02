@@ -179,3 +179,27 @@ describe("your own long username on the board", () => {
     expect(you).toHaveClass("shrink-0");
   });
 });
+
+// ADR 0035: a request's name and its line wrap to two lines rather than
+// cutting at one, and when the buttons leave the text too little room the row
+// wraps them onto their own line. Accept and Decline stay 44px tall.
+describe("friend requests at a narrow width", () => {
+  const request = { id: "r1", username: "MMMMMMMMMMMMMMMMMMMM" };
+
+  it("lets the name and the line wrap, and the buttons drop below when short of room", async () => {
+    fetchRequests.mockResolvedValue([request]);
+    fetchComparison.mockResolvedValue({ through: "2026-08-31", leaderboard: [me, mate] });
+    render(<FriendsPage />);
+    const name = await screen.findByText(request.username);
+    const line = screen.getByText("Wants to compare");
+    for (const el of [name, line]) {
+      expect(el).toHaveClass("line-clamp-2", "break-words");
+      expect(el).not.toHaveClass("truncate");
+    }
+    expect(name.closest("li")).toHaveClass("flex-wrap");
+    for (const label of ["Accept", "Decline"]) {
+      const button = screen.getByRole("button", { name: new RegExp(label) });
+      expect(button).toHaveClass("h-11", "min-w-11");
+    }
+  });
+});

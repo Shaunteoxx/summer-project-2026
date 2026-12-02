@@ -206,17 +206,20 @@ export default function FriendsPage() {
             className="[&>*+*]:border-t [&>*+*]:border-hairline"
           >
             {requests.map((r) => (
-              <motion.li key={r.id} variants={fadeScaleItem} className="flex items-center gap-3 px-4 py-[13px]">
+              <motion.li key={r.id} variants={fadeScaleItem} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-[13px]">
                 <Avatar user={r} className="h-[34px] w-[34px]" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-medium tracking-[-0.01em]">
+                {/* Names and lines wrap to two lines (ADR 0035). Short of room
+                    for 136px of text beside the buttons, the buttons drop to
+                    their own line instead of squeezing it. */}
+                <span className="min-w-[8.5rem] flex-1">
+                  <span className="line-clamp-2 break-words text-[15px] font-medium tracking-[-0.01em]">
                     {r.username}
                   </span>
-                  <span className="mt-0.5 block truncate text-meta text-ink-3">
+                  <span className="mt-0.5 line-clamp-2 break-words text-meta text-ink-3">
                     Wants to compare
                   </span>
                 </span>
-                <span className="flex shrink-0 gap-1.5">
+                <span className="ml-auto flex shrink-0 gap-1.5">
                   <PillButton
                     variant="outline"
                     aria-label={`Decline ${r.username}'s friend request`}
