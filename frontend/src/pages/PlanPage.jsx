@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchHomeStats, fetchStreak } from "@/api/endpoints";
 import { cn, formatMoney, localToday } from "@/lib/utils";
+import { CONTAINER, fitCss } from "@/lib/fit";
 import { addDaysYmd, formatDay, noWindowCopy } from "@/lib/period";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
 import { useTour } from "@/tour/TourProvider";
@@ -273,13 +274,32 @@ function CardHeading({ children }) {
  * Two of these sit side by side above a hairline, which is how every planner
  * reports its answer.
  */
-function Metric({ label, value, tone }) {
+function Metric({ label, value, tone, fontSize }) {
   return (
-    <div className="flex-1">
+    <div className="flex min-w-min flex-1 flex-col">
       <p className="text-xs text-ink-3">{label}</p>
-      <p className={cn("num mt-1 text-[20px] font-medium", tone ?? "text-ink")}>
+      <p
+        className={cn("num mt-auto whitespace-nowrap pt-1 text-[20px] font-medium", tone ?? "text-ink")}
+        style={{ fontSize }}
+      >
         {value}
       </p>
+    </div>
+  );
+}
+
+/**
+ * Figures that share a row (ADR 0035: amounts are never cut). They shrink
+ * together, from 20px down to 12px, until both fit side by side; past that the
+ * second drops to its own line instead of running into the first.
+ */
+function MetricRow({ metrics, className }) {
+  const fontSize = fitCss(metrics.map((m) => m.value).join(""), { max: 20, reserve: 16 });
+  return (
+    <div className={cn("flex flex-wrap gap-x-4 gap-y-3", className)} style={CONTAINER}>
+      {metrics.map((m) => (
+        <Metric key={m.label} {...m} fontSize={fontSize} />
+      ))}
     </div>
   );
 }
@@ -414,20 +434,25 @@ export function WhatIfCard({ leftToday, income, savings, spentSoFar, daysAfterTo
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
             >
-              <div className="mt-3.5 flex border-t border-hairline pt-3.5">
-                <Metric
-                  label="Left for Today"
-                  value={signed(afterToday)}
-                  tone={afterToday < 0 ? "text-negative" : "text-positive"}
-                />
-                {newDaily !== null && (
-                  <Metric
-                    label="New Daily Budget"
-                    value={`${signed(newDaily)}/day`}
-                    tone={newDaily < 0 ? "text-negative" : undefined}
-                  />
-                )}
-              </div>
+              <MetricRow
+                className="mt-3.5 border-t border-hairline pt-3.5"
+                metrics={[
+                  {
+                    label: "Left for Today",
+                    value: signed(afterToday),
+                    tone: afterToday < 0 ? "text-negative" : "text-positive",
+                  },
+                  ...(newDaily !== null
+                    ? [
+                        {
+                          label: "New Daily Budget",
+                          value: `${signed(newDaily)}/day`,
+                          tone: newDaily < 0 ? "text-negative" : undefined,
+                        },
+                      ]
+                    : []),
+                ]}
+              />
               <p className="mt-3 text-[12px] leading-relaxed text-ink-3">
                 {(newDaily !== null ? newDaily < 0 : afterToday < 0)
                   ? `This would put the ${noun} over budget.`
@@ -511,17 +536,17 @@ export function PaceForecastCard({
             </span>
           </div>
 
-          <div className="mt-4 flex border-t border-hairline pt-3.5">
-            <Metric
-              label="Spending / Day So Far"
-              value={`${formatMoney(avgDaily)}/day`}
-            />
-            <Metric
-              label="Projected Saved"
-              value={signed(projectedSaved)}
-              tone={meetsGoal ? "text-positive" : "text-negative"}
-            />
-          </div>
+          <MetricRow
+            className="mt-4 border-t border-hairline pt-3.5"
+            metrics={[
+              { label: "Spending / Day So Far", value: `${formatMoney(avgDaily)}/day` },
+              {
+                label: "Projected Saved",
+                value: signed(projectedSaved),
+                tone: meetsGoal ? "text-positive" : "text-negative",
+              },
+            ]}
+          />
 
           <p className="mt-3 text-[12px] leading-relaxed text-ink-3">
             {meetsGoal

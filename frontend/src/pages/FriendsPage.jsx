@@ -207,7 +207,7 @@ export default function FriendsPage() {
           >
             {requests.map((r) => (
               <motion.li key={r.id} variants={fadeScaleItem} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-[13px]">
-                <Avatar user={r} className="h-[34px] w-[34px]" />
+                <Avatar user={r} className="h-[34px] w-[34px] shrink-0" />
                 {/* Names and lines wrap to two lines (ADR 0035). Short of room
                     for 136px of text beside the buttons, the buttons drop to
                     their own line instead of squeezing it. */}

@@ -287,3 +287,37 @@ describe("when the budget period isn't known", () => {
     expect(screen.queryByText(/No Income/)).not.toBeInTheDocument();
   });
 });
+
+// ADR 0035: amounts are never cut. Two forecast figures share a row; with
+// 8-digit amounts they shrink together (floor 12px) and, if they still don't
+// fit side by side, the second drops to its own line instead of running into
+// the first. jsdom has no layout, so this pins the structure that does it.
+describe("the forecast figures with huge amounts", () => {
+  const props = {
+    income: 99_000_000,
+    savings: 1_000_000,
+    spentSoFar: 12_345_678,
+    periodDays: 30,
+    dayOfPeriod: 3,
+    periodEndYmd: "2026-09-30",
+    daysAfterToday: 27,
+    todayBudget: 3_000_000,
+    noun: "month",
+  };
+
+  it("keeps them whole, in a row that wraps them apart", async () => {
+    const { PaceForecastCard } = await import("@/pages/PlanPage");
+    render(<PaceForecastCard {...props} />);
+    const spending = screen.getByText(/\/day$/);
+    const saved = screen.getByText(/^[+−-]?\$[\d,.]+$/, { selector: "p.num" });
+    const row = spending.closest("div").parentElement;
+    expect(row).toHaveClass("flex-wrap");
+    for (const figure of [spending, saved]) {
+      expect(figure).toHaveClass("whitespace-nowrap");
+      expect(figure).not.toHaveClass("truncate");
+    }
+    // The row is the container the size is measured against. (jsdom drops the
+    // clamp()/cqw size itself; the real app shows it.)
+    expect(row.style.containerType).toBe("inline-size");
+  });
+});
