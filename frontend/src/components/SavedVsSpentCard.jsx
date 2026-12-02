@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import DonutChart from "@/components/DonutChart";
 import AnimatedNumber from "@/components/AnimatedNumber";
 import { Card, CardContent } from "@/components/ui/card";
+import { formatMoney } from "@/lib/utils";
 
 /**
  * Saved vs spent — a 104px ring on the left, the figures written out in a
@@ -32,6 +33,9 @@ export default function SavedVsSpentCard({
   reserved = 0,
   left = null,
   percentLeft = 0,
+  // Dollars spent past what was available (ADR 0038). Above zero the ring
+  // names this instead of a percentage, which past -100% meant nothing.
+  overBy = 0,
 }) {
   // Drop empty slices: a lone 360° sector renders badly with rounded caps, and
   // a zero-value slice contributes nothing but a seam.
@@ -56,6 +60,13 @@ export default function SavedVsSpentCard({
   // is the base Home divides by — see the note on `spendable` in TrackerPage.
   const ringPercent = hasReserve ? percentLeft : percentageSaved;
   const ringLabel = hasReserve ? "Left" : "Unspent";
+  const overspent = overBy > 0;
+  const overText = formatMoney(overBy);
+  // The amount is never cut: it steps down to 12px, and past what the ring's
+  // centre can hold it moves to its own line under the card (ADR 0035).
+  const overSize =
+    overText.length <= 7 ? "text-[18px]" : overText.length <= 9 ? "text-[15px]" : "text-[12px]";
+  const overFits = overText.length <= 10;
 
   return (
     <Card>
@@ -84,7 +95,7 @@ export default function SavedVsSpentCard({
             with a large font and still has room. */}
         {hasData ? (
           <div className="flex items-center gap-[14px]">
-            <div className="relative h-[104px] w-[104px] shrink-0">
+            <div data-testid="tracker-ring" className="relative h-[104px] w-[104px] shrink-0">
               <DonutChart
                 slices={slices}
                 size={104}
@@ -93,12 +104,27 @@ export default function SavedVsSpentCard({
                 gap={split ? 12 : 0}
               />
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className="num text-[22px] font-medium leading-none">
-                  <AnimatedNumber value={ringPercent} suffix="%" memoryKey="tracker.ring" />
-                </span>
-                <span className="mt-1 text-[12px] font-medium uppercase tracking-[0.07em] text-ink-3">
-                  {ringLabel}
-                </span>
+                {overspent ? (
+                  <>
+                    {overFits && (
+                      <span className={`num ${overSize} font-medium leading-none`}>
+                        {overText}
+                      </span>
+                    )}
+                    <span className="mt-1 text-[12px] font-medium tracking-[0.02em] text-ink-3">
+                      Overspent
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="num text-[22px] font-medium leading-none">
+                      <AnimatedNumber value={ringPercent} suffix="%" memoryKey="tracker.ring" />
+                    </span>
+                    <span className="mt-1 text-[12px] font-medium uppercase tracking-[0.07em] text-ink-3">
+                      {ringLabel}
+                    </span>
+                  </>
+                )}
               </div>
             </div>
 
@@ -175,6 +201,11 @@ export default function SavedVsSpentCard({
                 </>
               )}
             </dl>
+              {overspent && !overFits && (
+                <p className="num mt-[10px] text-[13px] font-medium text-ink-2">
+                  {overText} over
+                </p>
+              )}
               {/* The goal sits under the two figures it relates to rather than
                   full-width beneath the ring, where it read as a footnote to
                   the whole card. */}

@@ -95,6 +95,10 @@ export default function TrackerPage() {
   // three parts still sum to income and the fraction matches the one Home shows.
   const spendable = Math.max(income - periodSavings, 0);
   const leftToSpend = income - periodSavings - spent;
+  // ADR 0038: dollars spent past what was available, which is the income less
+  // any reserve (the reserve counts as unavailable). Cents-rounded so a
+  // sub-cent excess is not an overspend and the ring never shows "-0%".
+  const overBy = Math.max(Math.round((spent - spendable) * 100) / 100, 0);
   const percentageLeft =
     spendable > 0 ? Math.round(((spendable - spent) / spendable) * 100) : 0;
 
@@ -312,6 +316,7 @@ export default function TrackerPage() {
               reserved={periodSavings}
               left={leftToSpend}
               percentLeft={percentageLeft}
+              overBy={overBy}
               hasData={hasData}
               colors={colors}
               total={income}

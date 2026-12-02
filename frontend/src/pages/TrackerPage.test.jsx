@@ -4,7 +4,7 @@
 // logged income there put "Unspent $2,090.50" on this page directly under a
 // home screen reading "$1,162.75 left", for the same September.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 vi.mock("@/lib/utils", async (importOriginal) => ({
@@ -187,6 +187,101 @@ describe("a month with a savings target set", () => {
     if (byIncome) {
       expect(byIncome.closest("div").textContent).toMatch(/of income/i);
     }
+  });
+});
+
+// ADR 0038: past what was available to spend, the ring names the dollars over
+// instead of a percentage ("-4,900% UNSPENT" told nobody anything).
+describe("the ring when spending passes what was available", () => {
+  const ledger = (income, spent) => [
+    ...(income > 0
+      ? [{ _id: "i", date: "2026-09-02T00:00:00.000Z", type: "income", amount: income, category: "Allowance", description: "In" }]
+      : []),
+    ...(spent > 0
+      ? [{ _id: "e", date: "2026-09-03T00:00:00.000Z", type: "expense", amount: spent, category: "F & B", description: "Out" }]
+      : []),
+  ];
+  const withTarget = (savings) => ({
+    ...monthPeriod(),
+    current: { ...monthPeriod().current, savings },
+  });
+  const ring = () => screen.getByTestId("tracker-ring");
+
+  beforeEach(() => {
+    mockPeriod = monthPeriod();
+  });
+
+  it.each([
+    ["1% over", 1000, 1010, "$10.00"],
+    ["100% over", 1000, 2000, "$1,000.00"],
+    ["4,900% over", 100, 5000, "$4,900.00"],
+    ["spending and no income", 0, 50, "$50.00"],
+  ])("shows dollars over, not a percentage, at %s", async (_n, income, spent, over) => {
+    fetchTransactions.mockResolvedValue(ledger(income, spent));
+    await show();
+    await screen.findByTestId("tracker-ring");
+    expect(within(ring()).getByText("Overspent")).toBeInTheDocument();
+    expect(within(ring()).getByText(over)).toBeInTheDocument();
+    expect(ring().textContent).not.toMatch(/%|Unspent|Left/i);
+  });
+
+  it("never cuts a huge amount: it moves out of the ring to its own line", async () => {
+    fetchTransactions.mockResolvedValue(ledger(0, 123456789.1));
+    await show();
+    await screen.findByTestId("tracker-ring");
+    expect(within(ring()).getByText("Overspent")).toBeInTheDocument();
+    expect(within(ring()).queryByText("$123,456,789.10")).not.toBeInTheDocument();
+    expect(screen.getByText("$123,456,789.10 over")).toBeInTheDocument();
+  });
+
+  it("keeps a percentage at exactly 0%, with no minus sign", async () => {
+    fetchTransactions.mockResolvedValue(ledger(1000, 1000));
+    await show();
+    await screen.findByTestId("tracker-ring");
+    expect(within(ring()).getByText("0%")).toBeInTheDocument();
+    expect(within(ring()).getByText("Unspent")).toBeInTheDocument();
+    expect(ring().textContent).not.toMatch(/Overspent|-/);
+  });
+
+  it("calls a sub-cent overspend 0%, not -0%", async () => {
+    fetchTransactions.mockResolvedValue(ledger(1000, 1000.004));
+    await show();
+    await screen.findByTestId("tracker-ring");
+    expect(ring().textContent).not.toMatch(/Overspent|-/);
+  });
+
+  it("counts a savings target as unavailable", async () => {
+    mockPeriod = withTarget(500);
+    // Spendable is 2,200 - 500 = 1,700; 1,800 spent is $100 over.
+    fetchTransactions.mockResolvedValue(ledger(2200, 1800));
+    await show();
+    await screen.findByTestId("tracker-ring");
+    expect(within(ring()).getByText("Overspent")).toBeInTheDocument();
+    expect(within(ring()).getByText("$100.00")).toBeInTheDocument();
+  });
+
+  it("with a target, spending the whole spendable amount reads 0% Left", async () => {
+    mockPeriod = withTarget(500);
+    fetchTransactions.mockResolvedValue(ledger(2200, 1700));
+    await show();
+    await screen.findByTestId("tracker-ring");
+    expect(within(ring()).getByText("0%")).toBeInTheDocument();
+    expect(within(ring()).getByText("Left")).toBeInTheDocument();
+  });
+
+  it("with a target and no income, spending is all over", async () => {
+    mockPeriod = withTarget(500);
+    fetchTransactions.mockResolvedValue(ledger(0, 50));
+    await show();
+    await screen.findByTestId("tracker-ring");
+    expect(within(ring()).getByText("$50.00")).toBeInTheDocument();
+  });
+
+  it("leaves a window with nothing logged to its empty state", async () => {
+    fetchTransactions.mockResolvedValue([]);
+    await show();
+    expect(await screen.findByText(/Nothing logged|Nothing to Track/i)).toBeInTheDocument();
+    expect(screen.queryByText("Overspent")).not.toBeInTheDocument();
   });
 });
 
