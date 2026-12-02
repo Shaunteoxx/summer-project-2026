@@ -52,5 +52,9 @@ export function shortMoney(n) {
     if (v >= 1000 && i > 0) return `${sign}$1${units[i - 1][1]}`;
     return `${sign}$${Number.isInteger(v) ? v : v.toFixed(1)}${letter}`;
   }
-  return `${sign}$${Math.round(abs)}`;
+  // Under a thousand the fractions stay, trimmed ("$0.25", "$2.5", "$12"), so
+  // a chart that tops out at a dollar doesn't tick $0, $0, $1, $1, $1.
+  const cents = Math.round(abs * 100) / 100;
+  if (cents === 0) return "$0";
+  return `${sign}$${Number(cents.toFixed(2))}`;
 }

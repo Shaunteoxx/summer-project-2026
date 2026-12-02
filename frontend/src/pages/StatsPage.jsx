@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Plus, Receipt } from "lucide-react";
@@ -116,6 +116,16 @@ export default function StatsPage() {
   // Why the month list didn't load. An empty list is "nothing tracked yet";
   // a failed request is not, and mustn't offer to add a first entry.
   const [failed, setFailed] = useState(false);
+  // A retry of the calendar's request is in flight. Neither the empty message
+  // nor the failure belongs on screen until it answers.
+  const [txnLoading, setTxnLoading] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [attempt, setAttempt] = useState(0);
   const [showAllMonths, setShowAllMonths] = useState(false);
   // "all" totals everything into one set of figures; "months" keeps the
@@ -173,9 +183,11 @@ export default function StatsPage() {
     const span = calendarSpan(summaries, localToday());
     if (!span) return;
     setTxnFailed(false);
+    setTxnLoading(true);
     fetchTransactions({ start: span.start, end: span.end })
-      .then(setTransactions)
-      .catch((err) => setTxnFailed(failureReason(err)));
+      .then((txns) => mounted.current && setTransactions(txns))
+      .catch((err) => mounted.current && setTxnFailed(failureReason(err)))
+      .finally(() => mounted.current && setTxnLoading(false));
   };
 
   // This list includes the month currently running, and that row is not like
@@ -459,7 +471,13 @@ export default function StatsPage() {
           {/* Every day you've tracked. No budgets here on purpose: this spans
               months with different targets, so a verdict would have to pick one
               to judge against. The Tracker does that job for one period. */}
-          {historySpan && txnFailed ? (
+          {historySpan && txnLoading ? (
+            <Card data-testid="calendar-loading">
+              <CardContent className="p-4">
+                <Skeleton className="h-[260px] w-full" />
+              </CardContent>
+            </Card>
+          ) : historySpan && txnFailed ? (
             <LoadFailed
               title="Couldn't Load Your Daily Spending"
               reason={txnFailed}

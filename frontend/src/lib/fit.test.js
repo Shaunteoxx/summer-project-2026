@@ -33,5 +33,22 @@ describe("shortMoney (chart axes)", () => {
     [999960, "$1M"],
     [2500000000, "$2.5B"],
     [-1200, "-$1.2K"],
+    // A chart topping out under a few dollars needs its fractions.
+    [0.25, "$0.25"],
+    [0.5, "$0.5"],
+    [0.75, "$0.75"],
+    [1, "$1"],
+    [2.5, "$2.5"],
+    [12.5, "$12.5"],
+    [999.5, "$999.5"],
+    // Never a negative zero.
+    [-0.3, "-$0.3"],
+    [-0.004, "$0"],
+    [-0, "$0"],
   ])("%s reads %s", (n, text) => expect(shortMoney(n)).toBe(text));
+
+  it("keeps a 0 to 1 axis's ticks distinct", () => {
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map(shortMoney);
+    expect(new Set(ticks).size).toBe(5);
+  });
 });

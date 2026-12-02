@@ -268,6 +268,37 @@ describe("the daily calendar", () => {
     expect(fetchAllSummaries).toHaveBeenCalledTimes(1);
   });
 
+  it("never says nothing is logged while a retry is pending", async () => {
+    fetchAllSummaries.mockResolvedValue(threeMonths);
+    fetchTransactions.mockRejectedValueOnce(new Error("nope"));
+    let answer;
+    fetchTransactions.mockReturnValueOnce(new Promise((r) => (answer = r)));
+    await show();
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Try Again" }));
+
+    expect(screen.getByTestId("calendar-loading")).toBeInTheDocument();
+    expect(screen.queryByText(/No spending logged yet/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't Load Your Daily Spending")).not.toBeInTheDocument();
+
+    answer([txn("2026-03-04", 42, "Transport")]);
+    expect(await screen.findByLabelText(/^4 Mar: spent/)).toBeInTheDocument();
+    expect(screen.queryByTestId("calendar-loading")).not.toBeInTheDocument();
+  });
+
+  it("returns to the failed card when the retry fails too", async () => {
+    fetchAllSummaries.mockResolvedValue(threeMonths);
+    fetchTransactions.mockRejectedValue(new Error("nope"));
+    await show();
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Try Again" }));
+
+    expect(await screen.findByText("Couldn't Load Your Daily Spending")).toBeInTheDocument();
+    expect(screen.queryByTestId("calendar-loading")).not.toBeInTheDocument();
+  });
+
   it("is left out entirely when there's no history", async () => {
     fetchAllSummaries.mockResolvedValue([]);
     renderPage();

@@ -28,73 +28,73 @@ export default function CategoryCard({ byCategory, spent, emptyNoun }) {
         {/* The gap is tight: every pixel the ring doesn't take is a pixel of
              gutter between a category and its amount, and the app's real labels
              ("Entertainment") run longer than the mockup's ("Fun"). */}
-          
+
         {byCategory.length > 0 ? (
           <>
-<div className="mt-4 flex items-center gap-[14px]">
-            <div className="relative h-28 w-28 shrink-0">
-              <DonutChart slices={byCategory} size={112} thickness={12} />
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                {/* To the cent, matching the per-category rows immediately to
-                    the right. This was whole dollars on the grounds that a
-                    chart label needn't be exact and the card above carries the
-                    precise figure — but the rows it sits beside are in this
-                    same card and do show cents, so "$110" read as disagreeing
-                    with the $70.60 + $38.90 next to it. */}
-                {spentSize !== null && (
-                  <span
-                    className="num font-medium leading-none"
-                    style={{ fontSize: spentSize }}
-                  >
-                    <AnimatedNumber
-                      value={spent}
-                      prefix="$"
-                      decimals={2}
-                      memoryKey="tracker.categorySpent"
-                    />
-                  </span>
-                )}
-                <span className="mt-1.5 text-[12px] font-medium uppercase tracking-[0.07em] text-ink-3">
-                  Spent
-                </span>
-              </div>
-            </div>
-
-            {/* Same flexible column as the card above: it fills the width left
-                after the ring and may shrink to nothing, so long custom
-                category names truncate rather than pushing the amounts out of
-                alignment or wrapping the whole list under the ring. */}
-            <dl className="flex min-w-0 flex-1 flex-col gap-y-[9px]">
-              {byCategory.map((c) => (
-                <div
-                  key={c.name}
-                  className="flex flex-wrap items-baseline justify-between gap-x-[8px] gap-y-[1px]"
-                >
-                  {/* Names wrap to two lines before an ellipsis; the amount
-                      is whole and drops to its own line if the name would be
-                      left with less than a word (ADR 0035). */}
-                  <dt className="flex min-w-[4.25rem] flex-1 basis-[4.25rem] items-baseline gap-[6px]">
+            <div className="mt-4 flex items-center gap-[14px]">
+              <div className="relative h-28 w-28 shrink-0">
+                <DonutChart slices={byCategory} size={112} thickness={12} />
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                  {/* To the cent, matching the per-category rows immediately to
+                      the right. This was whole dollars on the grounds that a
+                      chart label needn't be exact and the card above carries the
+                      precise figure — but the rows it sits beside are in this
+                      same card and do show cents, so "$110" read as disagreeing
+                      with the $70.60 + $38.90 next to it. */}
+                  {spentSize !== null && (
                     <span
-                      className="h-[7px] w-[7px] shrink-0 self-center rounded-[20px]"
-                      style={{ background: c.color }}
-                      aria-hidden="true"
-                    />
-                    <span className="line-clamp-2 min-w-0 break-words text-[12px] leading-[1.25] text-ink-2">
-                      {c.name}
+                      className="num font-medium leading-none"
+                      style={{ fontSize: spentSize }}
+                    >
+                      <AnimatedNumber
+                        value={spent}
+                        prefix="$"
+                        decimals={2}
+                        memoryKey="tracker.categorySpent"
+                      />
                     </span>
-                  </dt>
-                  <dd className="num ml-auto shrink-0 text-right text-[12px] font-medium text-ink">
-                    {formatMoney(c.value)}
-                  </dd>
+                  )}
+                  <span className="mt-1.5 text-[12px] font-medium uppercase tracking-[0.07em] text-ink-3">
+                    Spent
+                  </span>
                 </div>
-              ))}
-            </dl>
-          </div>
-          {spentSize === null && (
-            <p className="num mt-3 text-[13px] font-medium text-ink-2">
-              {spentText} spent in total
-            </p>
-          )}
+              </div>
+
+              {/* Same flexible column as the card above: it fills the width left
+                  after the ring and may shrink to nothing, so long custom
+                  category names wrap to two lines rather than pushing the
+                  amounts out or dropping the whole list under the ring. */}
+              <dl className="flex min-w-0 flex-1 flex-col gap-y-[9px]">
+                {byCategory.map((c) => (
+                  <div
+                    key={c.name}
+                    className="flex flex-wrap items-baseline justify-between gap-x-[8px] gap-y-[1px]"
+                  >
+                    {/* Names wrap to two lines before an ellipsis; the amount
+                        is whole and drops to its own line if the name would be
+                        left with less than a word (ADR 0035). */}
+                    <dt className="flex min-w-[4.25rem] flex-1 basis-[4.25rem] items-baseline gap-[6px]">
+                      <span
+                        className="h-[7px] w-[7px] shrink-0 self-center rounded-[20px]"
+                        style={{ background: c.color }}
+                        aria-hidden="true"
+                      />
+                      <span className="line-clamp-2 min-w-0 break-words text-[12px] leading-[1.25] text-ink-2">
+                        {c.name}
+                      </span>
+                    </dt>
+                    <dd className="num ml-auto shrink-0 text-right text-[12px] font-medium text-ink">
+                      {formatMoney(c.value)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            {spentSize === null && (
+              <p className="num mt-3 text-[13px] font-medium text-ink-2">
+                {spentText} spent in total
+              </p>
+            )}
           </>
         ) : (
           /* The live case: income logged, nothing spent. The + is on this

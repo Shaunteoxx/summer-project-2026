@@ -86,15 +86,16 @@ export default function SavedVsSpentCard({
       {/* Everything inside this card is sized in px, not rem. The point of the
           card is that it survives any browser font size, and rem figures grow
           with that font until "$1,162.75" runs outside the card — it did, by
-          16px at 399px wide and 95px at 320px. Fixed px sizes plus a truncating
-          label column (below) mean the pair can neither overflow nor wrap at
-          any width or zoom. No breakpoint: Tailwind's sm: is 640px, above every
+          16px at 399px wide and 95px at 320px. Fixed px sizes plus a wrapping
+          label column (below) mean the pair can't overflow at any width or
+          zoom. No breakpoint: Tailwind's sm: is 640px, above every
           phone, so a responsive variant here would only ever hit one case. */}
       <CardContent className="px-[20px] py-[22px]">
         {/* Ring and figures stay side by side at any width or browser-font
             size. No flex-wrap, so the figures can never drop under the ring; a
             fixed px ring that doesn't grow with the font; and a flexible figure
-            column whose labels truncate before anything can overflow. Sized
+            column whose labels wrap (two lines, then an ellipsis) before the
+            amounts give up anything. Sized
             down from the old 128px/25px/19px so the pair fits a 320px screen
             with a large font and still has room. */}
         {hasData ? (
@@ -136,16 +137,15 @@ export default function SavedVsSpentCard({
             </div>
 
             {/* The figure column fills whatever width is left after the ring
-                (flex-1) and is allowed to shrink to nothing (min-w-0) so its
-                labels can truncate. Two grid tracks — a flexible label that
-                ellipsises and an auto-width amount that never does — keep the
-                amounts aligned in a column while the labels give way first, so
-                a long label or a large font can't push a figure off the card. */}
+                (flex-1) and is allowed to shrink to nothing (min-w-0). Each row
+                is a wrapping flex line: the label gives way first (it wraps),
+                the amount steps down to 12px, and only then does the amount
+                drop to its own line (ADR 0035), so a long label or a large
+                font can't push a figure off the card. */}
             <div className="min-w-0 flex-1" style={CONTAINER}>
             <dl className="flex flex-col gap-y-[6px]">
-              {/* Labels truncate rather than wrap — the column can get very
-                  narrow at a large font — so the amount beside them is never
-                  pushed down or off. The period they cover is in the header. */}
+              {/* Labels wrap to two lines; the amount beside them is never cut.
+                  The period they cover is in the header. */}
               {legend.map(([label, value, swatch]) => (
                 <Row
                   key={label}
