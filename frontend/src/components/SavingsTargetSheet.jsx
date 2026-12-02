@@ -199,15 +199,13 @@ export default function SavingsTargetSheet({ open, onClose }) {
                   month ends rather than being shared out again. */}
               {isTerm ? (
                 <>
-                  Reserved from this month&apos;s share of your allowance first —
-                  your daily budget is what&apos;s left. When the month ends it
-                  counts as saved, so later months don&apos;t get it back.
+                  Reserved from this month&apos;s allowance first. At month end it
+                  counts as saved.
                 </>
               ) : (
                 <>
                   Reserved from this {isDays ? "period" : "month"}&apos;s income
-                  first — your daily budget is what&apos;s left, spread over the
-                  days remaining.
+                  first. What&apos;s left sets your daily budget.
                 </>
               )}
             </p>

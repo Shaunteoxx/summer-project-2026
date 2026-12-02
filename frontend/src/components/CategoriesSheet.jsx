@@ -83,8 +83,7 @@ export default function CategoriesSheet({ open, onClose }) {
     <BottomSheet open={open} onClose={onClose} title="Categories">
       <div className="space-y-4">
         <p className="text-[13px] leading-relaxed text-ink-3">
-          The built-in categories are always there. These are the ones you added
-          — entries already filed under a deleted one keep their label.
+          Categories you added. Entries filed under a deleted one keep their label.
         </p>
 
         {/* Income and expense categories are separate sets, the same way they

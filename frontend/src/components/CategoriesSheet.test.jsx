@@ -38,6 +38,15 @@ beforeEach(() => {
 });
 
 describe("managing your own categories", () => {
+  it("explains itself in two short lines (ADR 0036)", () => {
+    const sheet = show();
+    expect(
+      sheet.getByText(
+        "Categories you added. Entries filed under a deleted one keep their label."
+      )
+    ).toBeInTheDocument();
+  });
+
   it("lists only your own, split by the type they belong to", () => {
     const sheet = show();
 

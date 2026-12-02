@@ -101,8 +101,8 @@ export default function AccountsSheet({ open, onClose }) {
     <BottomSheet open={open} onClose={onClose} title="Bank Accounts">
       <div className="space-y-4">
         <p className="text-[13px] leading-relaxed text-ink-3">
-          Tag each entry with the account it came from or went into. Your budget
-          still covers everything together — this is about where the money sits.
+          Tag entries with the account they used. Your budget still covers
+          everything together.
         </p>
 
         {accounts.length > 0 && (

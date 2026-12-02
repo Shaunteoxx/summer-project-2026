@@ -20,6 +20,17 @@ import AccountsSheet from "@/components/AccountsSheet";
 
 const settle = () => act(async () => { await new Promise((r) => requestAnimationFrame(r)); });
 
+describe("Bank Accounts' explanation", () => {
+  it("is ADR 0036's wording", () => {
+    render(<AccountsSheet open onClose={() => {}} />);
+    expect(
+      screen.getByText(
+        "Tag entries with the account they used. Your budget still covers everything together."
+      )
+    ).toBeInTheDocument();
+  });
+});
+
 describe("focus across Bank Accounts' inner views", () => {
   it("Remove DBS moves focus to the confirm, and Keep returns it to the bin", async () => {
     const user = userEvent.setup();
