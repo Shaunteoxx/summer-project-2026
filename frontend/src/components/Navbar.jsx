@@ -115,7 +115,7 @@ export default function Navbar() {
           // history is offered here until it's been loaded.
           <div className="mx-auto flex max-w-app flex-wrap items-center justify-between gap-x-3 border-t border-hairline bg-surface-2 px-5 pt-1.5 text-xs text-ink-2">
             <span className="flex items-center gap-1.5 font-medium">
-              <FlaskConical className="h-3.5 w-3.5" />
+              <FlaskConical aria-hidden="true" className="h-3.5 w-3.5" />
               Demo · resets on sign out
             </span>
             <span className="flex items-center gap-3">

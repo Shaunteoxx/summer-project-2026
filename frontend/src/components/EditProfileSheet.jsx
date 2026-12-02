@@ -225,7 +225,7 @@ function AvatarTile({ selected, label, onClick, children }) {
     >
       {selected && (
         <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-ink text-surface">
-          <Check className="h-3 w-3" strokeWidth={3} />
+          <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} />
         </span>
       )}
       {children}

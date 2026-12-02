@@ -93,7 +93,7 @@ function IconTile({ icon, selected, onClick }) {
     >
       {selected && (
         <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-surface">
-          <Check className="h-3 w-3" strokeWidth={3} />
+          <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} />
         </span>
       )}
       <IconImage icon={icon} />

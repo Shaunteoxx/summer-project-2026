@@ -156,6 +156,17 @@ describe("the two savings rates", () => {
   });
 });
 
+describe("the monthly bar chart", () => {
+  it("is hidden from assistive tech: the Monthly Breakdown list says the same (N3)", async () => {
+    fetchAllSummaries.mockResolvedValue([summary(2026, 0, 100, 10), summary(2026, 1, 2000, 1800)]);
+    fetchLifetimeSavings.mockResolvedValue(lifetime(2100, 1810));
+    await show();
+    const chart = document.querySelector('[data-tour="history.chart"]');
+    expect(chart.querySelector('[aria-hidden="true"]')).not.toBeNull();
+    expect(screen.queryByRole("img", { name: /bar chart/i })).toBeNull();
+  });
+});
+
 describe("the daily calendar", () => {
   const threeMonths = [
     summary(2026, 0, 1000, 400),

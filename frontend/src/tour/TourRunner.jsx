@@ -124,13 +124,20 @@ export default function TourRunner({ run, ctxRef, onAdvance, onBack, onEnd, onSh
   }, []);
 
   // Hand focus back to wherever it was when the tour began, if that's still
-  // on the page.
+  // on the page. A replay starts from a control on a page it then leaves, so
+  // that control is gone by the end: focus goes to the page itself rather than
+  // dropping to the body, where the next Tab starts from the top of the app.
   useEffect(() => {
     const previous = document.activeElement;
     return () => {
-      if (previous?.isConnected && typeof previous.focus === "function") {
+      if (previous?.isConnected && previous !== document.body && typeof previous.focus === "function") {
         previous.focus({ preventScroll: true });
+        return;
       }
+      const main = document.querySelector("main");
+      if (!main) return;
+      if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+      main.focus({ preventScroll: true });
     };
   }, []);
 

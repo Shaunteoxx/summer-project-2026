@@ -374,7 +374,7 @@ export default function TransactionsPage() {
                 className="mt-[22px] w-auto px-5"
                 onClick={() => setFormType("expense")}
               >
-                <Plus className="h-[17px] w-[17px]" />
+                <Plus aria-hidden="true" className="h-[17px] w-[17px]" />
                 Add Your First Entry
               </Button>
             }
@@ -383,7 +383,7 @@ export default function TransactionsPage() {
           <Card>
             <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
               <span className="flex h-[52px] w-[52px] items-center justify-center rounded-md bg-surface-2 text-ink-3">
-                <Search className="h-6 w-6" />
+                <Search aria-hidden="true" className="h-6 w-6" />
               </span>
               <p className="text-[13px] leading-relaxed text-ink-3">
                 {query ? (

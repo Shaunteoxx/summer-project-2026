@@ -51,7 +51,7 @@ export default function PaidBackField({
             error && "border-negative"
           )}
         >
-          <HandCoins className="h-[15px] w-[15px] shrink-0 text-ink-3" />
+          <HandCoins aria-hidden="true" className="h-[15px] w-[15px] shrink-0 text-ink-3" />
           {paidBack > 0 ? (
             <span className="num min-w-0 flex-1 truncate text-left font-medium text-positive">
               +{formatMoney(paidBack)} paid back
@@ -118,7 +118,7 @@ export default function PaidBackField({
               }}
               className="-my-3 flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-sm px-1 font-medium text-ink-3 hover:text-ink active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <X className="h-3.5 w-3.5" />
+              <X aria-hidden="true" className="h-3.5 w-3.5" />
               Remove
             </button>
           </p>

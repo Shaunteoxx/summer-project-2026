@@ -254,7 +254,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
               picker.showNew ? "bg-ink/[0.06] text-ink" : "text-ink-3 hover:bg-surface-2 active:bg-surface-3 hover:text-ink"
             }`}
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus aria-hidden="true" className="h-3.5 w-3.5" />
             New
           </button>
         </div>
@@ -295,7 +295,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
                         : { color }
                     }
                   >
-                    <Icon className="h-[17px] w-[17px]" strokeWidth={selected ? 2.2 : 2} />
+                    <Icon aria-hidden="true" className="h-[17px] w-[17px]" strokeWidth={selected ? 2.2 : 2} />
                   </span>
                   {/* Fixed height and full width: the names here are the real
                       ones ("Entertainment", not "Fun"), so they wrap to two
@@ -350,10 +350,10 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
                     color: selectedColor,
                   }}
                 >
-                  <selectedCategory.icon className="h-3.5 w-3.5" />
+                  <selectedCategory.icon aria-hidden="true" className="h-3.5 w-3.5" />
                 </span>
               ) : (
-                <Tag className="h-[15px] w-[15px] shrink-0 text-ink-3" />
+                <Tag aria-hidden="true" className="h-[15px] w-[15px] shrink-0 text-ink-3" />
               )}
               <span
                 className={cn(
@@ -363,7 +363,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
               >
                 {selectedCategory ? selectedCategory.name : "Choose a category"}
               </span>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-3" />
+              <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-3" />
             </button>
 
             {picker.listOpen && (
@@ -397,10 +397,10 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
                           className="grid h-6 w-6 shrink-0 place-items-center rounded-[7px]"
                           style={{ backgroundColor: tint(color), color }}
                         >
-                          <Icon className="h-3.5 w-3.5" />
+                          <Icon aria-hidden="true" className="h-3.5 w-3.5" />
                         </span>
                         <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                        {selected && <Check className="h-4 w-4 shrink-0" />}
+                        {selected && <Check aria-hidden="true" className="h-4 w-4 shrink-0" />}
                       </button>
                     </li>
                   );
@@ -518,7 +518,7 @@ export function AccountSelect({ type, choice, open, onToggle, className, ...rest
       {selected ? (
         <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: selected.color }} />
       ) : (
-        <Wallet className="h-[15px] w-[15px] shrink-0 text-ink-3" />
+        <Wallet aria-hidden="true" className="h-[15px] w-[15px] shrink-0 text-ink-3" />
       )}
       <span
         className={cn(
@@ -528,7 +528,7 @@ export function AccountSelect({ type, choice, open, onToggle, className, ...rest
       >
         {selected ? selected.name : "No account"}
       </span>
-      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-3" />
+      <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-3" />
     </button>
   );
 }

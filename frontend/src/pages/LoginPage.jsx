@@ -109,9 +109,9 @@ export default function LoginPage() {
             disabled={demoLoading}
           >
             {demoLoading ? (
-              <Loader2 className="h-[17px] w-[17px] animate-spin" />
+              <Loader2 aria-hidden="true" className="h-[17px] w-[17px] animate-spin" />
             ) : (
-              <Eye className="h-[17px] w-[17px]" />
+              <Eye aria-hidden="true" className="h-[17px] w-[17px]" />
             )}
             {demoLoading ? "Loading demo…" : "Try the Demo"}
           </Button>

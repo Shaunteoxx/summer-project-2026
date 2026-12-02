@@ -38,7 +38,7 @@ export default function DeleteAccountSheet({ open, onClose }) {
     >
       <div className="space-y-5">
         <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-negative" />
+          <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-negative" />
           <p className="text-[13px] leading-relaxed text-ink-3">
             This permanently deletes your account, all your transactions and
             your savings history. This <strong>cannot be undone.</strong>

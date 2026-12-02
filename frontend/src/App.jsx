@@ -6,6 +6,7 @@ import Navbar from "@/components/Navbar";
 import BottomNav from "@/components/BottomNav";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/hooks/useAuth";
+import { useRouteTitle } from "@/hooks/useRouteTitle";
 
 // Eager: tiny screens that gate the rest of the app.
 import LoginPage from "@/pages/LoginPage";
@@ -92,7 +93,7 @@ function AppLayout() {
   return (
     <div className="flex min-h-[100dvh] flex-col bg-canvas">
       <Navbar />
-      <main className="mx-auto w-full max-w-app flex-1">
+      <main className="mx-auto w-full max-w-app flex-1 focus:outline-none">
         <AnimatePresence mode="wait">
           <Suspense fallback={<PageFallback />}>
             <Outlet key={routeKey} />
@@ -113,6 +114,7 @@ function FriendsRoute() {
 
 export default function App() {
   const location = useLocation();
+  useRouteTitle();
 
   return (
     <AppErrorBoundary>

@@ -160,7 +160,7 @@ export default function SavingsGoalCard({
           <CardContent className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-sm bg-surface-2 text-ink-2">
-                <Target className="h-4 w-4" />
+                <Target aria-hidden="true" className="h-4 w-4" />
               </span>
               <div className="min-w-0">
                 <p className="text-[15px] font-medium tracking-[-0.01em]">No target for {label}</p>

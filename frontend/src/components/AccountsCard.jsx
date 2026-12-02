@@ -162,7 +162,7 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
                 {signed("−", totalOut)}
               </span>
             </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" />
+            <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-3" />
           </button>
         </div>
       </motion.div>
@@ -189,7 +189,7 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
               data-tour="tx.transfer"
               className="h-11 shrink-0 gap-1.5 px-3"
             >
-              <ArrowLeftRight className="h-3.5 w-3.5" />
+              <ArrowLeftRight aria-hidden="true" className="h-3.5 w-3.5" />
               Transfer
             </Button>
           )}

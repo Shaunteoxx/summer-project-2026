@@ -268,7 +268,13 @@ export default function DailySpendingCard({
                   </div>
                 </div>
               ) : (
-                <div className={paginated ? "mt-2.5 h-52" : "mt-4 h-52"}>
+                // One name for the whole SVG: its bars have no per-day text, and
+                // the Calendar view is the text equivalent.
+                <div
+                  role="img"
+                  aria-label="Daily spending bar chart. Switch to Calendar view for each day's figures."
+                  className={paginated ? "mt-2.5 h-52" : "mt-4 h-52"}
+                >
                   <Suspense
                     fallback={
                       <div className="h-full w-full animate-pulse rounded-md bg-surface-2" />
@@ -476,7 +482,7 @@ function PagePicker({ label, spent, index, count, onChange }) {
         aria-label="Previous month"
         className="flex h-11 w-11 items-center justify-center rounded-md bg-surface-2 text-ink-2 transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong disabled:opacity-30 disabled:hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <ChevronLeft className="h-4 w-4" />
+        <ChevronLeft aria-hidden="true" className="h-4 w-4" />
       </button>
       <div className="text-center">
         <p className="text-[14.5px] font-semibold leading-none tracking-[-0.01em]">{label}</p>
@@ -491,7 +497,7 @@ function PagePicker({ label, spent, index, count, onChange }) {
         aria-label="Next month"
         className="flex h-11 w-11 items-center justify-center rounded-md bg-surface-2 text-ink-2 transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong disabled:opacity-30 disabled:hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <ChevronRight className="h-4 w-4" />
+        <ChevronRight aria-hidden="true" className="h-4 w-4" />
       </button>
     </div>
   );
@@ -512,7 +518,7 @@ function ViewToggle({ active, onClick, icon: Icon, label }) {
           : "text-ink-3 hover:text-ink-2 active:opacity-60"
       )}
     >
-      <Icon className="h-4 w-4" />
+      <Icon aria-hidden="true" className="h-4 w-4" />
     </button>
   );
 }

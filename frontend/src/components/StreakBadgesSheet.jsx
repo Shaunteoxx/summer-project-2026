@@ -50,7 +50,7 @@ export default function StreakBadgesSheet({ open, onClose, currentStreak, longes
                   </span>
                 ) : earned ? (
                   <span className="flex items-center gap-1 text-[12.5px] text-ink-2">
-                    <Check className="h-3.5 w-3.5" /> Earned
+                    <Check aria-hidden="true" className="h-3.5 w-3.5" /> Earned
                   </span>
                 ) : upNext ? (
                   <span className="num text-[12.5px] text-ink-3">

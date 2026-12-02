@@ -70,7 +70,7 @@ export default function SwipeToDelete({ onDelete, disabled = false, className, c
         className="absolute inset-0 flex items-center justify-end bg-negative pr-6 text-destructive-foreground"
       >
         <motion.span style={{ scale: iconScale, opacity: iconOpacity }}>
-          <Trash2 className="h-5 w-5" />
+          <Trash2 aria-hidden="true" className="h-5 w-5" />
         </motion.span>
       </div>
       <motion.div

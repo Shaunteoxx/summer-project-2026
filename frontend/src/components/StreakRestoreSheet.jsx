@@ -30,7 +30,7 @@ export default function StreakRestoreSheet({
     >
       <div className="space-y-5">
         <div className="flex items-start gap-3 rounded-md bg-surface-2 p-4">
-          <Shield className="mt-0.5 h-5 w-5 shrink-0 text-ink-2" />
+          <Shield aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-ink-2" />
           <div className="space-y-2 text-[13px] leading-relaxed text-ink-2">
             <p>
               {offer?.date ? formatDay(offer.date) : "That day"} went over its

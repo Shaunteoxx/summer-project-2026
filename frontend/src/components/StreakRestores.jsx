@@ -32,7 +32,7 @@ export default function StreakRestores({ left, total, onRestore }) {
         >
           {showShields ? (
             [...Array(total)].map((_, i) => (
-              <Shield
+              <Shield aria-hidden="true"
                 key={i}
                 className={cn(
                   "h-4 w-4",
@@ -45,7 +45,7 @@ export default function StreakRestores({ left, total, onRestore }) {
             ))
           ) : (
             <>
-              <Shield className="h-4 w-4 fill-ink text-ink" />
+              <Shield aria-hidden="true" className="h-4 w-4 fill-ink text-ink" />
               <span className="num text-[12px] font-medium text-ink-3">
                 / {total}
               </span>
@@ -66,7 +66,7 @@ export default function StreakRestores({ left, total, onRestore }) {
           data-tour="streak.restore"
           onClick={onRestore}
         >
-          <Shield className="h-3.5 w-3.5" /> Restore
+          <Shield aria-hidden="true" className="h-3.5 w-3.5" /> Restore
         </Button>
       )}
     </div>
