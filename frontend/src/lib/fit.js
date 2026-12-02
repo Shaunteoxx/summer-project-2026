@@ -31,6 +31,13 @@ export function fitSize(text, width, max, min = AMOUNT_FLOOR) {
 export const fitCss = (text, { max, min = AMOUNT_FLOOR, reserve = 0 }) =>
   `clamp(${min}px, calc((100cqw - ${typeof reserve === "number" ? `${reserve}px` : reserve}) / ${(String(text).length * EM).toFixed(2)}), ${max}px)`;
 
+/**
+ * How wide `text` is on one line at `px`, estimated the way fitSize does (a
+ * little over, the safe side). For deciding whether two things share a line
+ * at whatever size the text is actually drawn.
+ */
+export const textWidth = (text, px) => String(text).length * px * EM;
+
 /** Style that makes an element the container fitCss measures against. */
 export const CONTAINER = { containerType: "inline-size" };
 

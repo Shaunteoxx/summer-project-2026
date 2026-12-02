@@ -183,18 +183,20 @@ export default function DailySpendingCard({
           don't fit otherwise. */}
       <Card className="max-[339px]:-mx-2.5">
         <CardContent className="px-[18px] py-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+            {/* The title takes what the amounts leave, down to its longest word;
+                past that the amounts drop to their own line. */}
+            <div className="flex-1 basis-0">
               <h2 className="text-[15px] font-semibold tracking-[-0.015em]">Daily Spending</h2>
               <p className="mt-0.5 text-[12px] text-ink-3">
                 {subtitle ?? formatPeriodLabel(period)}
               </p>
             </div>
-            <div className="text-right">
-              <p className="num text-[19px] font-medium leading-none">
+            <div className="ml-auto max-w-full shrink-0 text-right">
+              <p className="num break-words text-[19px] font-medium leading-none">
                 {formatMoney(totalSpent)}
               </p>
-              <p className="num mt-1 text-[12px] text-ink-3">
+              <p className="num mt-1 break-words text-[12px] text-ink-3">
                 {formatMoney(avgPerDay)}/day avg
               </p>
             </div>

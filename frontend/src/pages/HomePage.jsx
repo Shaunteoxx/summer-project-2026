@@ -38,6 +38,7 @@ import { fadeUp } from "@/animations/variants";
 import { failureReason } from "@/lib/failure";
 import { takeEarly } from "@/lib/earlyLoad";
 import { greetingName } from "@/lib/displayName";
+import { textWidth } from "@/lib/fit";
 
 /** How many recent entries the home list shows. */
 const RECENT_COUNT = 4;
@@ -283,9 +284,67 @@ export default function HomePage() {
   // size, and the wider one is the one that would be run into.
   const verdictRef = useRef(null);
   const [verdictWidth, setVerdictWidth] = useState(0);
+  // What the pace row has to work with, read where the text is actually drawn:
+  // the row's width and the labels' size. Bigger text takes more of the same
+  // row, so the labels below ask whether they still fit beside each other.
+  const paceRef = useRef(null);
+  const [paceRoom, setPaceRoom] = useState({ width: 0, font: 12 });
+  useLayoutEffect(() => {
+    const row = paceRef.current;
+    if (!row) return undefined;
+    const labels = [...row.querySelectorAll("[data-pace-label]")];
+    const read = () => {
+      const width = row.clientWidth;
+      const font = parseFloat(getComputedStyle(labels[0] ?? row).fontSize) || 12;
+      setPaceRoom((prev) => (prev.width === width && prev.font === font ? prev : { width, font }));
+    };
+    read();
+    if (typeof ResizeObserver !== "function") return undefined;
+    const watch = new ResizeObserver(read);
+    watch.observe(row);
+    labels.forEach((label) => watch.observe(label));
+    return () => watch.disconnect();
+  }, [loading, showVerdict, paceVerdict, fillPct, elapsedPct]);
   useLayoutEffect(() => {
     setVerdictWidth(verdictRef.current?.offsetWidth ?? 0);
-  }, [paceVerdict, showVerdict]);
+  }, [paceVerdict, showVerdict, paceRoom.font]);
+  // The spent label and the verdict share a line only while both fit on it.
+  // Otherwise the verdict drops under the bar's label, at the right.
+  const spentText = `${Math.round(fillPct)}% spent`;
+  const verdictCrowded =
+    showVerdict &&
+    paceRoom.width > 0 &&
+    textWidth(spentText, paceRoom.font) + textWidth(paceVerdict, paceRoom.font) + 40 > paceRoom.width;
+  // A caption wider than the bar can't ride its point: it takes the whole line.
+  const elapsedText = `${Math.round(elapsedPct)}% of the ${noun} passed`;
+  const elapsedWide = paceRoom.width > 0 && textWidth(elapsedText, paceRoom.font) > paceRoom.width;
+
+  const verdictButton = (placement) => (
+    /* The one interpretation on the hero, so it links to where the
+       interpretation is worked out rather than trying to explain itself in
+       three words. On the bar's label line it is 44px tall, centred on that
+       line without making it taller: it overhangs only things that can't be
+       tapped, the hero figure above and the bar below. */
+    <button
+      ref={verdictRef}
+      type="button"
+      data-tour="home.verdict"
+      onClick={() => navigate("/plan", { state: { focus: "pace" } })}
+      aria-label={`${paceVerdict} — see your pace and forecast`}
+      className={`${placement} flex min-w-[44px] items-center justify-end gap-0.5 rounded-sm text-[12px] font-medium transition-colors duration-base ease-out active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        overspent
+          ? "text-negative"
+          : onPace
+            ? "text-ink-2"
+            : paceGap > 0
+              ? "text-positive"
+              : "text-warning"
+      }`}
+    >
+      {paceVerdict}
+      <ChevronRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+    </button>
+  );
 
   return (
     <PageWrapper>
@@ -446,7 +505,7 @@ export default function HomePage() {
                 <Skeleton className="mt-3 h-10 w-[172px] rounded-md" />
               ) : (
                 <p
-                  className={`num-display mt-2 whitespace-nowrap text-display ${heroSize(
+                  className={`num-display mt-2 max-w-full break-words text-display ${heroSize(
                     stats?.leftToSpend
                   )} ${overspent ? "text-negative" : "text-ink"}`}
                 >
@@ -473,47 +532,24 @@ export default function HomePage() {
                 pinned one on one line would eventually collide, so the spent
                 label's clamp is told how much of the right-hand end the
                 verdict is occupying and stops before it. */}
-            <div className="mt-[18px]" data-tour={loading ? undefined : "home.pace"}>
+            <div ref={paceRef} className="mt-[18px]" data-tour={loading ? undefined : "home.pace"}>
               {!loading && (
                 <div className="relative h-4">
                   <TrackingLabel
                     pct={fillPct / 2}
-                    rightInset={verdictWidth ? verdictWidth + 8 : 0}
+                    rightInset={verdictWidth && !verdictCrowded ? verdictWidth + 8 : 0}
                     className={`text-[12px] font-medium leading-4 ${
                       overspent ? "text-negative" : "text-ink-2"
                     }`}
                   >
-                    {Math.round(fillPct)}% spent
+                    {spentText}
                   </TrackingLabel>
 
-                  {showVerdict && (
-                    /* The one interpretation on the hero, so it links to where
-                       the interpretation is worked out rather than trying to
-                       explain itself in three words. */
-                    <button
-                      ref={verdictRef}
-                      type="button"
-                      data-tour="home.verdict"
-                      onClick={() => navigate("/plan", { state: { focus: "pace" } })}
-                      aria-label={`${paceVerdict} — see your pace and forecast`}
-                      // 44px tall, centred on the bar's label line without
-                      // making that line taller. It overhangs only things that
-                      // can't be tapped: the hero figure above, the bar below.
-                      className={`absolute right-0 top-1/2 flex h-11 min-w-[44px] -translate-y-1/2 items-center justify-end gap-0.5 rounded-sm text-[12px] font-medium transition-colors duration-base ease-out active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                        overspent
-                          ? "text-negative"
-                          : onPace
-                            ? "text-ink-2"
-                            : paceGap > 0
-                              ? "text-positive"
-                              : "text-warning"
-                      }`}
-                    >
-                      {paceVerdict}
-                      <ChevronRight className="h-3 w-3" aria-hidden="true" />
-                    </button>
-                  )}
+                  {showVerdict && !verdictCrowded && verdictButton("absolute right-0 top-1/2 h-11 -translate-y-1/2")}
                 </div>
+              )}
+              {!loading && showVerdict && verdictCrowded && (
+                <div className="flex justify-end">{verdictButton("min-h-11 max-w-full text-right")}</div>
               )}
 
               {/* An empty track with no fill and no tick is a bar claiming
@@ -554,11 +590,17 @@ export default function HomePage() {
                 </div>
               ) : (
                 totalDays > 0 && (
-                  <div className="relative mt-1.5 h-4">
-                    <TrackingLabel pct={elapsedPct} className="text-[12px] leading-4 text-ink-3">
-                      {Math.round(elapsedPct)}% of the {noun} passed
-                    </TrackingLabel>
-                  </div>
+                  elapsedWide ? (
+                    <p data-pace-label className="mt-1.5 text-center text-[12px] leading-4 text-ink-3">
+                      {elapsedText}
+                    </p>
+                  ) : (
+                    <div className="relative mt-1.5 h-4">
+                      <TrackingLabel pct={elapsedPct} className="text-[12px] leading-4 text-ink-3">
+                        {elapsedText}
+                      </TrackingLabel>
+                    </div>
+                  )
                 )
               )}
             </div>
@@ -597,7 +639,7 @@ export default function HomePage() {
                     border nor fill, so it read as bold text rather than as
                     something you can tap. The border is the smallest thing that
                     says "control" without competing with the hero. */}
-                <div className="mt-3 flex gap-2 pl-[26px]">
+                <div className="mt-3 flex flex-wrap gap-2 pl-[26px]">
                   <Button
                     variant="outline"
                     size="sm"
@@ -763,9 +805,9 @@ export default function HomePage() {
                       {/* Room for the text comes first: past this floor the amount
                           moves to its own line (ADR 0035) instead of squeezing
                           the date and category away. */}
-                      <span className="min-w-[5rem] flex-1">
+                      <span className="min-w-[5rem] flex-1" style={{ minWidth: "max(5rem, 5em)" }}>
                         <span className="flex items-center gap-1.5 text-[15px] font-medium tracking-tight">
-                          <span className="min-w-0 line-clamp-2 break-words">{t.description || t.category}</span>
+                          <span className="min-w-0 line-clamp-2 break-words [&:has(+*)]:min-w-[7ch]">{t.description || t.category}</span>
                           <RepeatBadge transaction={t} />
                         </span>
                         <span className="mt-0.5 line-clamp-2 break-words text-[12.5px] text-ink-3">
@@ -816,13 +858,23 @@ function TrackingLabel({ pct, rightInset = 0, className = "", children }) {
   const ref = useRef(null);
   const [half, setHalf] = useState(0);
 
+  // Measured again whenever the label's own box changes, so a bigger text size
+  // moves the clamp with it.
   useLayoutEffect(() => {
-    if (ref.current) setHalf(ref.current.offsetWidth / 2);
+    const label = ref.current;
+    if (!label) return undefined;
+    const read = () => setHalf(label.offsetWidth / 2);
+    read();
+    if (typeof ResizeObserver !== "function") return undefined;
+    const watch = new ResizeObserver(read);
+    watch.observe(label);
+    return () => watch.disconnect();
   }, [children]);
 
   return (
     <span
       ref={ref}
+      data-pace-label
       className={`absolute top-0 -translate-x-1/2 whitespace-nowrap ${className}`}
       style={{
         left: `clamp(${half}px, ${pct}%, calc(100% - ${half + rightInset}px))`,
@@ -835,13 +887,13 @@ function TrackingLabel({ pct, rightInset = 0, className = "", children }) {
 
 function StripCell({ label, value, loading, accent }) {
   return (
-    <span className="relative block flex-1 px-1.5 py-2 before:absolute before:inset-y-3 before:left-0 before:w-px before:bg-hairline">
+    <span className="relative block max-w-full flex-1 px-1.5 py-2 before:absolute before:inset-y-3 before:left-0 before:w-px before:bg-hairline">
       <span className="block text-overline uppercase text-ink-3">{label}</span>
       {loading ? (
         <Skeleton className="mx-auto mt-2 h-3.5 w-16" />
       ) : (
         <span
-          className={`num mt-1 block whitespace-nowrap text-[17px] font-medium ${
+          className={`num mt-1 block text-[17px] font-medium break-words ${
             accent ? "text-positive" : "text-ink"
           }`}
         >

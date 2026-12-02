@@ -2,7 +2,7 @@
 // the all-time savings rate deliberately disagrees with the per-month average,
 // and the calendar deliberately shows no budget verdicts.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
@@ -666,6 +666,35 @@ describe("amounts too wide for two tiles across", () => {
     fetchLifetimeSavings.mockResolvedValue(lifetime(1000, 200));
     await show();
     expect(tiles().className).toMatch(/grid-cols-2/);
+  });
+
+  // The same digits are twice as wide at twice the text size, so "$1,000.00"
+  // that fits two across at the normal size has to go one across at 200%.
+  it("goes one across when ordinary totals are drawn at twice the text size", async () => {
+    const real = window.getComputedStyle.bind(window);
+    const spy = vi.spyOn(window, "getComputedStyle").mockImplementation((el, ...rest) => {
+      const style = real(el, ...rest);
+      if (el?.dataset?.tour !== "history.tiles") return style;
+      return new Proxy(style, {
+        get: (target, key) =>
+          key === "fontSize" ? "32px" : typeof target[key] === "function" ? target[key].bind(target) : target[key],
+      });
+    });
+    try {
+      fetchAllSummaries.mockResolvedValue([summary(2026, 1, 1000, 200)]);
+      fetchLifetimeSavings.mockResolvedValue(lifetime(1000, 200));
+      await show();
+      await waitFor(() => expect(tiles().className).toMatch(/grid-cols-1/));
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("lets a total break rather than leave the screen, once the tiles are one across", async () => {
+    fetchAllSummaries.mockResolvedValue([summary(2026, 1, 830000000, 200)]);
+    fetchLifetimeSavings.mockResolvedValue(lifetime(830000000, 723703703.4));
+    await show();
+    expect(tiles().className).toMatch(/\[&_\.tile-value\]:break-words/);
   });
 
   it("goes one across, whole, rather than cutting a huge total", async () => {

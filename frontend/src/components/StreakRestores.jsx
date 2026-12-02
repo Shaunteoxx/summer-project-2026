@@ -18,10 +18,10 @@ export default function StreakRestores({ left, total, onRestore }) {
 
   return (
     <div
-      className="mt-3 flex items-center justify-between gap-3 border-t border-hairline pt-3"
+      className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-hairline pt-3"
       data-tour="streak.restores"
     >
-      <div className="flex items-center gap-1.5 whitespace-nowrap">
+      <div className="flex flex-wrap items-center gap-x-1.5">
         <span className="text-[13px] text-ink-3">
           <span className="num font-semibold text-ink">{left}</span>{" "}
           {left === 1 ? "restore" : "restores"} left

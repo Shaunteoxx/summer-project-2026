@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fitSize, fitCss, shortMoney, AMOUNT_FLOOR } from "@/lib/fit";
+import { fitSize, fitCss, shortMoney, textWidth, AMOUNT_FLOOR } from "@/lib/fit";
 
 describe("fitSize", () => {
   it("keeps the full size when the amount fits", () => {
@@ -58,5 +58,16 @@ describe("shortMoney (chart axes)", () => {
   it("keeps a 0 to 1 axis's ticks distinct", () => {
     const ticks = [0, 0.25, 0.5, 0.75, 1].map(shortMoney);
     expect(new Set(ticks).size).toBe(5);
+  });
+});
+
+describe("textWidth", () => {
+  it("estimates a line's width at the same 0.6em a character as fitSize", () => {
+    expect(textWidth("$1,238.94", 20)).toBeCloseTo(108);
+    expect(textWidth("", 20)).toBe(0);
+  });
+
+  it("scales with the size, so zoomed text measures wider", () => {
+    expect(textWidth("97% of the month passed", 24)).toBe(2 * textWidth("97% of the month passed", 12));
   });
 });

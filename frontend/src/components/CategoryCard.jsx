@@ -31,9 +31,11 @@ export default function CategoryCard({ byCategory, spent, emptyNoun }) {
 
         {byCategory.length > 0 ? (
           <>
-            <div className="mt-4 flex items-center gap-[14px]">
-              <div className="relative h-28 w-28 shrink-0">
-                <DonutChart slices={byCategory} size={112} thickness={12} />
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-[14px] gap-y-4">
+              {/* 112px at the normal size, and 7em, so the ring grows with the
+                  type it holds (see SavedVsSpentCard). */}
+              <div className="relative h-[max(112px,7em)] w-[max(112px,7em)] shrink-0 text-[16px]">
+                <DonutChart slices={byCategory} size={112} thickness={12} className="h-full w-full" />
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                   {/* To the cent, matching the per-category rows immediately to
                       the right. This was whole dollars on the grounds that a
@@ -64,7 +66,7 @@ export default function CategoryCard({ byCategory, spent, emptyNoun }) {
                   after the ring and may shrink to nothing, so long custom
                   category names wrap to two lines rather than pushing the
                   amounts out or dropping the whole list under the ring. */}
-              <dl className="flex min-w-0 flex-1 flex-col gap-y-[9px]">
+              <dl className="flex min-w-[7.5em] flex-1 flex-col gap-y-[9px] text-[16px]">
                 {byCategory.map((c) => (
                   <div
                     key={c.name}
@@ -83,7 +85,7 @@ export default function CategoryCard({ byCategory, spent, emptyNoun }) {
                         {c.name}
                       </span>
                     </dt>
-                    <dd className="num ml-auto shrink-0 text-right text-[12px] font-medium text-ink">
+                    <dd className="num ml-auto max-w-full shrink-0 break-words text-right text-[12px] font-medium text-ink">
                       {formatMoney(c.value)}
                     </dd>
                   </div>
