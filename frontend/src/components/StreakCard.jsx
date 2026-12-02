@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { AlertTriangle } from "lucide-react";
@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import StreakBadgeSlot from "@/components/StreakBadgeSlot";
 import StreakBadgesSheet from "@/components/StreakBadgesSheet";
 import StreakBreakNote from "@/components/StreakBreakNote";
-import StreakDayCell from "@/components/StreakDayCell";
+import StreakDayCell, { dayVerdict } from "@/components/StreakDayCell";
 import StreakRestoreSheet from "@/components/StreakRestoreSheet";
 import RollingNumber from "@/components/RollingNumber";
 import StreakPrompt from "@/components/StreakPrompt";
@@ -33,6 +33,7 @@ const MOMENT_DELAY_MS = 450;
 
 export default function StreakCard() {
   const navigate = useNavigate();
+  const weekId = useId();
   const toast = useToast();
   const guard = useDemoGuard();
   const {
@@ -298,14 +299,19 @@ export default function StreakCard() {
           </div>
 
           {/* Last 7 days — the mini version. The full period calendar lives on
-              Tracker, so the row doubles as the way there. The cells inside are
-              decorative (role="img"), so wrapping them in the link nests
-              nothing interactive. */}
+              Tracker, so the row doubles as the way there. A button's children
+              are presentational to a screen reader, so the cells are hidden and
+              the seven verdicts, with formatted dates, are its description. */}
+          <span id={weekId} hidden>
+            {last7.map(dayVerdict).join(". ")}
+            {last7.length > 0 && "."}
+          </span>
           <button
             type="button"
             onClick={() => navigate("/tracker")}
             data-tour="streak.week"
             aria-label="Your last 7 days — see the full period calendar"
+            aria-describedby={weekId}
             className="mt-3 flex w-full justify-between gap-1.5 rounded-sm transition-opacity duration-base ease-out hover:opacity-80 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {last7.map((d) => (

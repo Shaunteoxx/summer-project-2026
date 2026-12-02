@@ -68,6 +68,49 @@ describe("drilling into the calendar", () => {
   });
 });
 
+describe("the week strip announces each day (N2)", () => {
+  const days = [
+    { date: "2026-09-09", status: "win" },
+    { date: "2026-09-10", status: "saved" },
+    { date: "2026-09-11", status: "break" },
+    { date: "2026-09-12", status: "untracked" },
+    { date: "2026-09-13", status: "none" },
+    { date: "2026-09-14", status: "win" },
+    { date: "2026-09-15", status: "today", within: false },
+  ];
+  const strip = async (last7) => {
+    fetchStreak.mockResolvedValue(streak({ last7 }));
+    render(<StreakCard />);
+    return screen.findByRole("button", { name: /Your last 7 days/i });
+  };
+
+  it("describes the button with all seven dates and verdicts, formatted", async () => {
+    const button = await strip(days);
+    expect(button).toHaveAccessibleDescription(
+      "9 Sep: within budget. 10 Sep: restored. 11 Sep: over budget. 12 Sep: not in a budget period. 13 Sep: no data. 14 Sep: within budget. 15 Sep: today, over budget."
+    );
+  });
+
+  it("says today on track when it is", async () => {
+    const button = await strip([{ date: "2026-09-15", status: "today", within: true }]);
+    expect(button).toHaveAccessibleDescription("15 Sep: today, on track.");
+  });
+
+  it("describes fewer than seven days", async () => {
+    const button = await strip(days.slice(4));
+    expect(button).toHaveAccessibleDescription(
+      "13 Sep: no data. 14 Sep: within budget. 15 Sep: today, over budget."
+    );
+  });
+
+  it("keeps the button's name and leaks no raw ISO date to a screen reader", async () => {
+    const button = await strip(days);
+    expect(button).toHaveAccessibleName("Your last 7 days — see the full period calendar");
+    expect(button.querySelectorAll('[role="img"]')).toHaveLength(0);
+    expect(button.innerHTML).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+  });
+});
+
 describe("within budget", () => {
   it("shows what is left to spend today", async () => {
     fetchStreak.mockResolvedValue(streak());

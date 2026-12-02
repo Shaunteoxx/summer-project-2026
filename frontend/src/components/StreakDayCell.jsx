@@ -1,3 +1,4 @@
+import { formatDay } from "@/lib/period";
 import { Flame, Shield, Check, X, Minus } from "lucide-react";
 
 const DOW = ["S", "M", "T", "W", "T", "F", "S"];
@@ -21,22 +22,28 @@ const CELL = {
   none: { Icon: Minus, cls: "bg-surface-2 text-ink-3/60", label: "no data" },
 };
 
-export default function StreakDayCell({ day }) {
-  const isToday = day.status === "today";
-  const within = isToday ? day.within : day.status === "win";
-  const meta = isToday
-    ? within
+/** What a day's cell shows, as a label and its look. */
+function metaOf(day) {
+  if (day.status === "today") {
+    return day.within
       ? { Icon: Flame, cls: "bg-ink text-surface", label: "today, on track" }
-      : { Icon: Flame, cls: "bg-negative text-white", label: "today, over budget" }
-    : CELL[day.status] ?? CELL.none;
-  const { Icon, cls, label } = meta;
+      : { Icon: Flame, cls: "bg-negative text-white", label: "today, over budget" };
+  }
+  return CELL[day.status] ?? CELL.none;
+}
+
+/** "9 Sep: within budget" — one day as a screen reader should hear it. */
+export const dayVerdict = (day) => `${formatDay(day.date)}: ${metaOf(day).label}`;
+
+export default function StreakDayCell({ day }) {
+  const meta = metaOf(day);
+  const { Icon, cls } = meta;
 
   return (
     <div className="flex flex-1 flex-col items-center gap-1">
       <span
         className={`flex h-9 w-full items-center justify-center rounded-[8px] ${cls}`}
-        role="img"
-        aria-label={`${day.date}: ${label}`}
+        aria-hidden="true"
       >
         <Icon className="h-4 w-4" strokeWidth={2.5} />
       </span>
