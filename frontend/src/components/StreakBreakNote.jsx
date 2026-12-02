@@ -21,7 +21,7 @@ export default function StreakBreakNote({ breakDay, restore, noun, mode }) {
   } else if (breakDay.inActivePeriod) {
     text = `Your streak stops at ${day}. This ${noun}'s restores are used up.`;
   } else {
-    text = `Your streak stops at ${day}, in ${label}. Restores only repair days in the current ${noun}, so it can't be restored.`;
+    text = `Your streak stops at ${day}, in ${label}, too far back to restore.`;
   }
   return <p className="mt-2 text-[12px] leading-relaxed text-ink-3">{text}</p>;
 }

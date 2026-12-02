@@ -294,7 +294,7 @@ describe("explaining where the streak stops", () => {
     render(<StreakCard />);
     expect(
       await screen.findByText(
-        "Your streak stops at 31 Aug, in 2 Aug – 5 Sep. Restores only repair days in the current period, so it can't be restored."
+        "Your streak stops at 31 Aug, in 2 Aug – 5 Sep, too far back to restore."
       )
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Restore/ })).not.toBeInTheDocument();
