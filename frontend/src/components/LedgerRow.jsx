@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { motion } from "framer-motion";
 import { Trash2 } from "lucide-react";
 
@@ -9,6 +10,7 @@ import { formatMoney } from "@/lib/utils";
 import { EASE } from "@/animations/variants";
 import { rowKey } from "@/lib/ledger";
 import { fromKeyboard } from "@/lib/ledgerFocus";
+import { ledgerRowDescription } from "@/lib/rowDescription";
 
 // How a deleted row leaves. The trash button slides it right and fades it,
 // which is what says the delete can still be undone. A swipe has already
@@ -33,6 +35,7 @@ export default function LedgerRow({
   onEdit,
   onDelete,
 }) {
+  const describeId = useId();
   // No entrance animation, and no `layout`. A row you just
   // added has to be readable the instant it lands — it
   // mounted mid-fade often enough that the ledger showed a
@@ -75,8 +78,12 @@ export default function LedgerRow({
           onClick={onEdit}
           disabled={t.pending}
           aria-label={`Edit ${t.description}`}
+          aria-describedby={describeId}
           className="-my-1 flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 rounded-sm py-1 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
+          <span id={describeId} className="sr-only">
+            {ledgerRowDescription(t, account)}
+          </span>
           <CategoryIcon category={category} />
           {/* Room for the name comes first: past this floor the amount moves to
               its own line (ADR 0035) instead of squeezing the name away. */}
