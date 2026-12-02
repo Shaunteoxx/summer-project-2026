@@ -18,10 +18,12 @@ import { localToday } from "@/lib/utils";
  * in the request layer, whoever is waiting.
  */
 const TTL_MS = 15_000;
+// Looked up when started, not when loaded, so a screen's test that mocks only
+// some of the endpoints can still import whatever imports this.
 const STARTS = [
-  ["period", fetchPeriod],
-  ["homeStats", fetchHomeStats],
-  ["streak", fetchStreak],
+  ["period", (today) => fetchPeriod(today)],
+  ["homeStats", (today) => fetchHomeStats(today)],
+  ["streak", (today) => fetchStreak(today)],
 ];
 
 let started = new Map();
