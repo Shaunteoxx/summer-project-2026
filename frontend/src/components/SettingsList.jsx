@@ -36,6 +36,9 @@ export function Section({ label, children }) {
  * One settings row: a 34px tile, a title with optional meta line, an optional
  * right-edge value, and a chevron when the row leads somewhere.
  *
+ * The title and meta wrap to two lines before they end in an ellipsis (ADR
+ * 0035); only the value, an amount or a count, keeps its width.
+ *
  * Renders as a button only when it does something — a static row shouldn't be
  * in the tab order or announce itself as clickable.
  */
@@ -58,11 +61,11 @@ export function Row({ icon: Icon, title, meta, value, onClick, chevron = true, .
         <Icon className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-medium tracking-[-0.01em]">
+        <span className="line-clamp-2 break-words text-[15px] font-medium tracking-[-0.01em]">
           {title}
         </span>
         {meta && (
-          <span className="mt-0.5 block truncate text-meta text-ink-3">{meta}</span>
+          <span className="mt-0.5 line-clamp-2 break-words text-meta text-ink-3">{meta}</span>
         )}
       </span>
       {value}
