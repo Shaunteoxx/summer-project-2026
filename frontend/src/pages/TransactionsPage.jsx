@@ -99,6 +99,7 @@ export default function TransactionsPage() {
     transfers,
     setTransfers,
     land,
+    onSettled: touchedLedger,
   });
 
   // The ledger lists the active budget period. With no period running there's

@@ -29,6 +29,8 @@ const removeTransaction = vi.fn();
 // Asked after an add, for what the entry did to today. Offline by default, so
 // every confirmation below that doesn't care is the plain one.
 const fetchStreak = vi.fn();
+// Counts Account Activity's fetches, so a test can tell it was asked again.
+const fetchTotals = vi.fn();
 vi.mock("@/api/endpoints", () => ({
   fetchStreak: (...args) => fetchStreak(...args),
   fetchTransactions: () => Promise.resolve(mockTransactions),
@@ -41,7 +43,10 @@ vi.mock("@/api/endpoints", () => ({
   // Account activity sits above the list on this page. It has its own suite;
   // here it just needs to resolve, and with no accounts created it renders
   // nothing anyway.
-  fetchAccountTotals: () => Promise.resolve(mockTotals),
+  fetchAccountTotals: (...args) => {
+    fetchTotals(...args);
+    return Promise.resolve(mockTotals);
+  },
 }));
 // Reassigned where whether the account is new is the subject.
 let mockUser = { savingsByMonth: {} };
@@ -241,6 +246,7 @@ beforeEach(() => {
   errorToast.mockReset();
   infoToast.mockReset();
   dismissToast.mockReset();
+  fetchTotals.mockReset();
   fetchStreak.mockReset().mockRejectedValue(new Error("offline"));
 });
 
@@ -874,6 +880,63 @@ describe("transfers in the ledger", () => {
     await waitFor(() => expect(screen.queryByText("Lunch")).not.toBeInTheDocument());
     closeWindow();
     expect(await screen.findAllByText("Lunch")).toHaveLength(1);
+  });
+
+  // Ticket 20: Account Activity sums the server's ledger, so it is asked again
+  // once a delete has changed (or failed to change) what the server holds.
+  describe("account totals after a delete", () => {
+    const setup = async () => {
+      mockAccounts = twoAccounts;
+      mockTransactions = [expense];
+      mockTransfers = [move];
+      mockTotals = totalsFor();
+      const closeWindow = holdUndoWindow();
+      const user = userEvent.setup();
+      const view = renderPage();
+      await screen.findByText("Lunch");
+      await screen.findByRole("button", { name: /2 accounts ·/ });
+      await waitFor(() => expect(fetchTotals).toHaveBeenCalledTimes(1));
+      return { user, closeWindow, ...view };
+    };
+    const asked = async (n) => waitFor(() => expect(fetchTotals).toHaveBeenCalledTimes(n));
+
+    it.each([
+      ["an entry", "Delete Lunch", () => removeTransaction],
+      ["a transfer", /Delete transfer of/, () => removeTransfer],
+    ])("asks again once %s's delete is sent, not before", async (_, name, sender) => {
+      const { user, closeWindow } = await setup();
+      await user.click(screen.getByRole("button", { name }));
+      expect(fetchTotals).toHaveBeenCalledTimes(1);
+
+      closeWindow();
+      expect(sender()).toHaveBeenCalled();
+      await asked(2);
+    });
+
+    it.each([
+      ["an entry", "Delete Lunch", () => removeTransaction],
+      ["a transfer", /Delete transfer of/, () => removeTransfer],
+    ])("asks again when %s's delete is refused", async (_, name, sender) => {
+      const { user, closeWindow } = await setup();
+      sender().mockImplementation(() => Promise.reject(new Error("nope")));
+      await user.click(screen.getByRole("button", { name }));
+      closeWindow();
+      await asked(2);
+    });
+
+    it.each([
+      ["an entry", "Delete Lunch"],
+      ["a transfer", /Delete transfer of/],
+    ])("leaves the totals alone when %s's delete is undone", async (_, name) => {
+      const { user } = await setup();
+      await user.click(screen.getByRole("button", { name }));
+      act(() => showToast.mock.calls.at(-1)[0].action.onClick());
+      // (The held timer can't be cleared by Undo, so the window is not closed
+      // here: nothing was sent, which is what is asserted.)
+      expect(removeTransaction).not.toHaveBeenCalled();
+      expect(removeTransfer).not.toHaveBeenCalled();
+      expect(fetchTotals).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("keeps every type filter on screen without scrolling", async () => {

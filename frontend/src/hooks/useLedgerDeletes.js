@@ -29,12 +29,13 @@ export function deletedMessage(transaction, rules) {
  * at once and is sent once its undo window closes (ADR 0024), and is put back
  * if the server refuses.
  *
- * Takes the page's two list setters with the lists, and `land`, which
- * highlights an entry that comes back. Hands back the two handlers, `swipedId`,
+ * Takes the page's two list setters with the lists, `land`, which highlights
+ * a row that comes back, and `onSettled`, called once a delete has been sent
+ * and answered (or refused), since the server's totals have changed by then. Hands back the two handlers, `swipedId`,
  * the row the last swipe deleted, for the exit animation, and `isDeleting`, so
  * a reload can leave out rows the server hasn't been told about yet.
  */
-export function useLedgerDeletes({ transactions, setTransactions, transfers, setTransfers, land }) {
+export function useLedgerDeletes({ transactions, setTransactions, transfers, setTransfers, land, onSettled }) {
   const toast = useToast();
   const guard = useDemoGuard();
   const { rules } = useRecurring();
@@ -78,10 +79,12 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
 
     const timer = setTimeout(() => {
       pendingDeletes.current.delete(id);
-      send(id).catch(() => {
-        restore();
-        toast.error(failure);
-      });
+      send(id)
+        .catch(() => {
+          restore();
+          toast.error(failure);
+        })
+        .finally(() => onSettled?.());
     }, DELETE_GRACE_MS);
     const toastId = toast.show({
       message: message(removed),
