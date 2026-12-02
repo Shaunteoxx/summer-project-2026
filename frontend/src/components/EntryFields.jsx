@@ -276,9 +276,10 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
                   key={c.name}
                   onClick={() => onChange(c.name)}
                   aria-pressed={selected}
-                  // The tile may show a short label; the full name is what the
-                  // entry is filed under, so that's what it announces.
-                  aria-label={c.name}
+                  // The tile may show a short label ("Fun"); it announces both, so
+                  // voice control can say what it sees and the entry's real name
+                  // is still heard.
+                  aria-label={c.short && c.short !== c.name ? `${c.short} (${c.name})` : c.name}
                   className="group flex min-w-0 flex-col items-center gap-1 rounded-[11px] text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 >
                   <span
