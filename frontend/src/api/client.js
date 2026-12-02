@@ -103,6 +103,16 @@ function queryString(params = {}) {
     .join("&");
 }
 
+const writeListeners = new Set();
+
+/**
+ * Be told whenever the app sends anything but a read, as it is sent. What was
+ * fetched ahead of time (lib/earlyLoad) is an answer about data this may change.
+ */
+export function onWrite(listener) {
+  writeListeners.add(listener);
+}
+
 /** A failed request. Only a refusal has a `response` ({ status, data }). */
 function failure(message, response) {
   const err = new Error(message);
@@ -120,6 +130,8 @@ function failure(message, response) {
  * `client.test.js` pins that it still behaves as axios did.
  */
 async function request(method, url, { params, data } = {}) {
+  // The session refresh swaps the token and changes no data.
+  if (method !== "GET" && url !== "/auth/refresh") writeListeners.forEach((listener) => listener());
   const query = queryString(params);
   const target =
     `${BASE_URL.replace(/\/?\/$/, "")}/${url.replace(/^\/+/, "")}` + (query ? `?${query}` : "");

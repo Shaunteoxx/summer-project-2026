@@ -10,15 +10,17 @@ vi.mock("@/api/endpoints", () => ({
   fetchHomeStats: (...a) => fetchHomeStats(...a),
   fetchStreak: (...a) => fetchStreak(...a),
 }));
+let day = "2026-12-02";
 vi.mock("@/lib/utils", async (importOriginal) => ({
   ...(await importOriginal()),
-  localToday: () => "2026-12-02",
+  localToday: () => day,
 }));
 
 import { startEarlyLoad, takeEarly } from "@/lib/earlyLoad";
-import { setToken } from "@/api/client";
+import api, { clearToken, setToken } from "@/api/client";
 
 beforeEach(() => {
+  day = "2026-12-02";
   vi.useFakeTimers({ toFake: ["Date"] });
   fetchPeriod.mockResolvedValue({ mode: "month" });
   fetchHomeStats.mockResolvedValue({ username: "sam" });
@@ -87,5 +89,76 @@ describe("failures pass through unchanged", () => {
     await new Promise((r) => setTimeout(r, 20));
     process.off("unhandledRejection", seen);
     expect(seen).not.toHaveBeenCalled();
+  });
+});
+
+// An answer belongs to the account, the moment and the data it was asked about.
+describe("only while it is still the same account's, unchanged answer", () => {
+  it("is dropped when the token is cleared (sign-out, or a 401)", () => {
+    setToken("token-a");
+    startEarlyLoad("/");
+    clearToken();
+    expect(takeEarly("period")).toBeNull();
+  });
+
+  it("is not handed to someone who signed in without a reload", () => {
+    setToken("token-a");
+    startEarlyLoad("/");
+    clearToken();
+    setToken("token-b");
+    expect(takeEarly("homeStats")).toBeNull();
+    expect(takeEarly("streak")).toBeNull();
+  });
+
+  it("is not a rejection for the next account to read as its own failure", async () => {
+    fetchPeriod.mockRejectedValue(Object.assign(new Error("401"), { response: { status: 401 } }));
+    setToken("token-a");
+    startEarlyLoad("/");
+    clearToken();
+    setToken("token-b");
+    expect(takeEarly("period")).toBeNull();
+  });
+
+  it("is dropped once the app writes anything, such as a first entry", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, text: async () => "{}" })));
+    setToken("token-a");
+    startEarlyLoad("/");
+    await api.post("/transactions", { amount: 1 });
+    expect(takeEarly("streak")).toBeNull();
+    expect(takeEarly("homeStats")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("survives a read", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, text: async () => "{}" })));
+    setToken("token-a");
+    startEarlyLoad("/");
+    await api.get("/transactions");
+    expect(takeEarly("streak")).not.toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("survives the sliding session refresh, which changes no data", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, text: async () => "{}" })));
+    setToken("token-a");
+    startEarlyLoad("/");
+    await api.post("/auth/refresh");
+    expect(takeEarly("streak")).not.toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("is dropped when the local day changes", () => {
+    setToken("token-a");
+    startEarlyLoad("/");
+    day = "2026-12-03";
+    expect(takeEarly("period")).toBeNull();
+  });
+
+  it("keeps a refreshed token of the same account", () => {
+    const claims = (id) => `x.${btoa(JSON.stringify({ id, exp: 4102444800 }))}.y`;
+    setToken(claims("u1"));
+    startEarlyLoad("/");
+    setToken(claims("u1") + "r"); // the sliding refresh swaps the token, not the account
+    expect(takeEarly("period")).not.toBeNull();
   });
 });
