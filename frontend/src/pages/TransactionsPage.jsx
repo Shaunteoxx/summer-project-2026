@@ -121,8 +121,8 @@ export default function TransactionsPage() {
         : Promise.resolve([]),
     ])
       .then(([txns, moves]) => {
-        setTransactions(txns);
-        // A transfer still in its undo window is still on the server.
+        // An entry or transfer still in its undo window is still on the server.
+        setTransactions(txns.filter((t) => !isDeleting(t._id)));
         setTransfers(moves.filter((m) => !isDeleting(m._id)));
       })
       .catch((err) => {

@@ -825,6 +825,57 @@ describe("transfers in the ledger", () => {
     expect(screen.queryByText("$50.00")).not.toBeInTheDocument();
   });
 
+  // Ticket 77: an entry in its undo window is still on the server too.
+  const moveMoneyAgain = async (user) => {
+    await user.click(await screen.findByRole("button", { name: /2 accounts ·/ }));
+    await user.click(screen.getByRole("button", { name: "Transfer" }));
+    const sheet = within(await screen.findByRole("dialog", { name: "Move Money" }));
+    await enterAmount(user, sheet, "7");
+    await user.click(screen.getByRole("button", { name: "Move Money" }));
+    expect(await screen.findByText("$7.00")).toBeInTheDocument();
+  };
+  const totalsFor = () => ({
+    period: { start: "2026-08-01", end: "2026-08-31", savings: 0, funding: null },
+    accounts: twoAccounts.map((a) => ({ ...a, income: 0, spent: 0 })),
+    totals: { income: 0, spent: 0, net: 0, reserved: 0, leftToSpend: 0 },
+  });
+
+  it("keeps a deleted entry out when moving money reloads the ledger", async () => {
+    mockAccounts = twoAccounts;
+    mockTransactions = [expense];
+    mockTransfers = [move];
+    mockTotals = totalsFor();
+    const user = userEvent.setup();
+    await show();
+    await user.click(screen.getByRole("button", { name: "Delete Lunch" }));
+    await waitFor(() => expect(screen.queryByText("Lunch")).not.toBeInTheDocument());
+
+    // The server still has it: the delete hasn't been sent yet.
+    mockTransfers = [{ ...move, _id: "m2", amount: 7 }, move];
+    await moveMoneyAgain(user);
+    expect(screen.queryByText("Lunch")).not.toBeInTheDocument();
+
+    // Undo after the reload brings back one copy.
+    act(() => showToast.mock.calls.at(-1)[0].action.onClick());
+    expect(await screen.findAllByText("Lunch")).toHaveLength(1);
+    expect(removeTransaction).not.toHaveBeenCalled();
+  });
+
+  it("lets a refused entry delete back in after a reload", async () => {
+    mockAccounts = twoAccounts;
+    mockTransactions = [expense];
+    mockTransfers = [move];
+    mockTotals = totalsFor();
+    removeTransaction.mockImplementation(() => Promise.reject(new Error("nope")));
+    const closeWindow = holdUndoWindow();
+    const user = userEvent.setup();
+    await show();
+    await user.click(screen.getByRole("button", { name: "Delete Lunch" }));
+    await waitFor(() => expect(screen.queryByText("Lunch")).not.toBeInTheDocument());
+    closeWindow();
+    expect(await screen.findAllByText("Lunch")).toHaveLength(1);
+  });
+
   it("keeps every type filter on screen without scrolling", async () => {
     mockAccounts = twoAccounts;
     mockTransactions = [expense];
