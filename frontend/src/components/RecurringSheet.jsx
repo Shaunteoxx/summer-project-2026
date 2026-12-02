@@ -411,11 +411,11 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
               aria-label={`${scheduleLabel}. Choose day`}
               className="flex h-[46px] w-full min-w-0 items-center gap-2.5 rounded-md bg-surface-2 px-3.5 text-sm transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <CalendarDays className="h-[15px] w-[15px] shrink-0 text-ink-3" />
+              <CalendarDays aria-hidden="true" className="h-[15px] w-[15px] shrink-0 text-ink-3" />
               <span className="min-w-0 flex-1 truncate text-left font-medium">
                 {scheduleLabel}
               </span>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-3" />
+              <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-3" />
             </button>
 
             {dayPickerOpen && (
@@ -478,7 +478,7 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
           {rules.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-hairline-strong p-8 text-center">
               <span className="flex h-[52px] w-[52px] items-center justify-center rounded-md bg-surface-2 text-ink-3">
-                <Repeat className="h-6 w-6" />
+                <Repeat aria-hidden="true" className="h-6 w-6" />
               </span>
               <p className="text-[13px] leading-relaxed text-ink-3">
                 Rent, a subscription, an allowance — anything that lands on the
@@ -527,10 +527,8 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                             <>
                               {/* Read aloud as before: "… · Paused". */}
                               <span className="sr-only"> · </span>
-                              <span
-                              className="ml-1.5 inline-block rounded-xs bg-surface-2 px-1.5 py-[3px] align-baseline text-[12px] font-medium leading-none text-ink-2"
-                            >
-                              Paused
+                              <span className="ml-1.5 inline-block rounded-xs bg-surface-2 px-1.5 py-[3px] align-baseline text-[12px] font-medium leading-none text-ink-2">
+                                Paused
                               </span>
                             </>
                           )}
@@ -547,9 +545,9 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                             className="-my-1 flex h-11 w-11 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             {rule.paused ? (
-                              <Play className="h-4 w-4" />
+                              <Play aria-hidden="true" className="h-4 w-4" />
                             ) : (
-                              <Pause className="h-4 w-4" />
+                              <Pause aria-hidden="true" className="h-4 w-4" />
                             )}
                           </button>
                         )}
@@ -579,7 +577,7 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
           )}
 
           <Button onClick={startAdding} className="w-full gap-1.5">
-            <Plus className="h-4 w-4" /> New Repeating Entry
+            <Plus aria-hidden="true" className="h-4 w-4" /> New Repeating Entry
           </Button>
         </div>
       )}

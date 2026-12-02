@@ -64,7 +64,7 @@ export function Row({ icon: Icon, title, meta, value, onClick, chevron = true, s
       )}
     >
       <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-sm bg-surface-2 text-ink-2">
-        <Icon className="h-4 w-4" />
+        <Icon aria-hidden="true" className="h-4 w-4" />
       </span>
       <span className="flex-1" style={{ minWidth: floor }}>
         <span className="line-clamp-2 break-words text-[15px] font-medium tracking-[-0.01em]">
@@ -81,7 +81,7 @@ export function Row({ icon: Icon, title, meta, value, onClick, chevron = true, s
         <span className="ml-auto flex shrink-0 items-center gap-3">
           {value}
           {chevron && onClick && (
-            <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" />
+            <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-3" />
           )}
         </span>
       )}

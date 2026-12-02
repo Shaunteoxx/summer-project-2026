@@ -140,9 +140,9 @@ export default function AccountsSheet({ open, onClose }) {
                       className="-my-1 flex h-11 w-11 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {a.archived ? (
-                        <ArchiveRestore className="h-4 w-4" />
+                        <ArchiveRestore aria-hidden="true" className="h-4 w-4" />
                       ) : (
-                        <Archive className="h-4 w-4" />
+                        <Archive aria-hidden="true" className="h-4 w-4" />
                       )}
                     </button>
                   )}
@@ -215,7 +215,7 @@ export default function AccountsSheet({ open, onClose }) {
             onClick={() => setAdding(true)}
             className="w-full gap-1.5"
           >
-            <Plus className="h-4 w-4" /> Add an Account
+            <Plus aria-hidden="true" className="h-4 w-4" /> Add an Account
           </Button>
         )}
       </div>
