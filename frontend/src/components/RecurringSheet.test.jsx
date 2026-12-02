@@ -376,6 +376,19 @@ describe("focus across the sheet's inner views", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /New Repeating Entry/ }));
   });
 
+  it("keeps focus inside the sheet through the amount keypad and back to the amount", async () => {
+    const user = userEvent.setup();
+    const sheet = await startNew(user);
+    await settle();
+    await user.click(sheet.getByRole("button", { name: /^Amount,/ }));
+    await settle();
+    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+    await user.click(screen.getByRole("button", { name: "Back to form" }));
+    await settle();
+    expect(document.activeElement).toBe(document.getElementById("rule-amount"));
+  });
+
   it("returns to the right row when two entries share a description", async () => {
     const user = userEvent.setup();
     show([rent, { ...rent, id: "r2", amount: 900 }]);
