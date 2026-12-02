@@ -74,6 +74,13 @@ describe("the words", () => {
   });
 });
 
+describe("the Plan tour", () => {
+  it("names the goal step after its card (ADR 0036)", () => {
+    const step = TOURS.plan.steps.find((s) => s.target === "plan.goal");
+    expect(step.title).toBe("Savings Goal or Daily Cap");
+  });
+});
+
 describe("keeping it short", () => {
   it.each(Object.keys(TOURS).filter((id) => TOURS[id].kind === "page"))(
     "the %s tour is five steps at most",

@@ -499,7 +499,7 @@ export const TOURS = {
       },
       {
         target: "plan.goal",
-        title: "Goal or Daily Cap",
+        title: "Savings Goal or Daily Cap",
         body: "Type a savings goal to get the daily cap that reaches it, or a cap to see the goal it gets you.",
       },
     ],
