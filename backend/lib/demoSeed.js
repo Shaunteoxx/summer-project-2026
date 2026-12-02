@@ -137,21 +137,25 @@ export async function seedHistoryFor(
     };
   }
 
+  // The app keys days by UTC, so the seed reads the UTC calendar too: a local
+  // one can be a day ahead (east of UTC) and date rows after today.
   const now = new Date();
   const rand = mulberry32(seed);
   // Oldest first, ending on the current month.
   const window = Array.from({ length: months }, (_, i) => months - 1 - i).map(
     (back) => {
-      const d = new Date(now.getFullYear(), now.getMonth() - back, 1);
-      return { year: d.getFullYear(), month: d.getMonth() };
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1));
+      return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
     }
   );
 
   const docs = [];
   const savings = {};
   for (const { year, month } of window) {
-    const isCurrent = year === now.getFullYear() && month === now.getMonth();
-    const lastDay = isCurrent ? now.getDate() : new Date(year, month + 1, 0).getDate();
+    const isCurrent = year === now.getUTCFullYear() && month === now.getUTCMonth();
+    const lastDay = isCurrent
+      ? now.getUTCDate()
+      : new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
     savings[`${year}-${month}`] = monthlySavings;
     docs.push(...genMonth(user._id, year, month, lastDay, rand, spendScale, accounts));
   }
@@ -162,12 +166,21 @@ export async function seedHistoryFor(
   // top-up — exactly the situation transfers exist for.
   let transfers = 0;
   if (accounts) {
+    // The 2nd, except in the current month on the 1st, when the 2nd is tomorrow.
     const rows = window.map(({ year, month }) => ({
       userId: user._id,
       from: accounts.income,
       to: accounts.spending,
       amount: 400,
-      date: new Date(Date.UTC(year, month, 2)),
+      date: new Date(
+        Date.UTC(
+          year,
+          month,
+          year === now.getUTCFullYear() && month === now.getUTCMonth()
+            ? Math.min(2, now.getUTCDate())
+            : 2
+        )
+      ),
     }));
     await Transfer.insertMany(rows);
     transfers = rows.length;

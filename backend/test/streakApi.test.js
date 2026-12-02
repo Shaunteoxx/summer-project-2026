@@ -3,7 +3,7 @@
 // the next read, and matching what the confirmation promised. Real Express app,
 // in-memory MongoDB, dates anchored on the server's clock (the API rejects a
 // `today` more than a day away from it).
-import { after, before, beforeEach, describe, it } from "node:test";
+import { after, before, beforeEach, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { MongoMemoryServer } from "mongodb-memory-server";
@@ -221,11 +221,11 @@ describe("restoring the day that broke the streak", () => {
     assert.equal(res.body.savesLeftThisPeriod, 1, "the new period's restore is untouched");
   });
 
-  // The break has to fall in the current calendar month to be restorable, which
-  // the first few days of a month can't arrange against the real clock.
-  it("works in month mode, the default for new users", {
-    skip: new Date().getUTCDate() < 4 && "needs three days of this month behind today",
-  }, async () => {
+  // The break has to fall in the current calendar month to be restorable, so the
+  // clock is pinned to mid-month: this runs on every day of the real calendar.
+  it("works in month mode, the default for new users", async (t) => {
+    t.after(() => mock.timers.reset());
+    mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-06-15T12:00:00.000Z") });
     const user = await makeUser();
     const token = signToken(user);
     await addTxn(user._id, shift(-3), "income", 3000);
