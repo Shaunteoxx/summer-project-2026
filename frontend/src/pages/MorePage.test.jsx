@@ -337,3 +337,41 @@ describe("row subtitles", () => {
     expect(screen.getByText("5 Sep – 4 Oct · reserved")).toBeInTheDocument();
   });
 });
+
+describe("the budget rows' meta lines keep their whole wording (ADR 0035, tickets 84 and 88)", () => {
+  const daysPeriod = (extra = {}) => ({
+    ...monthPeriod(),
+    mode: "days",
+    noun: "period",
+    current: {
+      ...monthPeriod().current,
+      start: "2026-11-21",
+      end: "2027-02-18",
+      days: 90,
+      savings: 1000000000,
+    },
+    ...extra,
+  });
+
+  it("shows a days period across New Year with its reserved, in a line that wraps", () => {
+    mockPeriod = daysPeriod();
+    renderAt("/more");
+    const meta = screen.getByText("21 Nov 2026 – 18 Feb 2027 · reserved");
+    expect(meta.className).toMatch(/line-clamp-2/);
+    expect(meta.className).not.toMatch(/\btruncate\b/);
+  });
+
+  it("says a lapsed days period ended, in a line that wraps", () => {
+    mockPeriod = daysPeriod({ status: "lapsed", current: null });
+    renderAt("/more");
+    const meta = screen.getByText("Ended — start the next one");
+    expect(meta.className).toMatch(/line-clamp-2/);
+  });
+
+  it("says a lapsed term ended, in a line that wraps", () => {
+    mockPeriod = daysPeriod({ mode: "term", status: "lapsed", current: null });
+    renderAt("/more");
+    const meta = screen.getByText("Ended — set up the next one");
+    expect(meta.className).toMatch(/line-clamp-2/);
+  });
+});
