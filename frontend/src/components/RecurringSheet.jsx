@@ -247,6 +247,7 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
   return (
     <BottomSheet
       open={open}
+      view={editing}
       onClose={calcOpen ? closeCalculator : editing ? () => setEditing(null) : onClose}
       closeLabel={calcOpen ? "Back to form" : editing ? "Back to the list" : "Close dialog"}
       title={

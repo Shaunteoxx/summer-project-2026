@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, Archive, ArchiveRestore } from "lucide-react";
 
 import BottomSheet from "@/components/BottomSheet";
@@ -32,6 +32,19 @@ export default function AccountsSheet({ open, onClose }) {
   const [saving, setSaving] = useState(false);
   // Id of the account awaiting an inline "really delete?" confirmation.
   const [confirmId, setConfirmId] = useState(null);
+
+  // Adding swaps the "Add an Account" button for the form (and Cancel swaps it
+  // back), so focus follows: the form's name field takes it via autoFocus, and
+  // returning puts it back on the button that opened the form.
+  const addButtonRef = useRef(null);
+  const wasAdding = useRef(false);
+  useEffect(() => {
+    const returned = wasAdding.current && !adding;
+    wasAdding.current = adding;
+    if (returned && document.activeElement === document.body) {
+      addButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [adding]);
 
   const reset = () => {
     setAdding(false);
@@ -196,6 +209,7 @@ export default function AccountsSheet({ open, onClose }) {
           </div>
         ) : (
           <Button
+            ref={addButtonRef}
             type="button"
             variant="outline"
             onClick={() => setAdding(true)}

@@ -5,7 +5,9 @@
 // it — you focus the description, type, and see nothing. jsdom has no
 // visualViewport, so these fake one and drive its events.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { useState } from "react";
 import { render, screen, act } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import BottomSheet from "@/components/BottomSheet";
 
@@ -226,5 +228,44 @@ describe("the focus trap ignores controls that can't take focus", () => {
     expect(document.activeElement).toBe(close);
     tab(true);
     expect(document.activeElement).toBe(close);
+  });
+});
+
+// S2: a sheet's inner view replaces the one before, so the control that was
+// pressed unmounts and focus falls to <body>.
+describe("moving between a sheet's inner views", () => {
+  function Views() {
+    const [view, setView] = useState("list");
+    return (
+      <BottomSheet open onClose={() => {}} title="Views" view={view}>
+        {view === "list" ? (
+          <div key="list">
+            <button type="button">Other</button>
+            <button type="button" onClick={() => setView("form")}>Open form</button>
+          </div>
+        ) : (
+          <div key="form">
+            <input aria-label="Name" />
+            <button type="button" onClick={() => setView("list")}>Done</button>
+          </div>
+        )}
+      </BottomSheet>
+    );
+  }
+  const settle = () => act(async () => { await new Promise((r) => requestAnimationFrame(r)); });
+
+  it("lands focus inside the new view, and back on the opener when returning", async () => {
+    const user = userEvent.setup();
+    render(<Views />);
+    await settle();
+
+    await user.click(screen.getByRole("button", { name: "Open form" }));
+    await settle();
+    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await settle();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Open form" }));
   });
 });

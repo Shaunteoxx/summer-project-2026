@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Trash2, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -19,9 +20,25 @@ import { cn } from "@/lib/utils";
  * The parent owns which row is armed, so arming one disarms any other.
  */
 export default function ConfirmRemove({ name, armed, onArm, onConfirm, onCancel, disabled }) {
+  const binRef = useRef(null);
+  const confirmRef = useRef(null);
+  const wasArmed = useRef(armed);
+
+  // Arming swaps the bin for other buttons (and backing out swaps it back), so
+  // the pressed control unmounts and focus would fall to <body>. Move it to the
+  // replacement, but only when it was lost: arming another row disarms this one
+  // while focus is somewhere that's still on screen.
+  useEffect(() => {
+    if (wasArmed.current === armed) return;
+    wasArmed.current = armed;
+    if (document.activeElement !== document.body) return;
+    (armed ? confirmRef : binRef).current?.focus({ preventScroll: true });
+  }, [armed]);
+
   if (!armed) {
     return (
       <button
+        ref={binRef}
         type="button"
         onClick={onArm}
         disabled={disabled}
@@ -36,6 +53,7 @@ export default function ConfirmRemove({ name, armed, onArm, onConfirm, onCancel,
   return (
     <span className="flex shrink-0 items-center gap-1">
       <button
+        ref={confirmRef}
         type="button"
         onClick={onConfirm}
         disabled={disabled}

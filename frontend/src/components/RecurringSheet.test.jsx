@@ -4,7 +4,7 @@
 // actually do. A rule can't reach into the past and a monthly one shifts in
 // short months, and both are invisible until an entry appears — or doesn't.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("@/hooks/useToast", () => ({
@@ -355,5 +355,36 @@ describe("a rule's row with a huge amount (ADR 0035, ticket 86)", () => {
     const description = screen.getByText("Quarterly premium for the whole family");
     expect(description.className).toMatch(/min-w-\[8\.5rem\]/);
     expect(description.className).toMatch(/line-clamp-2/);
+  });
+});
+
+describe("focus across the sheet's inner views", () => {
+  const settle = () => act(async () => { await new Promise((r) => requestAnimationFrame(r)); });
+
+  it("lands inside the new-entry form, and returns to the opener on the list", async () => {
+    const user = userEvent.setup();
+    show([rent]);
+    await settle();
+    await user.click(screen.getByRole("button", { name: /New Repeating Entry/ }));
+    await settle();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+
+    await user.click(screen.getByRole("button", { name: "Back to the list" }));
+    await settle();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /New Repeating Entry/ }));
+  });
+
+  it("returns to the row that opened an edit", async () => {
+    const user = userEvent.setup();
+    show([rent]);
+    await settle();
+    await user.click(screen.getByRole("button", { name: "Edit Rent" }));
+    await settle();
+    expect(document.activeElement).not.toBe(document.body);
+    await user.click(screen.getByRole("button", { name: "Back to the list" }));
+    await settle();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit Rent" }));
   });
 });

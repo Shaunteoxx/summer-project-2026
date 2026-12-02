@@ -4,10 +4,24 @@ import { X } from "lucide-react";
 
 import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 
+// framer-motion gives a pressable button tabindex="0" even when it is
+// disabled, so the tabindex arm has to leave disabled controls out too.
+const FOCUSABLE =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]):not(:disabled)';
+
+// What identifies a control across a re-render that replaced its element.
+const signature = (el) =>
+  el.id || el.getAttribute("aria-label") || el.textContent.trim();
+
 /**
  * Mobile bottom sheet: slides up from the bottom, dims the page behind it,
  * and can be dismissed by dragging the handle down, tapping the backdrop,
  * or pressing Escape. Constrained to the phone-width app column.
+ *
+ * `view` names which inner view the sheet is showing (a list, a form, ...).
+ * When it changes the control that was pressed has unmounted, so focus goes to
+ * the first control of the new view, and back to the control that opened a view
+ * when you return to it.
  */
 export default function BottomSheet({
   open,
@@ -15,6 +29,7 @@ export default function BottomSheet({
   title,
   children,
   closeLabel = "Close dialog",
+  view,
 }) {
   const sheetRef = useRef(null);
   const previousFocusRef = useRef(null);
@@ -24,6 +39,9 @@ export default function BottomSheet({
   // left. Always 0 on desktop, where nothing is covered.
   const { inset: keyboardInset, visibleHeight } = useKeyboardInset(open);
   const dragControls = useDragControls();
+  const lastFocusRef = useRef(null);
+  const openersRef = useRef(new Map());
+  const viewRef = useRef(view);
 
   // Read onClose through a ref so the focus-management effect can depend on
   // `open` alone. Callers often pass a fresh onClose each render; keeping it in
@@ -35,8 +53,11 @@ export default function BottomSheet({
   useEffect(() => {
     if (!open) return;
     previousFocusRef.current = document.activeElement;
-    const focusableSelector =
-      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]):not(:disabled)';
+    const focusableSelector = FOCUSABLE;
+    const trackFocus = (e) => {
+      if (sheetRef.current?.contains(e.target)) lastFocusRef.current = signature(e.target);
+    };
+    document.addEventListener("focusin", trackFocus);
     const frame = requestAnimationFrame(() => {
       const first = sheetRef.current?.querySelector(focusableSelector);
       (first || sheetRef.current)?.focus();
@@ -66,10 +87,30 @@ export default function BottomSheet({
     return () => {
       cancelAnimationFrame(frame);
       document.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", trackFocus);
+      openersRef.current.clear();
       document.body.style.overflow = prevOverflow;
       previousFocusRef.current?.focus?.();
     };
   }, [open]);
+
+  // An inner view changed (Repeating Entries' list to its form, and back).
+  useEffect(() => {
+    if (!open) return;
+    const previous = viewRef.current;
+    viewRef.current = view;
+    if (previous === view || !sheetRef.current) return;
+    // Remember what was pressed to leave the old view, so coming back lands on it.
+    if (lastFocusRef.current) openersRef.current.set(previous, lastFocusRef.current);
+    const wanted = openersRef.current.get(view);
+    openersRef.current.delete(view);
+    const frame = requestAnimationFrame(() => {
+      const focusable = [...(sheetRef.current?.querySelectorAll(FOCUSABLE) ?? [])];
+      const opener = wanted && focusable.find((el) => signature(el) === wanted);
+      (opener || focusable[0] || sheetRef.current)?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, view]);
 
   // The field is usually focused before the keyboard finishes opening, so the
   // browser's own scroll-into-view happens against the old geometry. Redo it

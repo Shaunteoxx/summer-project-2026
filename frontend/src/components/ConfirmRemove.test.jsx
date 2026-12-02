@@ -49,3 +49,16 @@ describe("removing from a managed list", () => {
     expect(screen.getByRole("button", { name: "Remove Trust" })).toBeInTheDocument();
   });
 });
+
+describe("focus follows the control that replaces the pressed one", () => {
+  it("arming moves focus to the confirm, and backing out returns it to the bin", async () => {
+    const user = userEvent.setup();
+    render(<Harness onConfirm={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "Remove Trust" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Yes, remove Trust" }));
+
+    await user.click(screen.getByRole("button", { name: "Keep Trust" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Remove Trust" }));
+  });
+});
