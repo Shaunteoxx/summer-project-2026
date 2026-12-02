@@ -97,9 +97,9 @@ export default function AccountsSheet({ open, onClose }) {
             {accounts.map((a) => (
               <li
                 key={a.id}
-                className={`flex items-center justify-between gap-2 rounded-lg border border-hairline p-2.5 ${
-                  a.archived ? "opacity-60" : ""
-                }`}
+                // Archived is a tag, not a dimmer row: dimming took the name
+                // below 4.5:1 (ADR 0040).
+                className="flex items-center justify-between gap-2 rounded-lg border border-hairline p-2.5"
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span

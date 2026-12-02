@@ -60,8 +60,9 @@ export async function makeFixtures(backend) {
     }
   };
 
-  // A lived-in account: three months, two accounts, transfers, a custom
-  // category, a repeating entry, a friend, a request and a day to restore.
+  // A lived-in account: three months, two accounts and an archived one,
+  // transfers, a custom category, repeating entries (one paused), a friend, a
+  // request and a day to restore.
   const full = async (mode) => {
     const friend = await create({ username: `ana_${mode}` });
     const asker = await create({ username: `ben_${mode}` });
@@ -75,7 +76,20 @@ export async function makeFixtures(backend) {
     user.friends = [friend._id];
     user.friendRequests = [asker._id];
     user.customCategories = [{ name: "Climbing", type: "expense", color: "#7CB37C" }];
+    // One account put away and one entry on hold, so the audit sees the tags
+    // that stand in for dimming (ADR 0040).
+    user.accounts.push({ name: "Old Card", color: "#7C8FB3", archived: true });
     user.recurring = [
+      {
+        description: "Gym membership",
+        amount: 45,
+        type: "expense",
+        category: "Entertainment",
+        frequency: "monthly",
+        dayOfMonth: 3,
+        startKey: ymd(day(1)),
+        paused: true,
+      },
       {
         description: "Spotify",
         amount: 11.98,
@@ -104,7 +118,7 @@ export async function makeFixtures(backend) {
     ];
     await user.save();
     await entry(user, "income", 20, 0, "Pocket money", {
-      recurringId: user.recurring[1]._id,
+      recurringId: user.recurring.find((r) => r.description === "Pocket money")._id,
       dueKey: ymd(day(0)),
     });
     friend.friends = [user._id];

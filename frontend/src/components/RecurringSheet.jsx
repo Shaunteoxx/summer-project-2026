@@ -489,14 +489,16 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                 return (
                   <li
                     key={rule.id}
-                    className={`rounded-lg border border-hairline p-3 ${rule.paused ? "opacity-60" : ""}`}
+                    // Paused is a tag in the meta line, not a dimmer row: dimming took
+                    // the text below 4.5:1 (ADR 0040).
+                    className="rounded-lg border border-hairline p-3"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => startEditing(rule)}
                         aria-label={`Edit ${rule.description}`}
-                        aria-describedby={`rule-${rule.id}-amount rule-${rule.id}-meta`}
+                        aria-describedby={`rule-${rule.id}-amount rule-${rule.id}-meta${rule.paused ? ` rule-${rule.id}-state` : ""}`}
                         className="-m-1 min-w-0 flex-1 rounded-sm p-1 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {/* The description keeps 8.5rem, about as narrow as it reads. The
@@ -518,7 +520,14 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                         <span id={`rule-${rule.id}-meta`} className="mt-0.5 block break-words text-meta text-ink-3">
                           {describeSchedule(rule)} · {rule.category}
                           {account && <> · {account.name}</>}
-                          {rule.paused && " · Paused"}
+                          {rule.paused && (
+                            <span
+                              id={`rule-${rule.id}-state`}
+                              className="ml-1.5 inline-block rounded-xs bg-surface-2 px-1.5 py-[3px] align-baseline text-[12px] font-medium leading-none text-ink-2"
+                            >
+                              Paused
+                            </span>
+                          )}
                         </span>
                       </button>
                       <div className="flex shrink-0 items-center gap-1">
