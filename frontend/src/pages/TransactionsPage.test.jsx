@@ -773,6 +773,28 @@ describe("transfers in the ledger", () => {
     expect(removeTransfer).not.toHaveBeenCalled();
   });
 
+  // Ticket 83: Undo lights the returned row, for a transfer as for an entry.
+  // Reduced motion needs nothing extra: the tint is the same CSS animation
+  // class an entry's is, and index.css shortens every animation under it.
+  it("highlights a transfer that Undo brings back, as it does an entry", async () => {
+    mockAccounts = twoAccounts;
+    mockTransactions = [expense];
+    mockTransfers = [move];
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Lunch");
+
+    await deleteMove(user);
+    expect(document.querySelector(".animate-row-land")).toBeNull();
+    act(() => showToast.mock.calls.at(-1)[0].action.onClick());
+
+    const row = (await screen.findByText("$50.00")).closest("li");
+    expect(row.querySelector(".animate-row-land")).not.toBeNull();
+    expect(row.style.opacity).toBe("");
+    // Only that one row is lit.
+    expect(document.querySelectorAll(".animate-row-land")).toHaveLength(1);
+  });
+
   it("sends a transfer delete still in its undo window when the page is left", async () => {
     mockAccounts = twoAccounts;
     mockTransactions = [expense];

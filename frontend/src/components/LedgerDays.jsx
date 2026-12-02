@@ -74,6 +74,7 @@ export default function LedgerDays({
                       transfer={m}
                       from={getAccount(String(m.from))}
                       to={getAccount(String(m.to))}
+                      landed={landed}
                       onDelete={() => onDeleteTransfer(m._id)}
                     />
                   );

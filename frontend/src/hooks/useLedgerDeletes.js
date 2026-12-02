@@ -129,6 +129,7 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
       send: removeTransfer,
       message: () => "Transfer removed",
       failure: "Couldn't remove that transfer. Please try again.",
+      onUndone: (removed) => land(removed._id),
     });
   };
 
