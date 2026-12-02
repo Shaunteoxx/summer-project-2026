@@ -29,6 +29,8 @@ const removeTransaction = vi.fn();
 // Asked after an add, for what the entry did to today. Offline by default, so
 // every confirmation below that doesn't care is the plain one.
 const fetchStreak = vi.fn();
+// Counts Account Activity's fetches, so a test can tell it was asked again.
+const fetchTotals = vi.fn();
 vi.mock("@/api/endpoints", () => ({
   fetchStreak: (...args) => fetchStreak(...args),
   fetchTransactions: () => Promise.resolve(mockTransactions),
@@ -41,7 +43,10 @@ vi.mock("@/api/endpoints", () => ({
   // Account activity sits above the list on this page. It has its own suite;
   // here it just needs to resolve, and with no accounts created it renders
   // nothing anyway.
-  fetchAccountTotals: () => Promise.resolve(mockTotals),
+  fetchAccountTotals: (...args) => {
+    fetchTotals(...args);
+    return Promise.resolve(mockTotals);
+  },
 }));
 // Reassigned where whether the account is new is the subject.
 let mockUser = { savingsByMonth: {} };
@@ -135,6 +140,7 @@ vi.mock("@/hooks/useCategories", async () => {
 import { MemoryRouter, useLocation } from "react-router-dom";
 
 import TransactionsPage from "@/pages/TransactionsPage";
+import ToastViewport from "@/components/ToastViewport";
 import { deletedMessage } from "@/hooks/useLedgerDeletes";
 
 // The page reads router state so the app-shell add button can ask it to open
@@ -241,6 +247,7 @@ beforeEach(() => {
   errorToast.mockReset();
   infoToast.mockReset();
   dismissToast.mockReset();
+  fetchTotals.mockReset();
   fetchStreak.mockReset().mockRejectedValue(new Error("offline"));
 });
 
@@ -767,6 +774,28 @@ describe("transfers in the ledger", () => {
     expect(removeTransfer).not.toHaveBeenCalled();
   });
 
+  // Ticket 83: Undo lights the returned row, for a transfer as for an entry.
+  // Reduced motion needs nothing extra: the tint is the same CSS animation
+  // class an entry's is, and index.css shortens every animation under it.
+  it("highlights a transfer that Undo brings back, as it does an entry", async () => {
+    mockAccounts = twoAccounts;
+    mockTransactions = [expense];
+    mockTransfers = [move];
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Lunch");
+
+    await deleteMove(user);
+    expect(document.querySelector(".animate-row-land")).toBeNull();
+    act(() => showToast.mock.calls.at(-1)[0].action.onClick());
+
+    const row = (await screen.findByText("$50.00")).closest("li");
+    expect(row.querySelector(".animate-row-land")).not.toBeNull();
+    expect(row.style.opacity).toBe("");
+    // Only that one row is lit.
+    expect(document.querySelectorAll(".animate-row-land")).toHaveLength(1);
+  });
+
   it("sends a transfer delete still in its undo window when the page is left", async () => {
     mockAccounts = twoAccounts;
     mockTransactions = [expense];
@@ -823,6 +852,114 @@ describe("transfers in the ledger", () => {
 
     expect(await screen.findByText("$7.00")).toBeInTheDocument();
     expect(screen.queryByText("$50.00")).not.toBeInTheDocument();
+  });
+
+  // Ticket 77: an entry in its undo window is still on the server too.
+  const moveMoneyAgain = async (user) => {
+    await user.click(await screen.findByRole("button", { name: /2 accounts ·/ }));
+    await user.click(screen.getByRole("button", { name: "Transfer" }));
+    const sheet = within(await screen.findByRole("dialog", { name: "Move Money" }));
+    await enterAmount(user, sheet, "7");
+    await user.click(screen.getByRole("button", { name: "Move Money" }));
+    expect(await screen.findByText("$7.00")).toBeInTheDocument();
+  };
+  const totalsFor = () => ({
+    period: { start: "2026-08-01", end: "2026-08-31", savings: 0, funding: null },
+    accounts: twoAccounts.map((a) => ({ ...a, income: 0, spent: 0 })),
+    totals: { income: 0, spent: 0, net: 0, reserved: 0, leftToSpend: 0 },
+  });
+
+  it("keeps a deleted entry out when moving money reloads the ledger", async () => {
+    mockAccounts = twoAccounts;
+    mockTransactions = [expense];
+    mockTransfers = [move];
+    mockTotals = totalsFor();
+    const user = userEvent.setup();
+    await show();
+    await user.click(screen.getByRole("button", { name: "Delete Lunch" }));
+    await waitFor(() => expect(screen.queryByText("Lunch")).not.toBeInTheDocument());
+
+    // The server still has it: the delete hasn't been sent yet.
+    mockTransfers = [{ ...move, _id: "m2", amount: 7 }, move];
+    await moveMoneyAgain(user);
+    expect(screen.queryByText("Lunch")).not.toBeInTheDocument();
+
+    // Undo after the reload brings back one copy.
+    act(() => showToast.mock.calls.at(-1)[0].action.onClick());
+    expect(await screen.findAllByText("Lunch")).toHaveLength(1);
+    expect(removeTransaction).not.toHaveBeenCalled();
+  });
+
+  it("lets a refused entry delete back in after a reload", async () => {
+    mockAccounts = twoAccounts;
+    mockTransactions = [expense];
+    mockTransfers = [move];
+    mockTotals = totalsFor();
+    removeTransaction.mockImplementation(() => Promise.reject(new Error("nope")));
+    const closeWindow = holdUndoWindow();
+    const user = userEvent.setup();
+    await show();
+    await user.click(screen.getByRole("button", { name: "Delete Lunch" }));
+    await waitFor(() => expect(screen.queryByText("Lunch")).not.toBeInTheDocument());
+    closeWindow();
+    expect(await screen.findAllByText("Lunch")).toHaveLength(1);
+  });
+
+  // Ticket 20: Account Activity sums the server's ledger, so it is asked again
+  // once a delete has changed (or failed to change) what the server holds.
+  describe("account totals after a delete", () => {
+    const setup = async () => {
+      mockAccounts = twoAccounts;
+      mockTransactions = [expense];
+      mockTransfers = [move];
+      mockTotals = totalsFor();
+      const closeWindow = holdUndoWindow();
+      const user = userEvent.setup();
+      const view = renderPage();
+      await screen.findByText("Lunch");
+      await screen.findByRole("button", { name: /2 accounts ·/ });
+      await waitFor(() => expect(fetchTotals).toHaveBeenCalledTimes(1));
+      return { user, closeWindow, ...view };
+    };
+    const asked = async (n) => waitFor(() => expect(fetchTotals).toHaveBeenCalledTimes(n));
+
+    it.each([
+      ["an entry", "Delete Lunch", () => removeTransaction],
+      ["a transfer", /Delete transfer of/, () => removeTransfer],
+    ])("asks again once %s's delete is sent, not before", async (_, name, sender) => {
+      const { user, closeWindow } = await setup();
+      await user.click(screen.getByRole("button", { name }));
+      expect(fetchTotals).toHaveBeenCalledTimes(1);
+
+      closeWindow();
+      expect(sender()).toHaveBeenCalled();
+      await asked(2);
+    });
+
+    it.each([
+      ["an entry", "Delete Lunch", () => removeTransaction],
+      ["a transfer", /Delete transfer of/, () => removeTransfer],
+    ])("asks again when %s's delete is refused", async (_, name, sender) => {
+      const { user, closeWindow } = await setup();
+      sender().mockImplementation(() => Promise.reject(new Error("nope")));
+      await user.click(screen.getByRole("button", { name }));
+      closeWindow();
+      await asked(2);
+    });
+
+    it.each([
+      ["an entry", "Delete Lunch"],
+      ["a transfer", /Delete transfer of/],
+    ])("leaves the totals alone when %s's delete is undone", async (_, name) => {
+      const { user } = await setup();
+      await user.click(screen.getByRole("button", { name }));
+      act(() => showToast.mock.calls.at(-1)[0].action.onClick());
+      // (The held timer can't be cleared by Undo, so the window is not closed
+      // here: nothing was sent, which is what is asserted.)
+      expect(removeTransaction).not.toHaveBeenCalled();
+      expect(removeTransfer).not.toHaveBeenCalled();
+      expect(fetchTotals).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("keeps every type filter on screen without scrolling", async () => {
@@ -1777,6 +1914,147 @@ describe("deleting an entry", () => {
     expect(showToast.mock.calls.at(-1)[0].message).toBe(
       "Deleted this one. Rent still repeats next month."
     );
+  });
+});
+
+// Ticket 55 (K2): after a delete from the keyboard focus moves to a row, not the
+// page body, and Undo is a Tab away.
+describe("deleting from the keyboard", () => {
+  const entry = (id, description, day) => ({
+    _id: id,
+    date: `2026-08-${day}T00:00:00.000Z`,
+    type: "expense",
+    amount: 5,
+    category: "F & B",
+    description,
+  });
+  // Newest first: Dinner, Lunch, Coffee.
+  const three = [entry("t3", "Dinner", "07"), entry("t2", "Lunch", "06"), entry("t1", "Coffee", "05")];
+  const rowOf = (name) => screen.getByRole("button", { name }).closest("li");
+
+  // Keyboard activation: focus the bin and press Enter, which is a click with
+  // no pointer behind it (detail 0), as a browser dispatches it.
+  const pressBin = async (user, name) => {
+    act(() => screen.getByRole("button", { name }).focus());
+    await user.keyboard("{Enter}");
+  };
+
+  it("moves focus to the next row", async () => {
+    mockTransactions = three;
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Lunch");
+
+    await pressBin(user, "Delete Lunch");
+    await waitFor(() => expect(screen.queryByText("Lunch")).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(rowOf("Delete Coffee"));
+  });
+
+  it("moves focus to the previous row when the last was deleted", async () => {
+    mockTransactions = three;
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Coffee");
+
+    await pressBin(user, "Delete Coffee");
+    await waitFor(() => expect(screen.queryByText("Coffee")).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(rowOf("Delete Lunch"));
+  });
+
+  it("falls back to the page heading when it was the only row", async () => {
+    mockTransactions = [entry("t1", "Coffee", "05")];
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Coffee");
+
+    await pressBin(user, "Delete Coffee");
+    await waitFor(() => expect(screen.queryByText("Coffee")).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Transactions" }));
+  });
+
+  it("does the same for a transfer's bin", async () => {
+    mockAccounts = [
+      { id: "a1", name: "Trust", color: "#c26b6b", archived: false },
+      { id: "a2", name: "DBS", color: "#7cb37c", archived: false },
+    ];
+    mockTransactions = [entry("t1", "Coffee", "05")];
+    mockTransfers = [{ _id: "m1", date: "2026-08-06T00:00:00.000Z", from: "a2", to: "a1", amount: 50 }];
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Coffee");
+
+    await pressBin(user, /Delete transfer of/);
+    await waitFor(() => expect(screen.queryByText("$50.00")).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(rowOf("Delete Coffee"));
+  });
+
+  it("leaves focus alone for a mouse click", async () => {
+    mockTransactions = three;
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Lunch");
+
+    await user.click(screen.getByRole("button", { name: "Delete Lunch" }));
+    await waitFor(() => expect(screen.queryByText("Lunch")).not.toBeInTheDocument());
+    expect(rowOf("Delete Coffee")).not.toBe(document.activeElement);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("takes one Tab from there to Undo, and Undo returns focus to the row", async () => {
+    mockTransactions = three;
+    showToast.mockReturnValue(7);
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Lunch");
+
+    await pressBin(user, "Delete Lunch");
+    await waitFor(() => expect(screen.queryByText("Lunch")).not.toBeInTheDocument());
+    const opts = showToast.mock.calls.at(-1)[0];
+    // The real toast, fed what the page asked for.
+    const toast = render(
+      <ToastViewport toasts={[{ id: 7, variant: "info", message: opts.message, action: opts.action }]} onDismiss={vi.fn()} />
+    );
+    expect(document.activeElement).toBe(rowOf("Delete Coffee"));
+
+    await user.tab();
+    const undo = screen.getByRole("button", { name: "Undo" });
+    expect(document.activeElement).toBe(undo);
+
+    await user.keyboard("{Enter}");
+    toast.unmount();
+    const lunch = await screen.findByText("Lunch");
+    expect(document.activeElement).toBe(lunch.closest("li"));
+    expect(removeTransaction).not.toHaveBeenCalled();
+  });
+
+  it("puts focus on a transfer that Undo brings back", async () => {
+    mockAccounts = [
+      { id: "a1", name: "Trust", color: "#c26b6b", archived: false },
+      { id: "a2", name: "DBS", color: "#7cb37c", archived: false },
+    ];
+    mockTransactions = [entry("t1", "Coffee", "05")];
+    mockTransfers = [{ _id: "m1", date: "2026-08-06T00:00:00.000Z", from: "a2", to: "a1", amount: 50 }];
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Coffee");
+
+    await pressBin(user, /Delete transfer of/);
+    await waitFor(() => expect(screen.queryByText("$50.00")).not.toBeInTheDocument());
+    act(() => showToast.mock.calls.at(-1)[0].action.onClick({ keyboard: true }));
+    const back = await screen.findByText("$50.00");
+    expect(document.activeElement).toBe(back.closest("li"));
+  });
+
+  it("leaves focus alone when Undo is clicked", async () => {
+    mockTransactions = three;
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Lunch");
+
+    await user.click(screen.getByRole("button", { name: "Delete Lunch" }));
+    act(() => showToast.mock.calls.at(-1)[0].action.onClick({ keyboard: false }));
+    const back = await screen.findByText("Lunch");
+    expect(document.activeElement).not.toBe(back.closest("li"));
   });
 });
 

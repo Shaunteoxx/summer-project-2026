@@ -99,6 +99,7 @@ export default function TransactionsPage() {
     transfers,
     setTransfers,
     land,
+    onSettled: touchedLedger,
   });
 
   // The ledger lists the active budget period. With no period running there's
@@ -121,8 +122,8 @@ export default function TransactionsPage() {
         : Promise.resolve([]),
     ])
       .then(([txns, moves]) => {
-        setTransactions(txns);
-        // A transfer still in its undo window is still on the server.
+        // An entry or transfer still in its undo window is still on the server.
+        setTransactions(txns.filter((t) => !isDeleting(t._id)));
         setTransfers(moves.filter((m) => !isDeleting(m._id)));
       })
       .catch((err) => {
@@ -244,7 +245,10 @@ export default function TransactionsPage() {
   return (
     <PageWrapper>
       <motion.div variants={fadeUp} initial="initial" animate="animate">
-        <h1 className="text-title-lg">Transactions</h1>
+        {/* Focus falls back here when the last row is deleted from the keyboard. */}
+        <h1 className="text-title-lg outline-none" tabIndex={-1} data-ledger-heading="">
+          Transactions
+        </h1>
         {/* The tail says what's in the window, not what the window is: the
             count once there's something to count, "no entries yet" before
             that. The window itself stays either way — an empty ledger means

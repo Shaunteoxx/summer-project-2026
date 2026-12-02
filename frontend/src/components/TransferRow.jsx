@@ -3,12 +3,21 @@ import { ArrowLeftRight, ArrowRight, Trash2 } from "lucide-react";
 
 import { formatMoney } from "@/lib/utils";
 
-/** A move between the user's own accounts, recorded but never budgeted. */
-export default function TransferRow({ transfer, from, to, onDelete }) {
+/**
+ * A move between the user's own accounts, recorded but never budgeted.
+ * `landed` is the page's highlighted row; an undone delete lays the same tint
+ * over this one that LedgerRow lays over an entry (ticket 83).
+ */
+export default function TransferRow({ transfer, from, to, landed, onDelete }) {
   return (
     <motion.li
+      data-entry-key={transfer._id}
+      // Where focus lands after a keyboard delete or Undo; not a tab stop.
+      tabIndex={-1}
       exit={{ opacity: 0, x: 24, transition: { duration: 0.25 } }}
-      className="flex items-center gap-1 px-4 py-[13px]"
+      // Margins clear the sticky header and the dock when scrolled to, as an
+      // entry row's do.
+      className="relative flex items-center gap-1 overflow-hidden px-4 py-[13px] scroll-mt-[72px] scroll-mb-[var(--dock-clear)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
         {/* Neutral tile, not a category colour: a transfer has no category,
@@ -45,6 +54,13 @@ export default function TransferRow({ transfer, from, to, onDelete }) {
       >
         <Trash2 className="h-4 w-4" />
       </button>
+      {landed && landed.key === transfer._id && (
+        <span
+          key={landed.n}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 animate-row-land bg-ink/[0.07]"
+        />
+      )}
     </motion.li>
   );
 }
