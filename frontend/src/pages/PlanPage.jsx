@@ -348,6 +348,17 @@ function MoneyInput({ id, value, onChange, placeholder, className }) {
 /* ── 1. Dynamic Daily Budget ────────────────────────────────────────── */
 
 /**
+ * The hero is one unbreakable word, so past what 320px holds at 40px it steps
+ * down a size at a time (the way Home's hero does) instead of running off the
+ * screen. Anything that fits at 40px keeps it. Past the last step it breaks:
+ * an amount is never cut (ADR 0035).
+ */
+function heroStep(text) {
+  const size = text.length > 17 ? 24 : text.length > 15 ? 28 : text.length > 13 ? 34 : null;
+  return size ? { fontSize: size } : undefined;
+}
+
+/**
  * Not a card. The spec puts this figure bare on the canvas at 40px, the same
  * treatment Home gives its hero — it's the answer the whole page exists to
  * give, so boxing it would file it alongside the three tools below it.
@@ -376,9 +387,10 @@ export function DynamicDailyHero({ income, savings, spentSoFar, daysAfterToday, 
       </p>
       <p
         className={cn(
-          "num-display mt-2 text-[40px] leading-[1.05]",
+          "num-display mt-2 max-w-full break-words text-[40px] leading-[1.05]",
           over ? "text-negative" : "text-ink"
         )}
+        style={heroStep(`${over ? "−" : ""}${formatMoney(over ? Math.abs(remaining) : perDay)}`)}
       >
         <AnimatedNumber
           value={over ? Math.abs(remaining) : perDay}

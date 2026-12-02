@@ -26,9 +26,21 @@ export function useTextScale(ref, remountKey = null) {
     };
     read();
     if (typeof ResizeObserver !== "function") return undefined;
+    // A change of text size doesn't always change the element's own box (a
+    // chart in a fixed-height frame, a grid of fixed width), so a probe one em
+    // wide goes inside it: its width is the text size, and watching it says when
+    // that changes.
+    const probe = document.createElement("span");
+    probe.setAttribute("aria-hidden", "true");
+    probe.style.cssText = "position:absolute;width:1em;height:0;visibility:hidden;pointer-events:none";
+    el.appendChild(probe);
     const watch = new ResizeObserver(read);
     watch.observe(el);
-    return () => watch.disconnect();
+    watch.observe(probe);
+    return () => {
+      watch.disconnect();
+      probe.remove();
+    };
   }, [ref, remountKey]);
   return scale;
 }

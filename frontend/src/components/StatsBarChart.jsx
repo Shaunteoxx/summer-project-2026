@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import {
   BarChart,
   Bar,
@@ -10,7 +11,8 @@ import {
 } from "recharts";
 
 import { formatMoney } from "@/lib/utils";
-import { shortMoney } from "@/lib/fit";
+import { axisWidth, shortMoney, tickLabels } from "@/lib/fit";
+import { useTextScale } from "@/hooks/useTextScale";
 
 /**
  * Saved-vs-Spent monthly bars for the History view. Split out of StatsPage and
@@ -19,7 +21,14 @@ import { shortMoney } from "@/lib/fit";
  * other screen pays for it.
  */
 export default function StatsBarChart({ data, colors }) {
+  // Axis labels are drawn at whatever size the text is, so the axis is as wide
+  // as its longest label at that size, and the month labels get the height.
+  const ref = useRef(null);
+  const scale = useTextScale(ref);
+  const top = Math.max(0, ...data.flatMap((d) => [d.Saved ?? 0, d.Spent ?? 0]));
+  const yWidth = axisWidth(tickLabels(top), scale);
   return (
+    <div ref={ref} className="h-full w-full text-[16px]">
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={data} barGap={4} margin={{ top: 8, right: 12 }}>
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={colors.grid} />
@@ -28,13 +37,14 @@ export default function StatsBarChart({ data, colors }) {
           tickLine={false}
           axisLine={false}
           fontSize={12}
+          height={Math.round(30 * scale)}
           stroke={colors.axis}
         />
         <YAxis
           tickLine={false}
           axisLine={false}
           fontSize={12}
-          width={48}
+          width={yWidth}
           stroke={colors.axis}
           tickFormatter={shortMoney}
         />
@@ -74,5 +84,6 @@ export default function StatsBarChart({ data, colors }) {
         />
       </BarChart>
     </ResponsiveContainer>
+    </div>
   );
 }

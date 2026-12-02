@@ -260,7 +260,7 @@ export default function SavedVsSpentCard({
 function Row({ label, swatch, amount, text, max, className, labelClass = "text-ink-2", measure }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-[8px] gap-y-[1px]">
-      <dt className="flex min-w-[4.25rem] flex-1 basis-[4.25rem] items-baseline gap-[6px]">
+      <dt className="flex min-w-[max(4.25rem,4.25em)] flex-1 basis-[max(4.25rem,4.25em)] items-baseline gap-[6px]">
         <span
           className="h-[9px] w-[9px] shrink-0 self-center rounded-[3px]"
           style={swatch ? { background: swatch } : undefined}

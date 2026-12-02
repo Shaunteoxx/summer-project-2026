@@ -1,5 +1,7 @@
+import { useRef } from "react";
 import { useReducedMotion } from "framer-motion";
-import { shortMoney } from "@/lib/fit";
+import { axisWidth, shortMoney, tickLabels } from "@/lib/fit";
+import { useTextScale } from "@/hooks/useTextScale";
 import {
   ComposedChart,
   Bar,
@@ -19,20 +21,26 @@ import { formatDay } from "@/lib/period";
  * period is on screen — first, every 5th, and today — and labelled with the
  * day of the month, since a period can span more than one calendar month.
  */
-function DayTick({ x, y, payload, days, today, axis, primary }) {
+function DayTick({ x, y, payload, days, today, axis, primary, scale = 1 }) {
   const i = days.findIndex((d) => d.ymd === payload.value);
   if (i === -1) return null;
   const todayIndex = days.findIndex((d) => d.ymd === today);
   const day = days[i].day;
-  if (!(i === 0 || i % 5 === 0 || i === todayIndex)) return null;
+  // Bigger text gets fewer labels, so neighbours don't run together.
+  const every = 5 * Math.ceil(scale);
+  if (!(i === 0 || i % every === 0 || i === todayIndex)) return null;
   const isToday = i === todayIndex;
   // Today's label wins when a regular label would collide with it.
   if (!isToday && todayIndex >= 0 && Math.abs(i - todayIndex) <= 1) return null;
   return (
     <text
       x={x}
-      y={y + 10}
-      textAnchor="middle"
+      // Further below the baseline the bigger the text, so a label doesn't
+      // sit on the value axis's $0.
+      y={y + 10 * scale}
+      // The first label starts at the plot's edge once the text is big, rather
+      // than reaching back over the value axis.
+      textAnchor={i === 0 && scale > 1 ? "start" : "middle"}
       fontSize={12}
       fontWeight={isToday ? 600 : 400}
       fill={isToday ? primary : axis}
@@ -56,7 +64,14 @@ export default function DailySpendingChart({
   onSelectDay,
 }) {
   const reduced = useReducedMotion();
+  // As on the Stats bars: the value axis is as wide as its longest label at the
+  // size the text is drawn.
+  const ref = useRef(null);
+  const scale = useTextScale(ref);
+  const top = Math.max(0, ...days.flatMap((d) => [d.amount ?? 0, d.budget ?? 0]));
+  const yWidth = axisWidth(tickLabels(top), scale);
   return (
+    <div ref={ref} className="h-full w-full text-[16px]">
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={days} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
         {/* No gridlines — a single baseline instead, per the chart rules. The
@@ -64,6 +79,7 @@ export default function DailySpendingChart({
         <XAxis
           dataKey="ymd"
           interval={0}
+          height={Math.round(30 * scale)}
           tickLine={false}
           axisLine={{ stroke: colors.grid }}
           tick={
@@ -72,6 +88,7 @@ export default function DailySpendingChart({
               today={todayYmd}
               axis={colors.axis}
               primary={colors.primary}
+              scale={scale}
             />
           }
         />
@@ -79,7 +96,7 @@ export default function DailySpendingChart({
           tickLine={false}
           axisLine={false}
           fontSize={12}
-          width={48}
+          width={yWidth}
           stroke={colors.axis}
           tickFormatter={shortMoney}
         />
@@ -140,5 +157,6 @@ export default function DailySpendingChart({
         )}
       </ComposedChart>
     </ResponsiveContainer>
+    </div>
   );
 }

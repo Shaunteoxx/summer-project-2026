@@ -75,7 +75,7 @@ export default function CategoryCard({ byCategory, spent, emptyNoun }) {
                     {/* Names wrap to two lines before an ellipsis; the amount
                         is whole and drops to its own line if the name would be
                         left with less than a word (ADR 0035). */}
-                    <dt className="flex min-w-[4.25rem] flex-1 basis-[4.25rem] items-baseline gap-[6px]">
+                    <dt className="flex min-w-[max(4.25rem,4.25em)] flex-1 basis-[max(4.25rem,4.25em)] items-baseline gap-[6px]">
                       <span
                         className="h-[7px] w-[7px] shrink-0 self-center rounded-[20px]"
                         style={{ background: c.color }}
