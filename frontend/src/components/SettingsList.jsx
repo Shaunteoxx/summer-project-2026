@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 
 import SegmentPill from "@/components/SegmentPill";
 import { Card } from "@/components/ui/card";
+import { CONTAINER, fitCss } from "@/lib/fit";
 import { cn } from "@/lib/utils";
 import { fadeUp } from "@/animations/variants";
 
@@ -38,19 +39,22 @@ export function Section({ label, children }) {
  *
  * The title and meta wrap to two lines before they end in an ellipsis (ADR
  * 0035); only the value, an amount or a count, keeps its width. The title keeps
- * a floor of 5rem, and a value that would take more than the rest drops to its
+ * a floor (see titleFloor), and a value that would take more than the rest drops to its
  * own line, so "Appearance" is never squeezed or broken mid-word.
  *
  * Renders as a button only when it does something — a static row shouldn't be
  * in the tab order or announce itself as clickable.
  */
-export function Row({ icon: Icon, title, meta, value, onClick, chevron = true, ...rest }) {
+export function Row({ icon: Icon, title, meta, value, onClick, chevron = true, style, ...rest }) {
   const Tag = onClick ? "button" : "div";
+  const floor = titleFloor(meta);
 
   return (
     <Tag
       {...(onClick ? { onClick, type: "button" } : {})}
       {...rest}
+      // The row is what an amount in `value` is sized against (RowValue).
+      style={{ ...CONTAINER, "--row-floor": `${floor}px`, ...style }}
       className={cn(
         "flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-[13px] text-left",
         // `group` lets a SwitchTrack in `value` turn to glass while the row
@@ -62,7 +66,7 @@ export function Row({ icon: Icon, title, meta, value, onClick, chevron = true, .
       <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-sm bg-surface-2 text-ink-2">
         <Icon className="h-4 w-4" />
       </span>
-      <span className="min-w-[5rem] flex-1">
+      <span className="flex-1" style={{ minWidth: floor }}>
         <span className="line-clamp-2 break-words text-[15px] font-medium tracking-[-0.01em]">
           {title}
         </span>
@@ -85,10 +89,35 @@ export function Row({ icon: Icon, title, meta, value, onClick, chevron = true, .
   );
 }
 
-/** The current setting, right-aligned in tabular figures. */
-export function RowValue({ children, strong }) {
+// The room a row keeps for its title and meta before a value may sit beside
+// them: 80px at least, so "Appearance" is never broken, and up to 120px for a
+// meta line long enough that it would need a third line in less. About 6.6px
+// a character at 13px, over two lines.
+const TITLE_FLOOR = 80;
+const TITLE_FLOOR_MAX = 120;
+const titleFloor = (meta) =>
+  typeof meta === "string"
+    ? Math.min(TITLE_FLOOR_MAX, Math.max(TITLE_FLOOR, Math.ceil((meta.length / 2) * 6.6)))
+    : TITLE_FLOOR;
+
+// What a Row spends before the amount, besides that floor: the icon (34), the
+// two gaps (24) and the chevron with its gap (28). An amount gets the rest of
+// the row, steps down to 12px to fit it, and past that wraps to a line of its
+// own (ADR 0035).
+const ROW_RESERVE = "(86px + var(--row-floor, 80px))";
+
+/**
+ * The current setting, right-aligned in tabular figures. Pass `amount` for a
+ * money figure so it steps down to fit instead of squeezing the title.
+ */
+export function RowValue({ children, strong, amount }) {
   return (
     <span
+      style={
+        amount
+          ? { fontSize: fitCss(children, { max: strong ? 14 : 13, reserve: ROW_RESERVE }) }
+          : undefined
+      }
       className={cn(
         "num shrink-0",
         strong ? "text-[14px] font-semibold text-ink" : "text-[13px] font-medium text-ink-2"

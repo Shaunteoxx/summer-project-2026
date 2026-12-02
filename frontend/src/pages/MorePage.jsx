@@ -331,7 +331,7 @@ export default function MorePage() {
                 ? `${monthName(now.getMonth())} · repeats monthly`
                 : `${monthName(now.getMonth())} · reserved`)
           }
-          value={periodGap ? null : <RowValue strong>{formatMoney(currentSavings)}</RowValue>}
+          value={periodGap ? null : <RowValue strong amount>{formatMoney(currentSavings)}</RowValue>}
           onClick={openSavings}
         />
         <Row

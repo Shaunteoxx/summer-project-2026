@@ -27,6 +27,7 @@ import { useAccounts } from "@/hooks/useAccounts";
 import { useToast } from "@/hooks/useToast";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { SHAKE } from "@/animations/variants";
+import { CONTAINER, fitCss } from "@/lib/fit";
 import { cn, formatMoney, localToday, ordinal } from "@/lib/utils";
 
 // Short for the picker, long for the sentence describing a saved rule.
@@ -498,10 +499,14 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                         aria-describedby={`rule-${rule.id}-amount rule-${rule.id}-meta`}
                         className="-m-1 min-w-0 flex-1 rounded-sm p-1 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <span className="flex flex-wrap items-baseline gap-x-2">
-                          <span className="min-w-[5rem] flex-1 line-clamp-2 break-words text-[15px] font-medium tracking-[-0.01em]">{rule.description}</span>
+                        {/* The description keeps 8.5rem, about as narrow as it reads. The
+                            amount steps down to 12px to share its line, and past
+                            that takes a line of its own (ADR 0035). */}
+                        <span className="flex flex-wrap items-baseline gap-x-2" style={CONTAINER}>
+                          <span className="min-w-[8.5rem] flex-1 line-clamp-2 break-words text-[15px] font-medium tracking-[-0.01em]">{rule.description}</span>
                           <span
                             id={`rule-${rule.id}-amount`}
+                            style={{ fontSize: fitCss(`−${formatMoney(rule.amount)}`, { max: 14, reserve: 144 }) }}
                             className={`num ml-auto shrink-0 text-[14px] font-medium ${
                               rule.type === "income" ? "text-positive" : "text-ink"
                             }`}

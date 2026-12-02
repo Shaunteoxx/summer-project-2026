@@ -22,6 +22,14 @@ describe("fitCss", () => {
   });
 });
 
+describe("fitCss with a reserve that is a CSS length", () => {
+  it("takes a calc-able expression as it is, so a variable can be part of it", () => {
+    expect(fitCss("$1,162.75", { max: 14, reserve: "(86px + var(--row-floor, 80px))" })).toBe(
+      "clamp(12px, calc((100cqw - (86px + var(--row-floor, 80px))) / 5.40), 14px)"
+    );
+  });
+});
+
 describe("shortMoney (chart axes)", () => {
   it.each([
     [0, "$0"],

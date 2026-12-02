@@ -22,12 +22,14 @@ export function fitSize(text, width, max, min = AMOUNT_FLOOR) {
 /**
  * A font-size for an amount in a flexible box: the largest size, up to `max`,
  * at which `text` fits what is left of the nearest container's width once
- * `reserve` px are taken for whatever shares its line. Floors at `min`; the
- * caller lets the row wrap when even that doesn't fit. Needs `container-type:
- * inline-size` (see CONTAINER) on an ancestor.
+ * `reserve` px are taken for whatever shares its line (a number, or a CSS
+ * length expression such as "(86px + var(--floor))" when part of it is a
+ * variable). Floors at `min`; the caller lets the row wrap when even that
+ * doesn't fit. Needs `container-type: inline-size` (see CONTAINER) on an
+ * ancestor.
  */
 export const fitCss = (text, { max, min = AMOUNT_FLOOR, reserve = 0 }) =>
-  `clamp(${min}px, calc((100cqw - ${reserve}px) / ${(String(text).length * EM).toFixed(2)}), ${max}px)`;
+  `clamp(${min}px, calc((100cqw - ${typeof reserve === "number" ? `${reserve}px` : reserve}) / ${(String(text).length * EM).toFixed(2)}), ${max}px)`;
 
 /** Style that makes an element the container fitCss measures against. */
 export const CONTAINER = { containerType: "inline-size" };

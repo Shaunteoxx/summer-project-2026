@@ -11,6 +11,13 @@ vi.mock("@/hooks/useToast", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), show: vi.fn() }),
 }));
 vi.mock("@/hooks/useDemoGuard", () => ({ useDemoGuard: () => () => false }));
+// jsdom drops a font-size it can't parse (cqw), so the amount's sizing is
+// pinned through what is asked of fitCss and what it hands back.
+const fitCss = vi.fn(() => "13px");
+vi.mock("@/lib/fit", async (importOriginal) => ({
+  ...(await importOriginal()),
+  fitCss: (...args) => fitCss(...args),
+}));
 
 let mockAccounts = [];
 vi.mock("@/hooks/useAccounts", () => ({
@@ -331,5 +338,22 @@ describe("managing rules", () => {
     show([]);
 
     expect(screen.getByText(/Rent, a subscription, an allowance/)).toBeInTheDocument();
+  });
+});
+
+describe("a rule's row with a huge amount (ADR 0035, ticket 86)", () => {
+  it("keeps the description a readable width and steps the amount down before it takes a line", () => {
+    show([{ ...rent, description: "Quarterly premium for the whole family", amount: 1000000000 }]);
+
+    const amount = screen.getByText("−$1,000,000,000.00");
+    expect(amount).toHaveStyle({ fontSize: "13px" });
+    expect(fitCss).toHaveBeenCalledWith("−$1,000,000,000.00", { max: 14, reserve: 144 });
+    // The amount is measured against the line it shares with the description.
+    expect(amount.parentElement.getAttribute("style")).toMatch(/container-type:\s*inline-size/);
+    // 8.5rem is about as narrow as a description reads; below it the amount
+    // drops to its own line instead.
+    const description = screen.getByText("Quarterly premium for the whole family");
+    expect(description.className).toMatch(/min-w-\[8\.5rem\]/);
+    expect(description.className).toMatch(/line-clamp-2/);
   });
 });
