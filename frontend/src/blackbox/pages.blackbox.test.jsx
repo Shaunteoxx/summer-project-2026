@@ -335,7 +335,8 @@ describe("transactions page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add a transaction" }));
     await settle(400);
     const sheet = screen.getByRole("dialog");
-    for (const name of ["F & B", "Transport", "Shopping", "Entertainment", "Travel"]) {
+    // The tile shows "Fun"; it announces both words so voice control can say either (N4).
+    for (const name of ["F & B", "Transport", "Shopping", "Fun (Entertainment)", "Travel"]) {
       expect(sheet.querySelector(`button[aria-label="${name}"], button`), name).toBeTruthy();
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
