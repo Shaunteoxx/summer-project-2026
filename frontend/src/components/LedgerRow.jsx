@@ -75,12 +75,14 @@ export default function LedgerRow({
           onClick={onEdit}
           disabled={t.pending}
           aria-label={`Edit ${t.description}`}
-          className="-my-1 flex min-w-0 flex-1 items-center gap-3 rounded-sm py-1 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="-my-1 flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 rounded-sm py-1 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <CategoryIcon category={category} />
-          <span className="min-w-0 flex-1">
+          {/* Room for the name comes first: past this floor the amount moves to
+              its own line (ADR 0035) instead of squeezing the name away. */}
+          <span className="min-w-[5rem] flex-1">
             <span className="flex items-center gap-1.5 text-[15px] font-medium tracking-[-0.01em]">
-              <span className="truncate">{t.description}</span>
+              <span className="min-w-0 line-clamp-2 break-words">{t.description}</span>
               {/* Rows written by a repeating entry say so.
                   Nobody typed them, so without this they read
                   as entries you don't remember making. */}
@@ -91,7 +93,7 @@ export default function LedgerRow({
                 shared bill, what came back. The figure on the
                 right is then your share, so the line says what
                 it was a share of. */}
-            <span className="mt-0.5 block truncate text-meta text-ink-3">
+            <span className="mt-0.5 line-clamp-2 break-words text-meta text-ink-3">
               {t.category}
               {t.paidBack > 0 &&
                 (t.paidBack > t.amount ? (

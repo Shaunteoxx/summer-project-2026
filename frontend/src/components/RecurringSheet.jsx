@@ -497,10 +497,10 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                         aria-label={`Edit ${rule.description}`}
                         className="-m-1 min-w-0 flex-1 rounded-sm p-1 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <span className="flex items-baseline gap-2">
-                          <span className="truncate text-[15px] font-medium tracking-[-0.01em]">{rule.description}</span>
+                        <span className="flex flex-wrap items-baseline gap-x-2">
+                          <span className="min-w-[5rem] flex-1 line-clamp-2 break-words text-[15px] font-medium tracking-[-0.01em]">{rule.description}</span>
                           <span
-                            className={`num shrink-0 text-[14px] font-medium ${
+                            className={`num ml-auto shrink-0 text-[14px] font-medium ${
                               rule.type === "income" ? "text-positive" : "text-ink"
                             }`}
                           >
