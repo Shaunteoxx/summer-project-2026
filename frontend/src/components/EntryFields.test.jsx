@@ -5,7 +5,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-import { AmountHero } from "@/components/EntryFields";
+import { AmountHero, AccountOptions } from "@/components/EntryFields";
 
 const show = (amount, type = "expense") =>
   render(<AmountHero id="amount" amount={amount} type={type} onOpen={vi.fn()} />);
@@ -45,5 +45,28 @@ describe("the amount hero", () => {
     expect(
       screen.getByRole("button", { name: "Amount, 1,000.00 dollars. Opens calculator." })
     ).toBeInTheDocument();
+  });
+});
+
+// Ticket 80, ADR 0035: a long account name wraps to two lines inside a chip that
+// never outgrows its row, so the sheet doesn't scroll sideways. jsdom has no
+// layout, so this pins the classes that do it; widths are measured in the real app.
+describe("the account chips", () => {
+  const LONG = "W".repeat(24);
+  const choice = { pickable: [{ id: "a1", name: LONG, color: "#7CB37C" }] };
+
+  it.each([
+    ["not selected", ""],
+    ["selected", "a1"],
+  ])("wrap a 24-character name to two lines when %s", (_, value) => {
+    render(<AccountOptions type="expense" choice={choice} value={value} onChange={vi.fn()} onClose={vi.fn()} />);
+
+    const chip = screen.getByRole("button", { name: LONG });
+    expect(chip).toHaveClass("max-w-full");
+    expect(chip).toHaveClass("min-h-11");
+    expect(chip).not.toHaveClass("h-11");
+    const name = screen.getByText(LONG);
+    expect(name).toHaveClass("min-w-0", "line-clamp-2", "break-words");
+    expect(name).not.toHaveClass("truncate");
   });
 });

@@ -542,7 +542,7 @@ export function AccountOptions({ type, choice, value, onChange, onClose }) {
               onClose();
             }}
             aria-pressed={selected}
-            className={`flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2 ${
+            className={`flex min-h-11 max-w-full items-center gap-2 rounded-full border px-3 py-1 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2 ${
               selected
                 ? "border-transparent"
                 : "border-hairline-strong bg-surface text-ink-2 hover:bg-surface-3 active:bg-hairline-strong"
@@ -550,7 +550,7 @@ export function AccountOptions({ type, choice, value, onChange, onClose }) {
             style={selected ? { backgroundColor: `${a.color}22`, borderColor: a.color } : undefined}
           >
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: a.color }} />
-            {a.name}
+            <span className="min-w-0 line-clamp-2 break-words">{a.name}</span>
           </button>
         );
       })}
