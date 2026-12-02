@@ -304,3 +304,36 @@ describe("when the budget period isn't known", () => {
     expect(screen.getByRole("button", { name: /Budget Period/ })).toHaveTextContent("Loading…");
   });
 });
+
+// Short enough to be read whole on a 375px phone (ADR 0033).
+describe("row subtitles", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 8, 10, 12));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("says what the Plan row is for", () => {
+    renderAt("/more");
+    expect(screen.getByText("What today's spending leaves ahead")).toBeInTheDocument();
+  });
+
+  it("says the month's savings target is reserved", () => {
+    renderAt("/more");
+    expect(screen.getByText("September · reserved")).toBeInTheDocument();
+  });
+
+  // A term month's savings follow the month path.
+  it("says the same in term mode", () => {
+    mockPeriod = { ...monthPeriod(), mode: "term" };
+    renderAt("/more");
+    expect(screen.getByText("September · reserved")).toBeInTheDocument();
+  });
+
+  it("says a running period's savings target is reserved", () => {
+    const base = monthPeriod();
+    mockPeriod = { ...base, mode: "days", current: { ...base.current, start: "2026-09-05", end: "2026-10-04" } };
+    renderAt("/more");
+    expect(screen.getByText("5 Sep – 4 Oct · reserved")).toBeInTheDocument();
+  });
+});
