@@ -24,9 +24,14 @@ vi.mock("@/api/endpoints", () => ({
 vi.mock("@/hooks/useDemoGuard", () => ({ useDemoGuard: () => () => false }));
 vi.mock("@/hooks/useRecurring", () => ({ useRecurring: () => ({ rules: [] }) }));
 
-import { ToastProvider } from "@/hooks/useToast";
+import { ToastProvider, useToast } from "@/hooks/useToast";
 import { useLedgerDeletes } from "@/hooks/useLedgerDeletes";
 
+let toastApi;
+function GrabToast() {
+  toastApi = useToast();
+  return null;
+}
 const land = vi.fn();
 const onSettled = vi.fn();
 function Harness() {
@@ -56,6 +61,7 @@ const tick = (ms) => act(() => vi.advanceTimersByTime(ms));
 const mount = () =>
   render(
     <ToastProvider>
+      <GrabToast />
       <Harness />
     </ToastProvider>
   );
@@ -139,5 +145,48 @@ describe("the undo window", () => {
     expect(removeTransaction).toHaveBeenCalledTimes(1);
     tick(60000);
     expect(removeTransaction).toHaveBeenCalledTimes(1);
+  });
+
+  // A toast that leaves while held must not leave its delete stopped.
+  it("still sends when the toast is swiped away while the pointer holds it", () => {
+    mount();
+    del();
+    tick(4000);
+    const card = screen.getByRole("status");
+    fireEvent.pointerEnter(card);
+    tick(10000);
+    expect(removeTransaction).not.toHaveBeenCalled();
+    // What a swipe does: dismiss. The pointerleave never reaches a toast that is gone.
+    act(() => toastApi.dismiss(Number(card.getAttribute("data-toast-id"))));
+    tick(5999);
+    expect(removeTransaction).not.toHaveBeenCalled();
+    tick(1);
+    expect(removeTransaction).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["focused", "hovered"])("still sends when the toast is pushed out while %s", (how) => {
+    mount();
+    del();
+    tick(2000);
+    if (how === "focused") act(() => undoShown().focus());
+    else fireEvent.pointerEnter(screen.getByRole("status"));
+    act(() => {
+      toastApi.show({ message: "Two", duration: 0 });
+      toastApi.show({ message: "Three", duration: 0 });
+      toastApi.show({ message: "Four", duration: 0 });
+    });
+    expect(undoShown()).toBeNull();
+    tick(8000);
+    expect(removeTransaction).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not bring a cancelled delete back when Undo is pressed while held", () => {
+    mount();
+    del();
+    act(() => undoShown().focus());
+    fireEvent.click(undoShown());
+    expect(screen.getByText("Lunch")).toBeInTheDocument();
+    tick(60000);
+    expect(removeTransaction).not.toHaveBeenCalled();
   });
 });

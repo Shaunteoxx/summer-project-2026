@@ -13,12 +13,20 @@ export function ToastProvider({ children }) {
   // there is any, the clock is stopped and `remaining` is what is left.
   const clocks = useRef(new Map());
 
+  // The ids on screen, oldest first, so one pushed out by a newer toast is
+  // dismissed properly rather than left behind with a clock still running.
+  const live = useRef([]);
+
   const dismiss = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
+    live.current = live.current.filter((x) => x !== id);
     const clock = clocks.current.get(id);
     if (clock) {
       clearTimeout(clock.timer);
       clocks.current.delete(id);
+      // Gone while held: nothing is left to send the pointer-leave or blur
+      // that would let the owner's clock go on, so say so now.
+      if (clock.holds.size > 0) clock.onResume?.();
     }
   }, []);
 
@@ -77,15 +85,18 @@ export function ToastProvider({ children }) {
 
       const id = ++idCounter;
       setToasts((prev) => [...prev, { id, message, variant, action }].slice(-MAX_VISIBLE));
+      live.current.push(id);
 
       if (duration > 0) {
         const clock = { holds: new Set(), onPause, onResume };
         arm(id, clock, duration);
         clocks.current.set(id, clock);
       }
+      // The list shows the newest few: the oldest is dismissed, not just hidden.
+      while (live.current.length > MAX_VISIBLE) dismiss(live.current[0]);
       return id;
     },
-    [arm]
+    [arm, dismiss]
   );
 
   const success = useCallback((message, opts) => show({ message, variant: "success", ...opts }), [show]);

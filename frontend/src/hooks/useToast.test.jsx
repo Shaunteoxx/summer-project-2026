@@ -116,4 +116,48 @@ describe("toast timing", () => {
     tick(600000);
     expect(screen.getByText("Hello")).toBeInTheDocument();
   });
+
+  // A toast that leaves while held must still tell its owner, or the owner's
+  // clock stays stopped for good.
+  it("tells its owner to resume when it is dismissed while hovered", () => {
+    renderProvider();
+    const onResume = vi.fn();
+    let id;
+    act(() => {
+      id = toast.show({ message: "Hello", duration: 3000, onResume });
+    });
+    fireEvent.pointerEnter(screen.getByRole("status"));
+    act(() => toast.dismiss(id));
+    expect(onResume).toHaveBeenCalledTimes(1);
+    // A pointerleave that finds nothing there adds nothing.
+    tick(5000);
+    expect(onResume).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells its owner to resume when it is pushed out while focused", () => {
+    renderProvider();
+    const onResume = vi.fn();
+    act(() => {
+      toast.show({ message: "First", duration: 3000, onResume, action: { label: "Undo", onClick: vi.fn() } });
+    });
+    act(() => screen.getByRole("button", { name: "Undo" }).focus());
+    act(() => {
+      toast.show({ message: "Two", duration: 0 });
+      toast.show({ message: "Three", duration: 0 });
+      toast.show({ message: "Four", duration: 0 });
+    });
+    expect(screen.queryByText("First")).not.toBeInTheDocument();
+    expect(onResume).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't call resume for a toast that was never held", () => {
+    renderProvider();
+    const onResume = vi.fn();
+    let id;
+    act(() => {
+      id = toast.show({ message: "Hello", duration: 3000, onResume });
+    });
+    act(() => toast.dismiss(id));
+    expect(onResume).not.toHaveBeenCalled();
+  });
 });
