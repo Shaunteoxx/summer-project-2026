@@ -501,6 +501,7 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                         type="button"
                         onClick={() => startEditing(rule)}
                         aria-label={`Edit ${rule.description}`}
+                        data-focus-key={`rule-${rule.id}`}
                         aria-describedby={`rule-${rule.id}-amount rule-${rule.id}-meta`}
                         className="-m-1 min-w-0 flex-1 rounded-sm p-1 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >

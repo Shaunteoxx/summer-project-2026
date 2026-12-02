@@ -6,7 +6,7 @@
 // visualViewport, so these fake one and drive its events.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useState } from "react";
-import { render, screen, act } from "@testing-library/react";
+import { render, screen, act, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import BottomSheet from "@/components/BottomSheet";
@@ -267,5 +267,146 @@ describe("moving between a sheet's inner views", () => {
     await user.click(screen.getByRole("button", { name: "Done" }));
     await settle();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Open form" }));
+  });
+});
+
+// Focus that has left the sheet (its control unmounted or went disabled, so
+// focus fell to <body>) must come back in on the next Tab, not go behind it.
+describe("Tab with focus outside the sheet", () => {
+  const press = (shiftKey = false) =>
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Tab", shiftKey, bubbles: true, cancelable: true })
+      );
+    });
+  const settle = () => act(async () => { await new Promise((r) => requestAnimationFrame(r)); });
+  const sheetWithTwo = () => (
+    <BottomSheet open onClose={() => {}} title="One">
+      <input aria-label="Sum" />
+      <button type="button">Last</button>
+    </BottomSheet>
+  );
+
+  it("lands on the first control from <body>, and on the last with Shift", async () => {
+    render(sheetWithTwo());
+    await settle();
+    act(() => document.activeElement.blur());
+    expect(document.activeElement).toBe(document.body);
+    press();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close dialog" }));
+    act(() => document.activeElement.blur());
+    press(true);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Last" }));
+  });
+
+  it("pulls in a control on the page behind the sheet", async () => {
+    render(
+      <>
+        <button type="button">Behind</button>
+        {sheetWithTwo()}
+      </>
+    );
+    await settle();
+    act(() => screen.getByRole("button", { name: "Behind" }).focus());
+    press();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close dialog" }));
+  });
+
+  it("leaves focus alone inside another dialog, such as the tour card, or a toast", async () => {
+    render(
+      <>
+        <div role="dialog" aria-modal="true" aria-label="Tour">
+          <button type="button">Tour next</button>
+        </div>
+        <div data-toast-viewport="">
+          <button type="button">Undo</button>
+        </div>
+        {sheetWithTwo()}
+      </>
+    );
+    await settle();
+    for (const name of ["Tour next", "Undo"]) {
+      act(() => screen.getByRole("button", { name }).focus());
+      press();
+      expect(document.activeElement).toBe(screen.getByRole("button", { name }));
+    }
+  });
+
+  it("only the top of two stacked sheets pulls focus in", async () => {
+    render(
+      <BottomSheet open onClose={() => {}} title="Outer">
+        <button type="button">Outer control</button>
+        <BottomSheet open onClose={() => {}} title="Inner">
+          <button type="button">Inner control</button>
+        </BottomSheet>
+      </BottomSheet>
+    );
+    await settle();
+    act(() => document.activeElement.blur());
+    press();
+    const inner = screen.getByRole("dialog", { name: "Inner" });
+    expect(inner.contains(document.activeElement)).toBe(true);
+  });
+});
+
+// Safari never focuses a button you tap, so there is no focusin to learn the
+// opener from; the press itself has to be recorded.
+describe("returning to the control that was pressed, where taps don't focus", () => {
+  function Views() {
+    const [view, setView] = useState("list");
+    return (
+      <BottomSheet open onClose={() => {}} title="Views" view={view}>
+        {view === "list" ? (
+          <div key="list">
+            <button type="button" onClick={() => setView("form")}>First row</button>
+            <button type="button" onClick={() => setView("form")}>Second row</button>
+          </div>
+        ) : (
+          <div key="form">
+            <button type="button" onClick={() => setView("list")}>Done</button>
+          </div>
+        )}
+      </BottomSheet>
+    );
+  }
+  const settle = () => act(async () => { await new Promise((r) => requestAnimationFrame(r)); });
+
+  it("goes back to the pressed control even though the tap never focused it", async () => {
+    render(<Views />);
+    await settle();
+    const second = screen.getByRole("button", { name: "Second row" });
+    fireEvent.pointerDown(second);
+    fireEvent.click(second); // no focus, as in Safari
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await settle();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Second row" }));
+  });
+
+  it("tells two controls with the same name apart", async () => {
+    function Twins() {
+      const [view, setView] = useState("list");
+      return (
+        <BottomSheet open onClose={() => {}} title="Twins" view={view}>
+          {view === "list" ? (
+            <div key="list">
+              <button type="button" aria-label="Edit Rent" onClick={() => setView("form")}>a</button>
+              <button type="button" aria-label="Edit Rent" onClick={() => setView("form")}>b</button>
+            </div>
+          ) : (
+            <div key="form"><button type="button" onClick={() => setView("list")}>Done</button></div>
+          )}
+        </BottomSheet>
+      );
+    }
+    render(<Twins />);
+    await settle();
+    const twins = screen.getAllByRole("button", { name: "Edit Rent" });
+    fireEvent.pointerDown(twins[1]);
+    fireEvent.click(twins[1]);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await settle();
+    expect(document.activeElement).toBe(screen.getAllByRole("button", { name: "Edit Rent" })[1]);
   });
 });

@@ -376,6 +376,17 @@ describe("focus across the sheet's inner views", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /New Repeating Entry/ }));
   });
 
+  it("returns to the right row when two entries share a description", async () => {
+    const user = userEvent.setup();
+    show([rent, { ...rent, id: "r2", amount: 900 }]);
+    await settle();
+    await user.click(screen.getAllByRole("button", { name: "Edit Rent" })[1]);
+    await settle();
+    await user.click(screen.getByRole("button", { name: "Back to the list" }));
+    await settle();
+    expect(document.activeElement).toBe(screen.getAllByRole("button", { name: "Edit Rent" })[1]);
+  });
+
   it("returns to the row that opened an edit", async () => {
     const user = userEvent.setup();
     show([rent]);
