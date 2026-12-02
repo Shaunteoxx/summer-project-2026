@@ -37,7 +37,9 @@ export function Section({ label, children }) {
  * right-edge value, and a chevron when the row leads somewhere.
  *
  * The title and meta wrap to two lines before they end in an ellipsis (ADR
- * 0035); only the value, an amount or a count, keeps its width.
+ * 0035); only the value, an amount or a count, keeps its width. The title keeps
+ * a floor of 5rem, and a value that would take more than the rest drops to its
+ * own line, so "Appearance" is never squeezed or broken mid-word.
  *
  * Renders as a button only when it does something — a static row shouldn't be
  * in the tab order or announce itself as clickable.
@@ -50,7 +52,7 @@ export function Row({ icon: Icon, title, meta, value, onClick, chevron = true, .
       {...(onClick ? { onClick, type: "button" } : {})}
       {...rest}
       className={cn(
-        "flex w-full items-center gap-3 px-4 py-[13px] text-left",
+        "flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-[13px] text-left",
         // `group` lets a SwitchTrack in `value` turn to glass while the row
         // is held; nothing else in a row keys off it.
         onClick &&
@@ -60,7 +62,7 @@ export function Row({ icon: Icon, title, meta, value, onClick, chevron = true, .
       <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-sm bg-surface-2 text-ink-2">
         <Icon className="h-4 w-4" />
       </span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-[5rem] flex-1">
         <span className="line-clamp-2 break-words text-[15px] font-medium tracking-[-0.01em]">
           {title}
         </span>
@@ -68,9 +70,16 @@ export function Row({ icon: Icon, title, meta, value, onClick, chevron = true, .
           <span className="mt-0.5 line-clamp-2 break-words text-meta text-ink-3">{meta}</span>
         )}
       </span>
-      {value}
-      {chevron && onClick && (
-        <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" />
+      {/* The value and the chevron travel together: when the value won't fit
+          beside a readable title it drops to a line of its own, chevron and
+          all, rather than squeezing the title (ADR 0035). */}
+      {(value || (chevron && onClick)) && (
+        <span className="ml-auto flex shrink-0 items-center gap-3">
+          {value}
+          {chevron && onClick && (
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" />
+          )}
+        </span>
       )}
     </Tag>
   );

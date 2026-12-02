@@ -156,3 +156,21 @@ describe("the running allowance's countdown", () => {
     expect(sentence(`Month 2 of 4 · ${words}`)).toBeInTheDocument();
   });
 });
+
+describe("past periods at a narrow width (ADR 0035, ticket 42)", () => {
+  it("wraps a period's dates instead of cutting them, and lets its totals wrap too", () => {
+    mockPeriod = period({
+      mode: "days",
+      history: [
+        { id: "a", start: "2026-03-27", end: "2026-04-09", days: 14, savings: 1000000000 },
+      ],
+    });
+    show();
+    const label = screen.getByText("27 Mar – 9 Apr");
+    expect(label.className).toMatch(/line-clamp-2/);
+    expect(label.className).not.toMatch(/\btruncate\b/);
+    // The figure stays whole; it may take a line of its own.
+    expect(screen.getByText(/14 days · \$1,000,000,000\.00/)).toBeInTheDocument();
+    expect(label.parentElement.className).toMatch(/flex-wrap/);
+  });
+});

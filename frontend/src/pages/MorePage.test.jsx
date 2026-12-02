@@ -375,3 +375,12 @@ describe("the budget rows' meta lines keep their whole wording (ADR 0035, ticket
     expect(meta.className).toMatch(/line-clamp-2/);
   });
 });
+
+describe("the profile header wraps a long name and email (ADR 0035, ticket 42)", () => {
+  it("wraps both to two lines instead of cutting them", () => {
+    renderAt("/more");
+    const name = screen.getByRole("heading", { level: 1 });
+    expect(name.className).toMatch(/line-clamp-2/);
+    expect(name.className).not.toMatch(/\btruncate\b/);
+  });
+});

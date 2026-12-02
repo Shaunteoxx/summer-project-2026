@@ -36,3 +36,16 @@ describe("RowValue", () => {
     expect(screen.getByText("$1,000,000,000.00").className).toMatch(/shrink-0/);
   });
 });
+
+describe("Row, when its value won't fit beside the title (ADR 0035, ticket 42)", () => {
+  it("lets the value drop to its own line instead of starving the title", () => {
+    const { container } = render(
+      <Row icon={Wallet} title="Appearance" value={<span>control</span>} onClick={() => {}} />
+    );
+    expect(container.firstChild.className).toMatch(/flex-wrap/);
+    const title = screen.getByText("Appearance");
+    // The title keeps a floor, so "Appearance" is never broken mid-word.
+    expect(title.parentElement.className).toMatch(/min-w-\[5rem\]/);
+    expect(screen.getByText("control").parentElement.className).toMatch(/ml-auto/);
+  });
+});

@@ -243,11 +243,11 @@ export default function MorePage() {
         <div className="pointer-events-none relative flex items-center gap-3.5 pr-4">
           <Avatar user={user} className="h-[54px] w-[54px] shrink-0" />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[19px] font-semibold tracking-[-0.02em]">
+            <h1 className="line-clamp-2 break-words text-[19px] font-semibold tracking-[-0.02em]">
               {user?.username ?? "Your Account"}
             </h1>
             {user?.email && (
-              <p className="mt-0.5 truncate text-meta text-ink-3">{user.email}</p>
+              <p className="mt-0.5 line-clamp-2 break-words text-meta text-ink-3">{user.email}</p>
             )}
           </div>
           <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />

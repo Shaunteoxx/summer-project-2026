@@ -591,13 +591,18 @@ export default function BudgetPeriodSheet({ open, onClose }) {
                           </div>
                         ) : (
                           <div className="flex items-center justify-between gap-2 text-sm">
-                            <span className="min-w-0 flex-1 truncate">
-                              {formatPeriodLabel(p)}
-                            </span>
-                            <span className="num shrink-0 text-[12px] text-ink-3">
-                              {p.days} days
-                              {p.savings > 0 ? ` · ${formatMoney(p.savings)}` : ""}
-                            </span>
+                            {/* Dates wrap to two lines; the totals follow them,
+                                or take a line of their own when they're too
+                                wide to share (ADR 0035). */}
+                            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+                              <span className="min-w-[6rem] flex-1 line-clamp-2 break-words">
+                                {formatPeriodLabel(p)}
+                              </span>
+                              <span className="num ml-auto text-[12px] text-ink-3">
+                                {p.days} days
+                                {p.savings > 0 ? ` · ${formatMoney(p.savings)}` : ""}
+                              </span>
+                            </div>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(p.id)}
