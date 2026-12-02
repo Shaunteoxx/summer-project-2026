@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 
 import AddTransactionSheet from "@/components/AddTransactionSheet";
 import { addTransaction } from "@/api/endpoints";
+import { emptyForm } from "@/lib/entryDraft";
 
 vi.mock("@/hooks/useToast", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), show: vi.fn() }),
@@ -101,6 +102,44 @@ const expectOn = (name) => {
   expect(button).toBeEnabled();
   expect(button).not.toHaveAttribute("aria-disabled");
 };
+
+// ADR 0037: a switch of type keeps Repeat Monthly and drops a failed save's message.
+describe("switching type with Repeat Monthly", () => {
+  const repeatSwitch = () => screen.getByRole("switch", { name: /Repeat Monthly/ });
+
+  it("keeps Repeat Monthly through a switch to Income and back", async () => {
+    const user = userEvent.setup();
+    open();
+    await user.click(repeatSwitch());
+    expect(repeatSwitch()).toBeChecked();
+
+    await user.click(screen.getByRole("button", { name: "Income" }));
+    expect(repeatSwitch()).toBeChecked();
+
+    await user.click(screen.getByRole("button", { name: "Expense" }));
+    expect(repeatSwitch()).toBeChecked();
+  });
+
+  it.each([
+    ["expense", "Income"],
+    ["income", "Expense"],
+  ])("after a failed %s save, keeps Repeat Monthly and clears the old message on a switch", async (from, to) => {
+    const user = userEvent.setup();
+    const restore = {
+      form: { ...emptyForm(""), amount: "12", category: "F & B" },
+      message: "Couldn't save. Try again.",
+      repeat: true,
+    };
+    open({ type: from, restore });
+    expect(screen.getByText("Couldn't save. Try again.")).toBeInTheDocument();
+    expect(repeatSwitch()).toBeChecked();
+
+    await user.click(screen.getByRole("button", { name: to }));
+
+    expect(screen.queryByText("Couldn't save. Try again.")).not.toBeInTheDocument();
+    expect(repeatSwitch()).toBeChecked();
+  });
+});
 
 describe("the submit button says what's missing", () => {
   it("is off and asks for an amount while there is none", () => {

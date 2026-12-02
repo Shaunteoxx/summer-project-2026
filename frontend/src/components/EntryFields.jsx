@@ -260,6 +260,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
         </div>
 
         {useGrid ? (
+          <>
           <div
             className={`grid grid-cols-5 gap-x-1 gap-y-2 ${
               error ? "rounded-sm ring-2 ring-negative ring-offset-4 ring-offset-surface" : ""
@@ -311,6 +312,18 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
               );
             })}
           </div>
+          {/* The tiles clamp a long name, so the chosen one is written out
+              here in full (ADR 0039). The line is always there, empty until a
+              pick, so the first pick moves nothing below it. Decorative: the
+              tile already announces its name and that it is pressed. */}
+          <p
+            id={`${idPrefix}-category-name`}
+            aria-hidden="true"
+            className="line-clamp-2 min-h-4 break-words text-center text-[12px] font-medium leading-4 text-ink-2"
+          >
+            {!picker.showNew && selectedCategory ? selectedCategory.name : ""}
+          </p>
+          </>
         ) : (
           /* Past two rows the grid stops paying for itself: it costs a row of
              81px per six categories, and at that size the icon has stopped
@@ -542,7 +555,7 @@ export function AccountOptions({ type, choice, value, onChange, onClose }) {
               onClose();
             }}
             aria-pressed={selected}
-            className={`flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2 ${
+            className={`flex min-h-11 max-w-full items-center gap-2 rounded-full border px-3 py-1 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2 ${
               selected
                 ? "border-transparent"
                 : "border-hairline-strong bg-surface text-ink-2 hover:bg-surface-3 active:bg-hairline-strong"
@@ -550,7 +563,7 @@ export function AccountOptions({ type, choice, value, onChange, onClose }) {
             style={selected ? { backgroundColor: `${a.color}22`, borderColor: a.color } : undefined}
           >
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: a.color }} />
-            {a.name}
+            <span className="min-w-0 line-clamp-2 break-words">{a.name}</span>
           </button>
         );
       })}
