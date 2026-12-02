@@ -37,6 +37,25 @@ beforeEach(() => {
   removeCategory.mockReset().mockResolvedValue({});
 });
 
+describe("the type control", () => {
+  const pill = (group) => group.querySelector(':scope > span[aria-hidden="true"]');
+
+  it("uses the shared sliding pill, 44px segments, and keeps aria-pressed", async () => {
+    const user = userEvent.setup();
+    const sheet = show();
+    const group = sheet.getByRole("group", { name: "Category type" });
+    expect(pill(group)).not.toBeNull();
+    expect(pill(group).style.transform).toBe("none");
+
+    const income = sheet.getByRole("button", { name: "Income" });
+    expect(income).toHaveAttribute("aria-pressed", "false");
+    expect(income).toHaveClass("min-h-11");
+    await user.click(income);
+    expect(income).toHaveAttribute("aria-pressed", "true");
+    expect(pill(group).style.transform).toMatch(/translateX/);
+  });
+});
+
 describe("managing your own categories", () => {
   it("explains itself in two short lines (ADR 0036)", () => {
     const sheet = show();

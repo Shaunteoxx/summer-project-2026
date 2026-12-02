@@ -388,3 +388,21 @@ describe("focus across the sheet's inner views", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit Rent" }));
   });
 });
+
+describe("the How often control", () => {
+  it("uses the shared sliding pill, 44px segments, and keeps aria-pressed", async () => {
+    const user = userEvent.setup();
+    const sheet = await startNew(user);
+    const group = sheet.getByRole("group", { name: "How often" });
+    const pill = () => group.querySelector(':scope > span[aria-hidden="true"]');
+    expect(pill()).not.toBeNull();
+    expect(pill().style.transform).toBe("none");
+
+    const weekly = sheet.getByRole("button", { name: "Weekly" });
+    expect(weekly).toHaveAttribute("aria-pressed", "false");
+    expect(weekly).toHaveClass("min-h-11");
+    await user.click(weekly);
+    expect(weekly).toHaveAttribute("aria-pressed", "true");
+    expect(pill().style.transform).toMatch(/translateX/);
+  });
+});

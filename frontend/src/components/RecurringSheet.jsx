@@ -11,6 +11,7 @@ import {
 
 import AmountCalculator from "@/components/AmountCalculator";
 import BottomSheet from "@/components/BottomSheet";
+import SegmentPill from "@/components/SegmentPill";
 import ConfirmRemove from "@/components/ConfirmRemove";
 import {
   AccountOptions,
@@ -377,8 +378,9 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
             <div
               role="group"
               aria-label="How often"
-              className="grid grid-cols-2 gap-0.5 rounded-md bg-surface-2 p-[3px]"
+              className="relative grid grid-cols-2 gap-0.5 rounded-md bg-surface-2 p-[3px]"
             >
+              <SegmentPill index={form.frequency === "weekly" ? 1 : 0} count={2} />
               {[
                 { value: "monthly", label: "Monthly" },
                 { value: "weekly", label: "Weekly" },
@@ -391,9 +393,9 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                     setDayPickerOpen(false);
                   }}
                   aria-pressed={form.frequency === opt.value}
-                  className={`min-h-[44px] rounded-[9px] text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  className={`relative min-h-11 rounded-[9px] text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     form.frequency === opt.value
-                      ? "bg-surface font-semibold text-ink shadow-card"
+                      ? "font-semibold text-ink"
                       : "font-medium text-ink-3 hover:text-ink-2 active:opacity-60"
                   }`}
                 >
