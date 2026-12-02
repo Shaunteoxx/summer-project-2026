@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/useToast";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { cn, formatMoney } from "@/lib/utils";
 import { formatPeriodLabel } from "@/lib/period";
+import { CONTAINER, fitCss } from "@/lib/fit";
 import { emitTour } from "@/tour/signals";
 import { fadeUp } from "@/animations/variants";
 
@@ -91,8 +92,8 @@ export default function SavingsGoalCard({
                 caption underneath, verdict and Edit on the right. The verdict
                 used to sit on its own row under the bar, which cost the card a
                 whole line to say two words. */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
+            <div className="flex flex-wrap items-start justify-between gap-x-3">
+              <div className="min-w-[7rem] flex-1 basis-[7rem]">
                 <h2 className="text-[15px] font-semibold tracking-[-0.015em]">
                   Savings Target
                 </h2>
@@ -131,8 +132,15 @@ export default function SavingsGoalCard({
 
             {/* Covered of target, so the pair reads as progress rather than
                 asking you to compare the figure against the bar. */}
-            <div className="mt-3 flex items-baseline gap-1.5">
-              <span className="num text-[26px] font-medium">{formatMoney(covered)}</span>
+            <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5" style={CONTAINER}>
+              {/* Steps down to 12px, then "of …" drops to its own line (ADR
+                  0035): a long amount is never cut. */}
+              <span
+                className="num font-medium"
+                style={{ fontSize: fitCss(formatMoney(covered), { max: 26 }) }}
+              >
+                {formatMoney(covered)}
+              </span>
               <span className="text-[13px] text-ink-3">of {formatMoney(target)}</span>
             </div>
 

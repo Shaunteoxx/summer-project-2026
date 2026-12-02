@@ -1,4 +1,5 @@
 import { useReducedMotion } from "framer-motion";
+import { shortMoney } from "@/lib/fit";
 import {
   ComposedChart,
   Bar,
@@ -80,7 +81,7 @@ export default function DailySpendingChart({
           fontSize={12}
           width={48}
           stroke={colors.axis}
-          tickFormatter={(v) => `$${v}`}
+          tickFormatter={shortMoney}
         />
         <Tooltip
           cursor={{ fill: colors.cursor }}

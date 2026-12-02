@@ -10,6 +10,7 @@ import {
 } from "recharts";
 
 import { formatMoney } from "@/lib/utils";
+import { shortMoney } from "@/lib/fit";
 
 /**
  * Saved-vs-Spent monthly bars for the History view. Split out of StatsPage and
@@ -35,7 +36,7 @@ export default function StatsBarChart({ data, colors }) {
           fontSize={12}
           width={48}
           stroke={colors.axis}
-          tickFormatter={(v) => `$${v}`}
+          tickFormatter={shortMoney}
         />
         <Tooltip
           formatter={(v) => formatMoney(v)}

@@ -157,6 +157,12 @@ export default function StatsPage() {
     };
   }, [attempt]);
 
+  const tilesWide =
+    lens === "all" &&
+    [lifetime?.earned, lifetime?.spent, lifetime?.saved].some(
+      (v) => formatMoney(v ?? 0).length > 11
+    );
+
   const retryHistory = () => {
     setLoading(true);
     setTxnFailed(false);
@@ -380,7 +386,10 @@ export default function StatsPage() {
               variants={staggerContainer(0.1, 0.05)}
               initial="initial"
               animate="animate"
-              className="grid grid-cols-2 gap-3"
+              // Two across until an amount is too wide for half the row, then
+              // one (ADR 0035: amounts are never cut). At 320px a tile has
+              // room for about eleven characters at 16px.
+              className={`grid gap-3 ${tilesWide ? "grid-cols-1" : "grid-cols-2"}`}
               data-tour="history.tiles"
             >
               {lens === "all" ? (
@@ -505,9 +514,9 @@ export default function StatsPage() {
                           animate={{ opacity: 1, height: "auto" }}
                           exit={{ opacity: 0, height: 0 }}
                           transition={{ duration: 0.25 }}
-                          className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-[13px] last:border-b-0"
+                          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-hairline px-4 py-[13px] last:border-b-0"
                         >
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1 basis-[8rem]">
                             <p className="text-[15px] font-medium tracking-[-0.01em]">
                               {monthName(m.month)} {m.year}
                             </p>
@@ -536,7 +545,7 @@ export default function StatsPage() {
                               </span>
                             </p>
                           </div>
-                          <div className="shrink-0 text-right">
+                          <div className="ml-auto shrink-0 text-right">
                             {/* A month inside a term whose share we can't price
                                 — see `unpriced` above. A red deficit would be
                                 the artefact of an allowance this view can't

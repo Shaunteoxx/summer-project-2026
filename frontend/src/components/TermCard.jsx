@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { cn, formatMoney, monthName } from "@/lib/utils";
 import { formatDay } from "@/lib/period";
+import { CONTAINER, fitCss } from "@/lib/fit";
 
 /**
  * Where the whole allowance stands, as opposed to the month drawn from it.
@@ -39,6 +40,10 @@ export default function TermCard({ term, current, cycles = [] }) {
         isCurrent: c.start === current.start,
       };
     });
+  // Three across until the amounts get too wide for a third of the card; then
+  // two, then one (ADR 0035: an amount is never cut). 13px digits are ~8px.
+  const widest = Math.max(0, ...months.map((m) => formatMoney(m.amount).length));
+  const monthCols = widest <= 9 ? "grid-cols-3" : widest <= 12 ? "grid-cols-2" : "grid-cols-1";
   const hasProjected = months.some((m) => m.projected);
 
   return (
@@ -62,10 +67,11 @@ export default function TermCard({ term, current, cycles = [] }) {
           {formatDay(term.end, { withYear: true })}
         </p>
 
-        <div className="mt-3 flex items-baseline gap-1.5">
+        <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5" style={CONTAINER}>
           <span
+            style={{ fontSize: fitCss(formatMoney(left), { max: 26 }) }}
             className={cn(
-              "num text-[26px] font-medium",
+              "num font-medium",
               left < 0 ? "text-negative" : "text-ink"
             )}
           >
@@ -112,7 +118,7 @@ export default function TermCard({ term, current, cycles = [] }) {
                 figure, and printed one per row that reads as padding rather
                 than as information. Three across puts a six-month allowance in
                 two rows and a year-long one in four. */}
-            <div className="mt-3.5 grid grid-cols-3 gap-2 border-t border-hairline pt-3.5">
+            <div className={`mt-3.5 grid ${monthCols} gap-2 border-t border-hairline pt-3.5`}>
               {months.map((m) => (
                 <div
                   key={m.start}

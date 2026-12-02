@@ -1,9 +1,8 @@
-import { Fragment } from "react";
-
 import DonutChart from "@/components/DonutChart";
 import AnimatedNumber from "@/components/AnimatedNumber";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatMoney } from "@/lib/utils";
+import { CONTAINER, fitCss, fitSize } from "@/lib/fit";
 
 /**
  * Saved vs spent — a 104px ring on the left, the figures written out in a
@@ -56,17 +55,22 @@ export default function SavedVsSpentCard({
     .map(([name, value, fill]) => ({ name, value, fill }))
     .filter((s) => s.value > 0);
   const split = slices.length > 1;
+  // One size for every figure in the column, set by the widest, so a short
+  // amount never sits at a different size from the long one above it.
+  const widest = [...legend.map(([, v]) => formatMoney(v)), total != null ? formatMoney(total) : ""].reduce(
+    (a, b) => (b.length > a.length ? b : a),
+    ""
+  );
   // The headline fraction. Off the spendable budget once a target exists, which
   // is the base Home divides by — see the note on `spendable` in TrackerPage.
   const ringPercent = hasReserve ? percentLeft : percentageSaved;
   const ringLabel = hasReserve ? "Left" : "Unspent";
   const overspent = overBy > 0;
   const overText = formatMoney(overBy);
-  // The amount is never cut: it steps down to 12px, and past what the ring's
-  // centre can hold it moves to its own line under the card (ADR 0035).
-  const overSize =
-    overText.length <= 7 ? "text-[18px]" : overText.length <= 9 ? "text-[15px]" : "text-[12px]";
-  const overFits = overText.length <= 10;
+  // The amount is never cut: it steps down to 12px inside the ring, and past
+  // what the ring's centre can hold it moves to its own line (ADR 0035).
+  const overSize = fitSize(overText, 72, 18);
+  const overFits = overSize !== null;
 
   return (
     <Card>
@@ -107,7 +111,10 @@ export default function SavedVsSpentCard({
                 {overspent ? (
                   <>
                     {overFits && (
-                      <span className={`num ${overSize} font-medium leading-none`}>
+                      <span
+                        className="num font-medium leading-none"
+                        style={{ fontSize: overSize }}
+                      >
                         {overText}
                       </span>
                     )}
@@ -134,30 +141,28 @@ export default function SavedVsSpentCard({
                 ellipsises and an auto-width amount that never does — keep the
                 amounts aligned in a column while the labels give way first, so
                 a long label or a large font can't push a figure off the card. */}
-            <div className="min-w-0 flex-1">
-            <dl className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-[12px] gap-y-[4px]">
+            <div className="min-w-0 flex-1" style={CONTAINER}>
+            <dl className="flex flex-col gap-y-[6px]">
               {/* Labels truncate rather than wrap — the column can get very
                   narrow at a large font — so the amount beside them is never
                   pushed down or off. The period they cover is in the header. */}
               {legend.map(([label, value, swatch]) => (
-                <Fragment key={label}>
-                  <dt className="flex min-w-0 items-center gap-[6px]">
-                    <span
-                      className="h-[9px] w-[9px] shrink-0 rounded-[3px]"
-                      style={{ background: swatch }}
-                      aria-hidden="true"
-                    />
-                    <span className="truncate text-[12px] text-ink-2">{label}</span>
-                  </dt>
-                  <dd className="num shrink-0 text-right text-[16px] font-medium text-ink">
+                <Row
+                  key={label}
+                  label={label}
+                  swatch={swatch}
+                  amount={
                     <AnimatedNumber
                       value={value}
                       prefix="$"
                       decimals={2}
                       memoryKey={`tracker.legend.${label}`}
                     />
-                  </dd>
-                </Fragment>
+                  }
+                  text={widest}
+                  max={16}
+                  className="font-medium text-ink"
+                />
               ))}
               {/* The denominator, printed. The ring reads "77% Unspent" and
                   the two tiles at the foot of the page read "% of allowance" —
@@ -176,28 +181,25 @@ export default function SavedVsSpentCard({
               {total != null && (
                 <>
                   <div
-                    className="col-span-2 mt-[8px] border-t border-hairline"
+                    className="mt-[2px] border-t border-hairline"
                     aria-hidden="true"
                   />
-                  <dt className="flex min-w-0 items-center gap-[6px]">
-                    {/* Holds the swatch column open so all three labels line
-                        up; the total isn't a slice, so it has no colour. */}
-                    <span className="h-[9px] w-[9px] shrink-0" aria-hidden="true" />
-                    <span
-                      data-measure="donut-total-label"
-                      className="truncate text-[12px] text-ink-3"
-                    >
-                      {totalLabel}
-                    </span>
-                  </dt>
-                  <dd className="num shrink-0 text-right text-[13px] font-medium text-ink-2">
-                    <AnimatedNumber
-                      value={total}
-                      prefix="$"
-                      decimals={2}
-                      memoryKey="tracker.total"
-                    />
-                  </dd>
+                  <Row
+                    label={totalLabel}
+                    measure="donut-total-label"
+                    amount={
+                      <AnimatedNumber
+                        value={total}
+                        prefix="$"
+                        decimals={2}
+                        memoryKey="tracker.total"
+                      />
+                    }
+                    text={widest}
+                    max={13}
+                    labelClass="text-ink-3"
+                    className="font-medium text-ink-2"
+                  />
                 </>
               )}
             </dl>
@@ -232,5 +234,38 @@ export default function SavedVsSpentCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * One label and its amount. The label wraps to two lines before it gives up
+ * anything; the amount steps down to 12px as the column narrows, and when even
+ * that leaves the label less than a word the amount drops to its own line
+ * (ADR 0035). `swatch` is the legend colour; the total row has none and keeps
+ * the gap so the labels line up.
+ */
+function Row({ label, swatch, amount, text, max, className, labelClass = "text-ink-2", measure }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-[8px] gap-y-[1px]">
+      <dt className="flex min-w-[4.25rem] flex-1 basis-[4.25rem] items-baseline gap-[6px]">
+        <span
+          className="h-[9px] w-[9px] shrink-0 self-center rounded-[3px]"
+          style={swatch ? { background: swatch } : undefined}
+          aria-hidden="true"
+        />
+        <span
+          data-measure={measure}
+          className={`line-clamp-2 min-w-0 break-words text-[12px] leading-[1.25] ${labelClass}`}
+        >
+          {label}
+        </span>
+      </dt>
+      <dd
+        className={`num ml-auto shrink-0 text-right ${className}`}
+        style={{ fontSize: fitCss(text, { max, reserve: 76 }) }}
+      >
+        {amount}
+      </dd>
+    </div>
   );
 }

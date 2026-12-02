@@ -615,3 +615,22 @@ describe("when the monthly history fails to load", () => {
     expect(screen.queryByText("Couldn't Load Your History")).not.toBeInTheDocument();
   });
 });
+
+describe("amounts too wide for two tiles across", () => {
+  const tiles = () => screen.getByText("Total Earned").closest("[data-tour='history.tiles']");
+
+  it("keeps two across for ordinary totals", async () => {
+    fetchAllSummaries.mockResolvedValue([summary(2026, 1, 1000, 200)]);
+    fetchLifetimeSavings.mockResolvedValue(lifetime(1000, 200));
+    await show();
+    expect(tiles().className).toMatch(/grid-cols-2/);
+  });
+
+  it("goes one across, whole, rather than cutting a huge total", async () => {
+    fetchAllSummaries.mockResolvedValue([summary(2026, 1, 830000000, 200)]);
+    fetchLifetimeSavings.mockResolvedValue(lifetime(830000000, 723703703.4));
+    await show();
+    expect(tiles().className).toMatch(/grid-cols-1/);
+    expect(screen.getByText("Total Earned").previousSibling).toHaveTextContent("$830,000,000.00");
+  });
+});

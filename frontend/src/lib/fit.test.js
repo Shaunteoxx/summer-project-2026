@@ -1,0 +1,37 @@
+import { describe, it, expect } from "vitest";
+import { fitSize, fitCss, shortMoney, AMOUNT_FLOOR } from "@/lib/fit";
+
+describe("fitSize", () => {
+  it("keeps the full size when the amount fits", () => {
+    expect(fitSize("$12.50", 80, 22)).toBe(22);
+  });
+  it("steps down as the amount grows", () => {
+    expect(fitSize("$4,900.00", 80, 22)).toBe(14);
+  });
+  it("never goes below 12px: it says so with null instead", () => {
+    expect(fitSize("$123,456,789.10", 80, 22)).toBeNull();
+    expect(AMOUNT_FLOOR).toBe(12);
+  });
+});
+
+describe("fitCss", () => {
+  it("floors at 12px and caps at the design size", () => {
+    expect(fitCss("$1,162.75", { max: 16, reserve: 64 })).toBe(
+      "clamp(12px, calc((100cqw - 64px) / 5.40), 16px)"
+    );
+  });
+});
+
+describe("shortMoney (chart axes)", () => {
+  it.each([
+    [0, "$0"],
+    [950, "$950"],
+    [1000, "$1K"],
+    [1500, "$1.5K"],
+    [95000000, "$95M"],
+    [380000000, "$380M"],
+    [999960, "$1M"],
+    [2500000000, "$2.5B"],
+    [-1200, "-$1.2K"],
+  ])("%s reads %s", (n, text) => expect(shortMoney(n)).toBe(text));
+});
