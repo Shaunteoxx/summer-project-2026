@@ -498,7 +498,7 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                         type="button"
                         onClick={() => startEditing(rule)}
                         aria-label={`Edit ${rule.description}`}
-                        aria-describedby={`rule-${rule.id}-amount rule-${rule.id}-meta${rule.paused ? ` rule-${rule.id}-state` : ""}`}
+                        aria-describedby={`rule-${rule.id}-amount rule-${rule.id}-meta`}
                         className="-m-1 min-w-0 flex-1 rounded-sm p-1 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {/* The description keeps 8.5rem, about as narrow as it reads. The
@@ -521,12 +521,15 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                           {describeSchedule(rule)} · {rule.category}
                           {account && <> · {account.name}</>}
                           {rule.paused && (
-                            <span
-                              id={`rule-${rule.id}-state`}
+                            <>
+                              {/* Read aloud as before: "… · Paused". */}
+                              <span className="sr-only"> · </span>
+                              <span
                               className="ml-1.5 inline-block rounded-xs bg-surface-2 px-1.5 py-[3px] align-baseline text-[12px] font-medium leading-none text-ink-2"
                             >
                               Paused
-                            </span>
+                              </span>
+                            </>
                           )}
                         </span>
                       </button>
