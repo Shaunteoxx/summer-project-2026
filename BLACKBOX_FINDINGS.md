@@ -119,9 +119,8 @@ category.
 `/api/auth/home` return `"lapsed"` or `"none"`.
 - Test: `periods.blackbox.test.js` — "the streak names a lapsed period the way
   /api/period and home do".
-- **Ask before changing this.** It may be deliberate, and the frontend
-  (`StreakCard`) may compare against `"inactive"`. If it is deliberate, delete
-  the test instead.
+- **Decided:** align it — see `docs/adr/0001-one-vocabulary-for-period-status.md`.
+  `StreakCard` compares against `"inactive"` and must change with it.
 
 ## Noticed but not pinned by a test
 
@@ -144,13 +143,13 @@ bug already fixed. Expected: an empty-this-month message that does not treat
 the user as new. Reproduce with the `termOpts` fixture in
 `frontend/src/blackbox/pages.blackbox.test.jsx`.
 
-### 13. Month mode on the 1st greets an existing user as new — *ask*
+### 13. Month mode on the 1st greets an existing user as new — decided, ADR 0002
 Home shows "Welcome" (not "Welcome back") and the "Nothing Logged Yet" state to
 someone with months of history. Shaun's report was limited to period mode, so
 this was left alone. Ask whether month mode should show last month's recent
 entries or a "new month" message instead.
 
-### 14. A one-month term starting on the 31st ends on the 27th — *ask*
+### 14. A one-month term starting on the 31st ends on the 27th — decided, ADR 0003
 `termEnd("2026-01-31", 1)` is `2026-02-27`: 28 days, and the 28th is outside
 the term. It follows from "the day before the same date N months on" with the
 date clamped. The client mirrors the server, so both agree. Ask what the end
@@ -158,7 +157,7 @@ should be before changing either `backend/lib/period.js` or
 `frontend/src/lib/period.js` — they must stay identical (a black-box test
 cross-checks them).
 
-### 15. Income logged late re-grades earlier days — *ask*
+### 15. Income logged late re-grades earlier days — decided, ADR 0004
 The daily budget uses the whole period's income, whenever it was logged, so
 income added on the 20th can turn a broken day on the 5th into a win. This
 matches the README and is pinned by "uses the whole period's income, whenever
