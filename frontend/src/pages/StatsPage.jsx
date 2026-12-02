@@ -7,6 +7,8 @@ import SpendingTabs from "@/components/SpendingTabs";
 import AnimatedNumber from "@/components/AnimatedNumber";
 import DailySpendingCard from "@/components/DailySpendingCard";
 import EmptyState from "@/components/EmptyState";
+import LoadFailed from "@/components/LoadFailed";
+import { failureReason } from "@/lib/failure";
 import SegmentPill from "@/components/SegmentPill";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -110,6 +112,9 @@ export default function StatsPage() {
   const [lifetime, setLifetime] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
+  // Why the calendar's transactions didn't load (false while they did). Kept
+  // apart from "no spending": a failed request says nothing about the days.
+  const [txnFailed, setTxnFailed] = useState(false);
   const [showAllMonths, setShowAllMonths] = useState(false);
   // "all" totals everything into one set of figures; "months" keeps the
   // per-month lens the page has always had.
@@ -132,11 +137,15 @@ export default function StatsPage() {
         // The calendar needs the transactions themselves to show what a day
         // went on, so this fetches its whole window. Failing here costs the
         // calendar, not the page.
-        const txns = await fetchTransactions({
-          start: span.start,
-          end: span.end,
-        }).catch(() => []);
-        if (!cancelled) setTransactions(txns);
+        try {
+          const txns = await fetchTransactions({
+            start: span.start,
+            end: span.end,
+          });
+          if (!cancelled) setTransactions(txns);
+        } catch (err) {
+          if (!cancelled) setTxnFailed(failureReason(err));
+        }
       })
       .catch(() => toast.error("Couldn't load your monthly history. Please try again."))
       .finally(() => !cancelled && setLoading(false));
@@ -145,6 +154,15 @@ export default function StatsPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const retryTransactions = () => {
+    const span = calendarSpan(summaries, localToday());
+    if (!span) return;
+    setTxnFailed(false);
+    fetchTransactions({ start: span.start, end: span.end })
+      .then(setTransactions)
+      .catch((err) => setTxnFailed(failureReason(err)));
+  };
 
   // This list includes the month currently running, and that row is not like
   // the others: its rate divides money not yet spent by the month's budget, so
@@ -418,7 +436,13 @@ export default function StatsPage() {
           {/* Every day you've tracked. No budgets here on purpose: this spans
               months with different targets, so a verdict would have to pick one
               to judge against. The Tracker does that job for one period. */}
-          {historySpan && (
+          {historySpan && txnFailed ? (
+            <LoadFailed
+              title="Couldn't Load Your Daily Spending"
+              reason={txnFailed}
+              onRetry={retryTransactions}
+            />
+          ) : historySpan && (
             <DailySpendingCard
               transactions={transactions}
               period={historySpan}

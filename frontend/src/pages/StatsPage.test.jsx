@@ -226,6 +226,48 @@ describe("the daily calendar", () => {
     expect(screen.getByText("Total Earned")).toBeInTheDocument();
   });
 
+  it("says it couldn't load, rather than that nothing is logged", async () => {
+    fetchAllSummaries.mockResolvedValue(threeMonths);
+    fetchTransactions.mockRejectedValue(new Error("nope"));
+    await show();
+
+    expect(await screen.findByText("Couldn't Load Your Daily Spending")).toBeInTheDocument();
+    expect(screen.getByText("Check your connection and try again.")).toBeInTheDocument();
+    expect(screen.queryByText(/No spending logged yet/)).not.toBeInTheDocument();
+  });
+
+  it("calls a rate-limited request busy, not empty", async () => {
+    fetchAllSummaries.mockResolvedValue(threeMonths);
+    fetchTransactions.mockRejectedValue({ response: { status: 429 } });
+    await show();
+
+    expect(await screen.findByText("The server is busy. Try again in a moment.")).toBeInTheDocument();
+    expect(screen.queryByText(/No spending logged yet/)).not.toBeInTheDocument();
+  });
+
+  it("still says nothing is logged when the request succeeds with no spending", async () => {
+    fetchAllSummaries.mockResolvedValue(threeMonths);
+    fetchTransactions.mockResolvedValue([]);
+    await show();
+
+    expect(await screen.findByText(/No spending logged yet/)).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't Load Your Daily Spending")).not.toBeInTheDocument();
+  });
+
+  it("Try Again fetches the transactions and shows the calendar", async () => {
+    fetchAllSummaries.mockResolvedValue(threeMonths);
+    fetchTransactions.mockRejectedValueOnce(new Error("nope"));
+    fetchTransactions.mockResolvedValue([txn("2026-03-04", 42, "Transport")]);
+    await show();
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Try Again" }));
+
+    expect(await screen.findByLabelText(/^4 Mar: spent/)).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't Load Your Daily Spending")).not.toBeInTheDocument();
+    expect(fetchAllSummaries).toHaveBeenCalledTimes(1);
+  });
+
   it("is left out entirely when there's no history", async () => {
     fetchAllSummaries.mockResolvedValue([]);
     renderPage();
