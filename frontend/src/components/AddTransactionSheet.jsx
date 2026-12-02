@@ -186,8 +186,14 @@ export default function AddTransactionSheet({
       switched ? { ...current, category: "", paidBack: "", paidBackAccountId: "" } : seed
     );
     setErrors({});
-    setFormError(restore?.message ?? "");
-    setRepeat(restore?.repeat ?? false);
+    // A switch keeps Repeat Monthly and the form on screen (ADR 0037): the old
+    // failure's message is gone, and the reopening's repeat is no longer the one shown.
+    if (switched) {
+      setFormError("");
+    } else {
+      setFormError(restore?.message ?? "");
+      setRepeat(restore?.repeat ?? false);
+    }
     // Held since the last save so a double tap on the closing sheet can't log
     // the entry twice; a fresh open is where it's let go.
     setSubmitting(false);
