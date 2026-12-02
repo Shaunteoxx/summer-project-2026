@@ -57,7 +57,8 @@ const payload = (over = {}) => ({
 /** The [in, out] cells of the row whose label matches. */
 const cellsFor = (label) => {
   const row = screen.getByText(label).closest("li, div");
-  const kids = [...row.children];
+  // The two figures sit in one wrapper, so they wrap under the name together.
+  const kids = [...row.lastElementChild.children];
   return kids.slice(-2).map((n) => n.textContent);
 };
 
@@ -75,6 +76,14 @@ beforeEach(() => {
   mockHasAccounts = true;
   fetchAccountTotals.mockReset().mockResolvedValue(payload());
 });
+
+// The term-mode funding sentence (ADR 0036), as one string.
+const sentence = () => {
+  const p = [...document.querySelectorAll("p")].find((el) =>
+    /reserved/.test(el.textContent)
+  );
+  return p ? p.textContent.replace(/\s+/g, " ").trim() : null;
+};
 
 describe("account activity", () => {
   it("splits each account into what came in and what went out", async () => {
@@ -250,7 +259,7 @@ describe("a funded term cycle", () => {
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     expect(screen.getByText("$1,000.00")).toBeInTheDocument();
-    expect(screen.getByText(/in from Allowance\. Minus/)).toBeInTheDocument();
+    expect(sentence()).toBe("$1,000.00 from Allowance − $200.00 reserved − $448.00 spent = $352.00 left.");
   });
 
   it("names two sources, and counts the rest past that", async () => {
@@ -259,13 +268,15 @@ describe("a funded term cycle", () => {
 
     fetchAccountTotals.mockResolvedValue(withSources(["Allowance", "Gifts"]));
     const { unmount } = await openCard();
-    expect(await screen.findByText(/in from Allowance and Gifts\./)).toBeInTheDocument();
+    await screen.findByText("Trust");
+    expect(sentence()).toMatch(/^\$1,000\.00 from Allowance and Gifts − /);
     unmount();
 
     // A third name would push the sentence onto a third line at phone width.
     fetchAccountTotals.mockResolvedValue(withSources(["Allowance", "Gifts", "Job"]));
     await openCard();
-    expect(await screen.findByText(/in from Allowance and 2 others\./)).toBeInTheDocument();
+    await screen.findByText("Trust");
+    expect(sentence()).toMatch(/^\$1,000\.00 from Allowance and 2 others − /);
   });
 
   it("leaves the source off when nothing came in", async () => {
@@ -275,7 +286,7 @@ describe("a funded term cycle", () => {
     await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
-    expect(screen.getByText(/^in\. Minus/)).toBeInTheDocument();
+    expect(sentence()).toBe("$0.00 − $200.00 reserved − $448.00 spent = $352.00 left.");
   });
 
   it("states the whole subtraction, not two thirds of it", async () => {
@@ -285,10 +296,7 @@ describe("a funded term cycle", () => {
 
     // It used to narrate $1,000 minus $200 and then announce $352, leaving the
     // reader to find the missing $448 in the Out column above.
-    expect(
-      screen.getByText(/Minus \$200\.00 reserved and \$448\.00 spent/)
-    ).toBeInTheDocument();
-    expect(screen.getByText("$352.00")).toBeInTheDocument();
+    expect(sentence()).toContain("− $200.00 reserved − $448.00 spent = $352.00 left.");
   });
 
   it("says how far over budget you are when the cycle is overspent", async () => {
@@ -311,8 +319,7 @@ describe("a funded term cycle", () => {
     await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
-    expect(screen.getByText(/that's\s+over budget\./)).toBeInTheDocument();
-    expect(screen.getByText("$100.00")).toBeInTheDocument();
+    expect(sentence()).toBe("$1,000.00 from Allowance − $200.00 reserved − $900.00 spent = $100.00 over.");
   });
 
   it("counts spending, not the Out column, when transfers moved money", async () => {
@@ -331,7 +338,7 @@ describe("a funded term cycle", () => {
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     expect(cellsFor("Total")).toEqual(["$300.00", "$748.00"]);
-    expect(screen.getByText(/and \$448\.00 spent/)).toBeInTheDocument();
+    expect(sentence()).toContain("− $448.00 spent = ");
   });
 
   it("keeps the Total equal to the account rows, not the allowance", async () => {
@@ -383,9 +390,7 @@ describe("a funded term cycle", () => {
     await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
-    expect(
-      screen.getByText(/in from Allowance\. Minus \$200\.00 reserved and \$448\.00 spent/)
-    ).toBeInTheDocument();
+    expect(sentence()).toBe("$1,000.00 from Allowance − $200.00 reserved − $448.00 spent = $352.00 left.");
   });
 
   it("adds no sentence outside term mode", async () => {
@@ -393,7 +398,7 @@ describe("a funded term cycle", () => {
     await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
-    expect(screen.queryByText(/reserved and/)).not.toBeInTheDocument();
+    expect(sentence()).toBeNull();
   });
 });
 
@@ -449,6 +454,32 @@ describe("figures too wide for their column", () => {
     // 15 characters of 0.875rem type, 0.62em each.
     expect(card.style.getPropertyValue("--in-width")).toContain("8.1375rem");
     expect(card.style.getPropertyValue("--out-width")).toContain("8.1375rem");
+  });
+
+  // ADR 0035: an amount steps down to 12px and no further; past that the row
+  // gives it room (the name drops to its own line) instead.
+  it("never sizes a figure under 12px, and reserves the room for that", async () => {
+    fetchAccountTotals.mockResolvedValue(huge());
+    await openCard();
+    await waitFor(() => expect(screen.getByText("Total")).toBeInTheDocument());
+
+    expect(figure("$1,000,000,658.88").style.fontSize).toMatch(/^clamp\(0\.75rem,/);
+    const card = screen.getByTestId("account-columns");
+    // 15 characters of 0.75rem (12px) type, 0.66em each (room for a semibold total), plus 0.5rem between columns.
+    expect(card.style.getPropertyValue("--in-floor")).toBe("7.925rem");
+    expect(card.style.getPropertyValue("--out-floor")).toBe("7.925rem");
+  });
+
+  it("lets an account name wrap to two lines instead of cutting it to one", async () => {
+    fetchAccountTotals.mockResolvedValue(
+      payload({
+        accounts: [account({ id: "a1", name: "Bartholomew Joint Saving", spent: 5 })],
+      })
+    );
+    await openCard();
+    const name = await screen.findByText("Bartholomew Joint Saving");
+    expect(name).toHaveClass("line-clamp-2");
+    expect(name).not.toHaveClass("truncate");
   });
 
   it("keeps the type in rem, so it still follows the reader's text size", async () => {

@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fetchAccountTotals } from "@/api/endpoints";
 import { useAccounts } from "@/hooks/useAccounts";
 import { cn, figureUnits, fitText, formatMoney, localToday } from "@/lib/utils";
+import { CONTAINER } from "@/lib/fit";
 import { roundMoney } from "@/lib/calc";
 import { formatPeriodLabel } from "@/lib/period";
 import { fadeUp } from "@/animations/variants";
@@ -18,9 +19,20 @@ import { fadeUp } from "@/animations/variants";
 // shrunk figure never touches its neighbour.
 const FIGURE_REM = 0.875;
 const FIGURE_EM = 0.62;
+// ADR 0035: a figure steps down to 12px and no further. A column is never
+// narrower than its longest figure at that size (the floor); when the row can't
+// hold both floors and a readable name, the row wraps and the figures take their
+// own line under the name.
+const FLOOR_REM = 0.75;
+const NAME_MIN = "6.5rem";
+// Wider than FIGURE_EM: a semibold total is a little wider than a regular figure.
+const FLOOR_EM = 0.66;
+const floorWidth = (figures) =>
+  // + 0.5rem: the gap Figure keeps from the column before it.
+  `${+(Math.max(...figures.map(figureUnits)) * FLOOR_EM * FLOOR_REM + 0.5).toFixed(4)}rem`;
 const columnWidth = (base, figures) => {
   const needs = Math.max(...figures.map(figureUnits)) * FIGURE_EM * FIGURE_REM;
-  return `clamp(${base}px, ${+needs.toFixed(4)}rem, calc(50% - 36px))`;
+  return `clamp(${base}px, ${+needs.toFixed(4)}rem, calc(50cqw - 36px))`;
 };
 
 /**
@@ -122,6 +134,8 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
   const columns = {
     "--in-width": columnWidth(84, [...shown.map((a) => money(a.in)), formatMoney(totalIn)]),
     "--out-width": columnWidth(80, [...shown.map((a) => money(a.out)), formatMoney(totalOut)]),
+    "--in-floor": floorWidth([...shown.map((a) => money(a.in)), formatMoney(totalIn)]),
+    "--out-floor": floorWidth([...shown.map((a) => money(a.out)), formatMoney(totalOut)]),
   };
 
   return (
@@ -181,14 +195,16 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
           )}
         </div>
 
-          <div data-testid="account-columns" style={columns}>
-            <div className="mt-3 flex border-b border-hairline pb-2">
-              <span className="flex-1" />
-              <span className="w-[var(--in-width)] text-right text-overline uppercase text-ink-3">
-                In
-              </span>
-              <span className="w-[var(--out-width)] text-right text-overline uppercase text-ink-3">
-                Out
+          <div data-testid="account-columns" style={{ ...columns, ...CONTAINER }}>
+            <div className="mt-3 flex flex-wrap justify-end border-b border-hairline pb-2">
+              <span className="flex-1" style={{ minWidth: NAME_MIN }} />
+              <span className="flex shrink-0">
+                <span className="w-[max(var(--in-width),var(--in-floor))] text-right text-overline uppercase text-ink-3">
+                  In
+                </span>
+                <span className="w-[max(var(--out-width),var(--out-floor))] text-right text-overline uppercase text-ink-3">
+                  Out
+                </span>
               </span>
             </div>
 
@@ -201,14 +217,18 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
               )}
             </ul>
 
-            <div className="mt-1 flex border-t border-hairline pt-2.5">
-              <span className="min-w-0 flex-1 text-sm font-semibold">Total</span>
-              <Figure column="in" className="font-semibold text-positive">
-                {formatMoney(totalIn)}
-              </Figure>
-              <Figure column="out" className="font-semibold">
-                {formatMoney(totalOut)}
-              </Figure>
+            <div className="mt-1 flex flex-wrap justify-end border-t border-hairline pt-2.5">
+              <span className="flex-1 text-sm font-semibold" style={{ minWidth: NAME_MIN }}>
+                Total
+              </span>
+              <span className="flex shrink-0">
+                <Figure column="in" className="font-semibold text-positive">
+                  {formatMoney(totalIn)}
+                </Figure>
+                <Figure column="out" className="font-semibold">
+                  {formatMoney(totalOut)}
+                </Figure>
+              </span>
             </div>
           </div>
 
@@ -241,26 +261,18 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
               categories are capped at two names so it stays at two lines. */}
           {funding != null && (
             <p className="mt-3 border-t border-hairline pt-3 text-meta text-ink-3">
-              <b className="font-medium text-ink-2">{formatMoney(funding)}</b> in
-              {fundedBy.length > 0 && <> from {sourcesLabel(fundedBy)}</>}. Minus{" "}
-              {formatMoney(totals.reserved)} reserved and {formatMoney(totals.spent)}{" "}
-              spent,{" "}
+              <b className="font-medium text-ink-2">{formatMoney(funding)}</b>
+              {fundedBy.length > 0 && <> from {sourcesLabel(fundedBy)}</>} −{" "}
+              {formatMoney(totals.reserved)} reserved − {formatMoney(totals.spent)}{" "}
+              spent ={" "}
               {overspent ? (
-                <>
-                  that&apos;s{" "}
-                  <b className="font-semibold text-negative">
-                    {formatMoney(Math.abs(totals.leftToSpend))}
-                  </b>{" "}
-                  over budget.
-                </>
+                <b className="font-semibold text-negative">
+                  {formatMoney(Math.abs(totals.leftToSpend))} over.
+                </b>
               ) : (
-                <>
-                  that&apos;s{" "}
-                  <b className="font-medium text-ink-2">
-                    {formatMoney(totals.leftToSpend)}
-                  </b>{" "}
-                  left to spend.
-                </>
+                <b className="font-medium text-ink-2">
+                  {formatMoney(totals.leftToSpend)} left.
+                </b>
               )}
             </p>
           )}
@@ -281,24 +293,29 @@ function sourcesLabel([first, ...rest]) {
 
 function Row({ label, color, inAmt, outAmt }) {
   return (
-    <li className="flex py-2">
-      <span className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+    <li className="flex flex-wrap justify-end py-2">
+      <span
+        className="flex flex-1 items-center gap-2 text-sm"
+        style={{ minWidth: NAME_MIN }}
+      >
         {color && (
           <span
             className="h-[9px] w-[9px] shrink-0 rounded-[3px]"
             style={{ background: color }}
           />
         )}
-        <span className="truncate">{label}</span>
+        <span className="min-w-0 line-clamp-2 break-words">{label}</span>
       </span>
       {/* An em-dash rather than $0.00 where nothing came in: the column stays
           scannable instead of filling with zeroes that mean "not applicable". */}
-      <Figure column="in" className={inAmt ? "font-medium text-positive" : "text-ink-3"}>
-        {inAmt ? formatMoney(inAmt) : "—"}
-      </Figure>
-      <Figure column="out" className={outAmt ? "font-medium" : "text-ink-3"}>
-        {outAmt ? formatMoney(outAmt) : "—"}
-      </Figure>
+      <span className="flex shrink-0">
+        <Figure column="in" className={inAmt ? "font-medium text-positive" : "text-ink-3"}>
+          {inAmt ? formatMoney(inAmt) : "—"}
+        </Figure>
+        <Figure column="out" className={outAmt ? "font-medium" : "text-ink-3"}>
+          {outAmt ? formatMoney(outAmt) : "—"}
+        </Figure>
+      </span>
     </li>
   );
 }
@@ -309,14 +326,19 @@ function Figure({ column, className, children }) {
   return (
     <span
       className={cn(
-        "num shrink-0 text-right text-sm [container-type:inline-size]",
-        column === "in" ? "w-[var(--in-width)]" : "w-[var(--out-width)]",
+        "num shrink-0 pl-2 text-right text-sm [container-type:inline-size]",
+        column === "in"
+          ? "w-[max(var(--in-width),var(--in-floor))]"
+          : "w-[max(var(--out-width),var(--out-floor))]",
         className
       )}
     >
       <span
         className="block whitespace-nowrap"
-        style={fitText("figure", figureUnits(children), `${FIGURE_REM}rem`, { em: FIGURE_EM })}
+        style={fitText("figure", figureUnits(children), `${FIGURE_REM}rem`, {
+          em: FLOOR_EM,
+          min: `${FLOOR_REM}rem`,
+        })}
       >
         {children}
       </span>

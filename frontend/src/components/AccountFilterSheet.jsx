@@ -38,7 +38,7 @@ export default function AccountFilterSheet({ open, onClose, accounts, selectedId
                 ) : (
                   <Wallet className="h-4 w-4 shrink-0 text-ink-3" />
                 )}
-                <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                <span className="min-w-0 flex-1 line-clamp-2 break-words">{a.name}</span>
                 {selected && <Check className="h-4 w-4 shrink-0" />}
               </button>
             </li>

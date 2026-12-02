@@ -106,7 +106,7 @@ export default function AccountsSheet({ open, onClose }) {
                     className="h-3 w-3 shrink-0 rounded-[4px]"
                     style={{ background: a.color }}
                   />
-                  <span className="truncate text-sm font-medium">{a.name}</span>
+                  <span className="min-w-0 line-clamp-2 break-words text-sm font-medium">{a.name}</span>
                   {a.archived && (
                     <span className="shrink-0 rounded-xs bg-surface-2 px-1.5 py-[3px] text-[12px] font-medium text-ink-2">
                       Archived
