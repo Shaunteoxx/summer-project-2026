@@ -575,3 +575,43 @@ describe("a month funded by an allowance", () => {
     expect(screen.queryByText("From your allowance")).not.toBeInTheDocument();
   });
 });
+
+describe("when the monthly history fails to load", () => {
+  it("says it couldn't load, not that there are no months", async () => {
+    fetchAllSummaries.mockRejectedValue(new Error("nope"));
+    renderPage();
+
+    expect(await screen.findByText("Couldn't Load Your History")).toBeInTheDocument();
+    expect(screen.getByText("Check your connection and try again.")).toBeInTheDocument();
+    expect(screen.queryByText("No Months to Compare Yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("Add Your First Entry")).not.toBeInTheDocument();
+  });
+
+  it("says the server is busy when rate-limited", async () => {
+    fetchAllSummaries.mockRejectedValue({ response: { status: 429 } });
+    renderPage();
+
+    expect(await screen.findByText("The server is busy. Try again in a moment.")).toBeInTheDocument();
+    expect(screen.queryByText("No Months to Compare Yet")).not.toBeInTheDocument();
+  });
+
+  it("still shows the empty state when there truly are no months", async () => {
+    fetchAllSummaries.mockResolvedValue([]);
+    renderPage();
+
+    expect(await screen.findByText("No Months to Compare Yet")).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't Load Your History")).not.toBeInTheDocument();
+  });
+
+  it("Try Again loads the history", async () => {
+    fetchAllSummaries.mockRejectedValueOnce(new Error("nope"));
+    fetchAllSummaries.mockResolvedValue([summary(2026, 1, 1000, 200)]);
+    renderPage();
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Try Again" }));
+
+    expect(await screen.findByText("80% saved")).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't Load Your History")).not.toBeInTheDocument();
+  });
+});

@@ -23,7 +23,6 @@ import { roundMoney } from "@/lib/calc";
 import { formatDay } from "@/lib/period";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
 import { useChartColors } from "@/hooks/useChartColors";
-import { useToast } from "@/hooks/useToast";
 import { useTour } from "@/tour/TourProvider";
 import { fadeUp, staggerContainer, fadeScaleItem } from "@/animations/variants";
 
@@ -103,7 +102,6 @@ export default function StatsPage() {
   const navigate = useNavigate();
   const colors = useChartColors();
   const budgetPeriod = useBudgetPeriod();
-  const toast = useToast();
   const [summaries, setSummaries] = useState([]);
   // The all-time tiles come from the server rather than being summed out of
   // the rows below: they stop at the window still running, and outside month
@@ -115,6 +113,10 @@ export default function StatsPage() {
   // Why the calendar's transactions didn't load (false while they did). Kept
   // apart from "no spending": a failed request says nothing about the days.
   const [txnFailed, setTxnFailed] = useState(false);
+  // Why the month list didn't load. An empty list is "nothing tracked yet";
+  // a failed request is not, and mustn't offer to add a first entry.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [showAllMonths, setShowAllMonths] = useState(false);
   // "all" totals everything into one set of figures; "months" keeps the
   // per-month lens the page has always had.
@@ -124,6 +126,7 @@ export default function StatsPage() {
 
   useEffect(() => {
     let cancelled = false;
+    setFailed(false);
     // Its own request so a failure costs the four tiles, not the page.
     fetchLifetimeSavings(localToday())
       .then((figures) => !cancelled && setLifetime(figures))
@@ -147,13 +150,18 @@ export default function StatsPage() {
           if (!cancelled) setTxnFailed(failureReason(err));
         }
       })
-      .catch(() => toast.error("Couldn't load your monthly history. Please try again."))
+      .catch((err) => !cancelled && setFailed(failureReason(err)))
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
+
+  const retryHistory = () => {
+    setLoading(true);
+    setTxnFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   const retryTransactions = () => {
     const span = calendarSpan(summaries, localToday());
@@ -312,6 +320,12 @@ export default function StatsPage() {
               </CardContent>
             </Card>
           </div>
+        ) : failed ? (
+          <LoadFailed
+            title="Couldn't Load Your History"
+            reason={failed}
+            onRetry={retryHistory}
+          />
         ) : data.length === 0 ? (
           /* Was a bare card with no icon and, alone among the app's empty
              states, no action at all — on a page you can only reach by asking
