@@ -147,7 +147,7 @@ export default function SavingsTargetSheet({ open, onClose }) {
             aria-label="Previous month"
             className="flex h-11 w-11 items-center justify-center rounded-sm text-ink-2 transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <ChevronLeft className="h-5 w-5" />
+            <ChevronLeft aria-hidden="true" className="h-5 w-5" />
           </button>
           <span className="num text-[15px] font-semibold">
             {monthName(savingsMonth)} {savingsYear}
@@ -158,7 +158,7 @@ export default function SavingsTargetSheet({ open, onClose }) {
             aria-label="Next month"
             className="flex h-11 w-11 items-center justify-center rounded-sm text-ink-2 transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <ChevronRight className="h-5 w-5" />
+            <ChevronRight aria-hidden="true" className="h-5 w-5" />
           </button>
         </div>
 

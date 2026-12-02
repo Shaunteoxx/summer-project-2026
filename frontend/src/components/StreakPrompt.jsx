@@ -16,7 +16,7 @@ export default function StreakPrompt({ title, children, action, onAction }) {
       <Card>
         <CardContent className="flex flex-col items-center gap-3 p-6 text-center">
           <span className="flex h-[52px] w-[52px] items-center justify-center rounded-md bg-surface-2 text-ink-2">
-            <Flame className="h-6 w-6" />
+            <Flame aria-hidden="true" className="h-6 w-6" />
           </span>
           <div>
             <p className="text-[17px] font-semibold tracking-[-0.015em]">{title}</p>

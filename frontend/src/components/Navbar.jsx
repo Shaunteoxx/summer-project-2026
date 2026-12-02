@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FlaskConical } from "lucide-react";
 
@@ -30,6 +30,24 @@ export default function Navbar() {
   const toast = useToast();
   const { user, logout } = useAuth();
   const [loadingSample, setLoadingSample] = useState(false);
+
+  // The bar is taller with the demo banner under it, and by the safe area. The
+  // page's scroll padding (index.css) needs the real number so a focused
+  // control scrolls clear of all of it, not just the 52px bar.
+  const headerRef = useRef(null);
+  useLayoutEffect(() => {
+    const el = headerRef.current;
+    if (!el) return undefined;
+    const root = document.documentElement;
+    const publish = () => root.style.setProperty("--header-clear", `${el.offsetHeight + 12}px`);
+    publish();
+    const watch = typeof ResizeObserver === "function" ? new ResizeObserver(publish) : null;
+    watch?.observe(el);
+    return () => {
+      watch?.disconnect();
+      root.style.removeProperty("--header-clear");
+    };
+  }, []);
   // How many entries loading would replace, while asking; null otherwise.
   const [replacing, setReplacing] = useState(null);
 
@@ -61,7 +79,7 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="surface-blur sticky top-0 z-40 border-b border-hairline pt-safe">
+      <header ref={headerRef} className="surface-blur sticky top-0 z-40 border-b border-hairline pt-safe">
         <div className="mx-auto flex h-[52px] max-w-app items-center justify-between px-5">
           <button
             onClick={() => navigate("/")}
@@ -97,7 +115,7 @@ export default function Navbar() {
           // history is offered here until it's been loaded.
           <div className="mx-auto flex max-w-app flex-wrap items-center justify-between gap-x-3 border-t border-hairline bg-surface-2 px-5 pt-1.5 text-xs text-ink-2">
             <span className="flex items-center gap-1.5 font-medium">
-              <FlaskConical className="h-3.5 w-3.5" />
+              <FlaskConical aria-hidden="true" className="h-3.5 w-3.5" />
               Demo · resets on sign out
             </span>
             <span className="flex items-center gap-3">

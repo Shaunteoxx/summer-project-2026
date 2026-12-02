@@ -97,7 +97,7 @@ export default function StreakBadge({ badge, size = 42, locked = false, classNam
       style={{ color }}
     >
       <Shape detail={badge.detail} />
-      <Flame
+      <Flame aria-hidden="true"
         x={14}
         y={13.5}
         width={20}

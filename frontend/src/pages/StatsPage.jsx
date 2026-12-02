@@ -360,7 +360,7 @@ export default function StatsPage() {
                   navigate("/transactions", { state: { openAdd: "income" } })
                 }
               >
-                <Plus className="h-[17px] w-[17px]" />
+                <Plus aria-hidden="true" className="h-[17px] w-[17px]" />
                 Add Your First Entry
               </Button>
             }
@@ -455,7 +455,9 @@ export default function StatsPage() {
           <motion.div variants={fadeUp} initial="initial" animate="animate" data-tour="history.chart">
             <Card>
               <CardContent className="p-4 pl-1">
-                <div className="h-[180px]">
+                {/* Decoration: the Monthly Breakdown list below carries every
+                    figure, and the chart's axis and legend text is noise. */}
+                <div className="h-[180px]" aria-hidden="true">
                   <Suspense
                     fallback={
                       <div className="h-full w-full animate-pulse rounded-md bg-surface-2" />
@@ -619,7 +621,7 @@ export default function StatsPage() {
                     {showAllMonths
                       ? "Show Less"
                       : `See all ${monthsNewestFirst.length} months`}
-                    <ChevronDown
+                    <ChevronDown aria-hidden="true"
                       className={`h-4 w-4 transition-transform ${
                         showAllMonths ? "rotate-180" : ""
                       }`}

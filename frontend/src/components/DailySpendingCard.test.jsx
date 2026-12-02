@@ -128,6 +128,13 @@ describe("long periods", () => {
     expect(screen.getByText("$80.00")).toBeInTheDocument();
   });
 
+  it("names the bar chart and points to the Calendar view for the figures (N3)", async () => {
+    renderCard(long, spend);
+    await userEvent.click(screen.getByLabelText("Chart view"));
+    const chart = await screen.findByRole("img", { name: /daily spending/i });
+    expect(chart).toHaveAccessibleName(/calendar view/i);
+  });
+
   it("keep the page when switching to the chart and back", async () => {
     renderCard(long, spend);
     await userEvent.click(screen.getByLabelText("Previous month"));

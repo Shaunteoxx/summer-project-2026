@@ -236,7 +236,7 @@ export default function TrackerPage() {
                   navigate("/transactions", { state: { openAdd: "income" } })
                 }
               >
-                <Plus className="h-[17px] w-[17px]" />
+                <Plus aria-hidden="true" className="h-[17px] w-[17px]" />
                 Add Your First Entry
               </Button>
             }
@@ -390,7 +390,7 @@ export default function TrackerPage() {
               onClick={() => navigate("/friends")}
               className="w-full gap-2"
             >
-              <Users className="h-4 w-4" /> Compare with Friends
+              <Users aria-hidden="true" className="h-4 w-4" /> Compare with Friends
             </Button>
           </motion.div>
         </div>

@@ -188,7 +188,7 @@ export default function FriendsPage() {
                   <RowNote>Wants to add you</RowNote>
                 ) : (
                   <PillButton onClick={() => handleSend(u.id)}>
-                    <UserPlus className="h-3.5 w-3.5" /> Add
+                    <UserPlus aria-hidden="true" className="h-3.5 w-3.5" /> Add
                   </PillButton>
                 )}
               </motion.li>

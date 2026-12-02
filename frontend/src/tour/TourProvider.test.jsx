@@ -298,6 +298,36 @@ describe("replaying", () => {
   });
 });
 
+describe("when a tour closes", () => {
+  // More → Tours & Tips → Replay: the Replay button belongs to a page the
+  // replay leaves, so there is nothing to give focus back to (S3).
+  it("focus goes to the page's main region when the control that started it is gone", async () => {
+    const user = userEvent.setup();
+    function Away() {
+      const tour = useTourContext();
+      return <button onClick={() => tour.replay(["alpha"], "/")}>Replay from elsewhere</button>;
+    }
+    mockUser = { id: "u1", username: "shaun", tours: ["alpha@1"], toursOff: true };
+    render(
+      <MemoryRouter initialEntries={["/elsewhere"]}>
+        <TourProvider startDelay={0}>
+          <main>
+            <Routes>
+              <Route path="/elsewhere" element={<Away />} />
+              <Route path="/" element={alphaPage} />
+            </Routes>
+          </main>
+        </TourProvider>
+      </MemoryRouter>
+    );
+    await user.click(screen.getByRole("button", { name: "Replay from elsewhere" }));
+    await screen.findByRole("dialog", { name: "First Thing" });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(document.querySelector("[data-tour-card]")).toBeNull());
+    expect(document.querySelector("main")).toHaveFocus();
+  });
+});
+
 describe("without a provider", () => {
   it("asks for nothing and draws nothing", async () => {
     render(alphaPage);

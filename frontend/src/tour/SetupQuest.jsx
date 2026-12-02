@@ -143,7 +143,7 @@ export function SetupCard({ quest, newUser, alternatives, onChangeMode }) {
                 aria-label="Hide setup"
                 className="flex h-11 w-11 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 hover:text-ink-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <X className="h-4 w-4" />
+                <X aria-hidden="true" className="h-4 w-4" />
               </button>
             </div>
           )}
@@ -226,7 +226,7 @@ export function SetupCard({ quest, newUser, alternatives, onChangeMode }) {
               {alternatives}{" "}
               <span className="font-medium text-ink-2">Change how you budget</span>
             </span>
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 self-end text-ink-3" />
+            <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 self-end text-ink-3" />
           </button>
         )}
       </CardContent>

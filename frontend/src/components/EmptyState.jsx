@@ -14,7 +14,7 @@ export default function EmptyState({ icon: Icon, title, body, action, className 
   return (
     <div className={cn("px-6 pt-[74px] text-center", className)}>
       <span className="mx-auto grid h-[52px] w-[52px] place-items-center rounded-lg bg-surface-2 text-ink-3">
-        <Icon className="h-6 w-6" strokeWidth={1.6} />
+        <Icon aria-hidden="true" className="h-6 w-6" strokeWidth={1.6} />
       </span>
       <h2 className="mt-[18px] text-[17px] font-semibold tracking-[-0.015em]">
         {title}

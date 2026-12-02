@@ -287,7 +287,7 @@ export default function StreakCard() {
             </p>
             {overspent && (
               <div className="mt-2.5 flex items-start gap-2 rounded-md bg-negative/[0.08] p-3">
-                <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0 text-negative" />
+                <AlertTriangle aria-hidden="true" className="mt-px h-3.5 w-3.5 shrink-0 text-negative" />
                 <p className="text-[12px] leading-relaxed text-ink-2">
                   You&apos;ve spent more than this {noun}&apos;s income minus your{" "}
                   {formatMoney(periodSavings)} savings target, so there&apos;s no

@@ -141,3 +141,16 @@ describe("the demo banner", () => {
     expect(screen.queryByText(/Demo/)).not.toBeInTheDocument();
   });
 });
+
+describe("the header's height, for scroll clearance (K1)", () => {
+  it("publishes it as --header-clear (height + 12px) so focus scrolls below the banner too", () => {
+    const spy = vi
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockReturnValue(151);
+    const { unmount } = show();
+    expect(document.documentElement.style.getPropertyValue("--header-clear")).toBe("163px");
+    unmount();
+    expect(document.documentElement.style.getPropertyValue("--header-clear")).toBe("");
+    spy.mockRestore();
+  });
+});

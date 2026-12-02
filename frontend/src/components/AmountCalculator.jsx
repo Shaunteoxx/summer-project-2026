@@ -252,7 +252,7 @@ export default function AmountCalculator({ initialValue, tone, onApply }) {
               span === 2 && "col-span-2"
             )}
           >
-            {Icon ? <Icon className="h-5 w-5" /> : (label ?? key)}
+            {Icon ? <Icon aria-hidden="true" className="h-5 w-5" /> : (label ?? key)}
           </motion.button>
         ))}
       </div>

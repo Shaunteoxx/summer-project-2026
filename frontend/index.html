@@ -20,11 +20,17 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- Geist for UI + figures, Geist Mono for the keypad. Weights stop at 600:
-         hierarchy comes from size, not weight. -->
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap"
-    />
+         hierarchy comes from size, not weight. The stylesheet is added by
+         /fonts-init.js, not linked here: a <link rel="stylesheet"> in <head>
+         holds back first paint until Google answers, and the CSP rules out an
+         inline onload swap. display=swap shows text in the fallback meanwhile. -->
+    <script src="/fonts-init.js" async></script>
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap"
+      />
+    </noscript>
     <!-- Apply the saved theme before paint to avoid a flash of the wrong mode. -->
     <script src="/theme-init.js"></script>
   </head>

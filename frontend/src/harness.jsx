@@ -897,7 +897,7 @@ function FriendsView() {
       <p className="mt-1 text-[13px] text-ink-3">All-Time Savings Rate · up to 31 Jul 26</p>
 
       <div className="relative mt-4">
-        <_search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
+        <_search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
         <Input placeholder="Find someone by username" className="pl-10" readOnly />
       </div>
 
@@ -986,7 +986,7 @@ function LedgerGroupedView() {
               <li key={t} className="flex items-center gap-3 px-4 py-[13px]">
                 {c === "transfer" ? (
                   <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-sm bg-surface-2 text-ink-3">
-                    <_swap className="h-4 w-4" />
+                    <_swap aria-hidden="true" className="h-4 w-4" />
                   </span>
                 ) : (
                   <span
@@ -1004,7 +1004,7 @@ function LedgerGroupedView() {
                         from a provider the harness doesn't mount. */}
                     {rep && (
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-2 px-1.5 py-[3px] text-[11px] font-medium leading-none text-ink-2">
-                        <_repeat className="h-3 w-3" />
+                        <_repeat aria-hidden="true" className="h-3 w-3" />
                         Monthly
                       </span>
                     )}
@@ -1093,7 +1093,7 @@ function HeroView() {
               className={`absolute right-0 top-0 flex h-[15px] items-center gap-0.5 text-[11px] font-medium ${over ? "text-negative" : onPace ? "text-ink-2" : d > 0 ? "text-positive" : "text-warning"}`}
             >
               {verdict}
-              <_chev className="h-3 w-3" />
+              <_chev aria-hidden="true" className="h-3 w-3" />
             </button>
           </div>
           <div className="relative mt-1 h-1 rounded-full bg-surface-3">

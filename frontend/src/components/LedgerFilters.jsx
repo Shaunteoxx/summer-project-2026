@@ -36,7 +36,7 @@ export default function LedgerFilters({
         className="mt-6 flex h-[46px] items-center rounded-md border border-hairline-strong bg-surface transition-colors duration-base ease-out focus-within:border-ink focus-within:ring-1 focus-within:ring-ink"
         data-tour="tx.search"
       >
-        <Search className="pointer-events-none ml-3.5 h-4 w-4 shrink-0 text-ink-3" />
+        <Search aria-hidden="true" className="pointer-events-none ml-3.5 h-4 w-4 shrink-0 text-ink-3" />
         <input
           type="search"
           inputMode="search"
@@ -60,7 +60,7 @@ export default function LedgerFilters({
             aria-label="Clear search"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X className="h-4 w-4" />
+            <X aria-hidden="true" className="h-4 w-4" />
           </button>
         )}
         {showAccounts && (
@@ -88,7 +88,7 @@ export default function LedgerFilters({
                 <span className="max-w-[6.5rem] truncate">{selectedAccount.name}</span>
               </>
             ) : (
-              <Wallet className="h-4 w-4 shrink-0" />
+              <Wallet aria-hidden="true" className="h-4 w-4 shrink-0" />
             )}
           </button>
         )}

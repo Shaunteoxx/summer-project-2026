@@ -41,7 +41,7 @@ export default function AddFab() {
       // dock rather than a bar with a button parked next to it.
       className="glass-ink pointer-events-auto flex h-full w-[var(--dock-h)] shrink-0 items-center justify-center rounded-full text-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
-      <Plus className="h-[24px] w-[24px]" strokeWidth={2.4} />
+      <Plus aria-hidden="true" className="h-[24px] w-[24px]" strokeWidth={2.4} />
     </motion.button>
   );
 }

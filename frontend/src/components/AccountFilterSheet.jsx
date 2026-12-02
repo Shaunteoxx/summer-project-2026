@@ -36,10 +36,10 @@ export default function AccountFilterSheet({ open, onClose, accounts, selectedId
                     style={{ background: a.color }}
                   />
                 ) : (
-                  <Wallet className="h-4 w-4 shrink-0 text-ink-3" />
+                  <Wallet aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-3" />
                 )}
                 <span className="min-w-0 flex-1 line-clamp-2 break-words">{a.name}</span>
-                {selected && <Check className="h-4 w-4 shrink-0" />}
+                {selected && <Check aria-hidden="true" className="h-4 w-4 shrink-0" />}
               </button>
             </li>
           );

@@ -197,7 +197,7 @@ export default function PlanPage() {
                     navigate("/transactions", { state: { openAdd: "income" } })
                   }
                 >
-                  <Plus className="h-[17px] w-[17px]" />
+                  <Plus aria-hidden="true" className="h-[17px] w-[17px]" />
                   {nothingLogged ? "Add Your First Entry" : "Add Income"}
                 </Button>
               }
@@ -627,7 +627,7 @@ export function GoalDailyCard({ income, savings, spentBeforeToday, daysLeft, nou
               className="flex h-[46px] w-4 shrink-0 items-center justify-center text-ink-3"
               aria-hidden="true"
             >
-              <ArrowLeftRight className="h-4 w-4" />
+              <ArrowLeftRight aria-hidden="true" className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
               <FieldLabel htmlFor="goal-daily">Spend at Most</FieldLabel>

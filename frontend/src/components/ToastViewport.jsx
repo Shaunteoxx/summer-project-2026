@@ -66,7 +66,7 @@ export default function ToastViewport({ toasts, onDismiss, onHold }) {
                   onHold?.(t.id, "focus", false);
                 }}
               >
-                <Icon className={`h-5 w-5 shrink-0 ${accent}`} />
+                <Icon aria-hidden="true" className={`h-5 w-5 shrink-0 ${accent}`} />
                 <p className="flex-1 text-[13px] font-medium leading-snug text-ink">
                   {t.message}
                 </p>
@@ -88,7 +88,7 @@ export default function ToastViewport({ toasts, onDismiss, onHold }) {
                     aria-label="Dismiss notification"
                     className="-my-3 -mr-2.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <X className="h-4 w-4" />
+                    <X aria-hidden="true" className="h-4 w-4" />
                   </button>
                 )}
               </motion.div>

@@ -363,7 +363,7 @@ export default function HomePage() {
                     navigate("/transactions", { state: { openAdd: "income" } })
                   }
                 >
-                  <Plus className="h-[17px] w-[17px]" />
+                  <Plus aria-hidden="true" className="h-[17px] w-[17px]" />
                   Add Your First Entry
                 </Button>
               }
@@ -577,7 +577,7 @@ export default function HomePage() {
                 data-tour="home.overspent"
               >
                 <div className="flex items-start gap-2.5">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-negative" />
+                  <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-negative" />
                   <p className="text-[12.5px] leading-relaxed text-ink-2">
                     You&apos;re{" "}
                     <b className="font-semibold text-negative">
@@ -664,7 +664,7 @@ export default function HomePage() {
             className="flex shrink-0 items-center pl-1 pr-0.5 text-ink-3"
             aria-hidden="true"
           >
-            <ChevronRight className="h-4 w-4 transition-transform duration-base ease-out group-hover:translate-x-0.5" />
+            <ChevronRight aria-hidden="true" className="h-4 w-4 transition-transform duration-base ease-out group-hover:translate-x-0.5" />
           </span>
           <span className="sr-only">See the full breakdown on Tracker</span>
         </button>

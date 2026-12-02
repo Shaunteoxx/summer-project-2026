@@ -26,7 +26,7 @@ export default function CategoryIcon({ category, className = "" }) {
       }}
       aria-hidden="true"
     >
-      <Icon className="h-4 w-4" strokeWidth={2} />
+      <Icon aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
     </span>
   );
 }

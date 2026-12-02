@@ -309,6 +309,13 @@
 
   html {
     scroll-behavior: smooth;
+    /* A browser counts a control under a fixed or sticky bar as already in
+       view, so Tab landed on controls behind the dock and the header without
+       scrolling. Padding on the root scroller moves the "in view" edges in:
+       the dock's clearance below, the header above (Navbar publishes its real
+       height, banner included, as --header-clear; the fallback is bar + safe area). */
+    scroll-padding-top: var(--header-clear, calc(env(safe-area-inset-top, 0px) + 52px + 12px));
+    scroll-padding-bottom: var(--dock-clear);
     -webkit-text-size-adjust: 100%;
     /* iOS paints its own translucent grey box over anything tapped. Controls
        here carry their own pressed state (the active: step on each), and the

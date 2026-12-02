@@ -45,7 +45,7 @@ export default function StreakDayCell({ day }) {
         className={`flex h-9 w-full items-center justify-center rounded-[8px] ${cls}`}
         aria-hidden="true"
       >
-        <Icon className="h-4 w-4" strokeWidth={2.5} />
+        <Icon aria-hidden="true" className="h-4 w-4" strokeWidth={2.5} />
       </span>
       <span className="text-overline text-ink-3">
         {dowOf(day.date)}

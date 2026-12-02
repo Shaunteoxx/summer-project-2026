@@ -15,7 +15,7 @@ export default function FieldError({ id, className = "", children }) {
       animate={{ opacity: 1, y: 0 }}
       className={`mt-1.5 flex items-start gap-1.5 text-[12px] leading-[18px] font-medium text-negative ${className}`}
     >
-      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      <AlertCircle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
       {children}
     </motion.p>
   );

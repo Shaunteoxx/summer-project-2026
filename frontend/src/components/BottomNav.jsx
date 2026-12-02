@@ -96,7 +96,7 @@ export default function BottomNav() {
                     aria-current={selected ? "page" : undefined}
                     className="group relative flex h-full flex-col items-center justify-center gap-[4px] rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
-                    <Icon
+                    <Icon aria-hidden="true"
                       className={`h-[21px] w-[21px] transition-[color,transform] duration-base ease-out group-active:scale-[0.86] ${
                         selected ? "text-ink" : "text-ink-2 group-hover:text-ink"
                       }`}
