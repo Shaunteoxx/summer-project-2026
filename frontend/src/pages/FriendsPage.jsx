@@ -291,10 +291,14 @@ export default function FriendsPage() {
                   {i + 1}
                 </span>
                 <Avatar user={p} className="h-[34px] w-[34px]" />
-                <span className="min-w-0 flex-1 truncate text-[15px] font-medium tracking-[-0.01em]">
-                  {p.username}
+                {/* The name wraps to two lines, then an ellipsis; "You" sits
+                    beside it and never shrinks (ADR 0035). */}
+                <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+                  <span className="line-clamp-2 min-w-0 break-words text-[15px] font-medium tracking-[-0.01em]">
+                    {p.username}
+                  </span>
                   {p.isMe && (
-                    <span className="ml-1.5 text-xs font-medium text-ink-3">You</span>
+                    <span className="shrink-0 text-xs font-medium text-ink-3">You</span>
                   )}
                 </span>
                 {/* Green here is the one it's allowed to be: money kept. */}

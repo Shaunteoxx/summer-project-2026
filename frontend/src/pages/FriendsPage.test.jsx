@@ -162,3 +162,20 @@ describe("what the header claims the board is", () => {
     expect(screen.queryByText(/up to/)).not.toBeInTheDocument();
   });
 });
+
+// ADR 0035: a name wraps to two lines and then ends in an ellipsis, and the
+// "You" marker is never what gets dropped. jsdom has no layout, so this pins
+// the structure that gives that: the name in its own two-line box, the marker
+// beside it that cannot shrink.
+describe("your own long username on the board", () => {
+  const longMe = { ...me, username: "a".repeat(20) };
+
+  it("wraps in two lines, and You stays outside the clamped name", async () => {
+    await show([longMe, mate]);
+    const name = screen.getByText(longMe.username);
+    expect(name).toHaveClass("line-clamp-2", "break-words");
+    const you = screen.getByText("You");
+    expect(name).not.toContainElement(you);
+    expect(you).toHaveClass("shrink-0");
+  });
+});
