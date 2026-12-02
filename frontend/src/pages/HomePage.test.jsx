@@ -18,6 +18,8 @@ vi.mock("@/api/endpoints", () => ({
   fetchTransactions: (...a) => fetchTransactions(...a),
 }));
 
+const takeEarly = vi.fn();
+vi.mock("@/lib/earlyLoad", () => ({ takeEarly: (...a) => takeEarly(...a) }));
 const navigate = vi.fn();
 vi.mock("react-router-dom", async (importOriginal) => ({
   ...(await importOriginal()),
@@ -1154,5 +1156,39 @@ describe("the greeting's name", () => {
       </MemoryRouter>
     );
     expect(await screen.findByText("Welcome back, Mei Ling")).toBeInTheDocument();
+  });
+});
+
+// Ticket 59: the app starts Home's figures before the page chunk has loaded.
+describe("figures requested before the page mounted", () => {
+  const mount = () =>
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+
+  it("uses that answer instead of asking again", async () => {
+    takeEarly.mockImplementation((name) => (name === "homeStats" ? Promise.resolve(stats) : null));
+    fetchTransactions.mockResolvedValue([entry]);
+    mount();
+    expect(await screen.findByText(/Welcome back/)).toBeInTheDocument();
+    expect(fetchHomeStats).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [429, "The server is busy. Try again in a moment."],
+    [500, "Check your connection and try again."],
+  ])("reads a %i from it as it would from its own request, and Try Again asks afresh", async (status, body) => {
+    const user = (await import("@testing-library/user-event")).default.setup();
+    takeEarly.mockImplementationOnce(() => Promise.reject({ response: { status } }));
+    fetchHomeStats.mockResolvedValue(stats);
+    fetchTransactions.mockResolvedValue([entry]);
+    mount();
+    expect(await screen.findByText("Couldn't Load Your Stats")).toBeInTheDocument();
+    expect(screen.getByText(body)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try Again" }));
+    expect(await screen.findByText(/Welcome back/)).toBeInTheDocument();
+    expect(fetchHomeStats).toHaveBeenCalledTimes(1);
   });
 });

@@ -15,6 +15,7 @@ import StreakRestores from "@/components/StreakRestores";
 import StreakSkeleton from "@/components/StreakSkeleton";
 import LoadFailed from "@/components/LoadFailed";
 import { fetchStreak, restoreStreak } from "@/api/endpoints";
+import { takeEarly } from "@/lib/earlyLoad";
 import { useToast } from "@/hooks/useToast";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { haptic } from "@/lib/haptics";
@@ -65,7 +66,8 @@ export default function StreakCard() {
   const load = useCallback(() => {
     setFailed(false);
     setLoading(true);
-    fetchStreak(localToday())
+    // The app started this request when it started, if it could (ticket 59).
+    (takeEarly("streak") ?? fetchStreak(localToday()))
       .then((d) => {
         // Only an active streak is worth remembering or celebrating. Set only
         // when there is one: StrictMode's second fetch finds today already

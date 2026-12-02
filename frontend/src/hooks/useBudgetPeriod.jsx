@@ -4,6 +4,7 @@ import { fetchPeriod } from "@/api/endpoints";
 import { useAuth } from "@/hooks/useAuth";
 import { localToday } from "@/lib/utils";
 import { failureReason } from "@/lib/failure";
+import { takeEarly } from "@/lib/earlyLoad";
 
 const BudgetPeriodContext = createContext(null);
 
@@ -42,7 +43,9 @@ export function BudgetPeriodProvider({ children }) {
     }
     setFailed(false);
     try {
-      setState(await fetchPeriod(localToday()));
+      // The app started this request when it started, before the account had
+      // answered, if it could (ticket 59).
+      setState(await (takeEarly("period") ?? fetchPeriod(localToday())));
       setKnown(true);
     } catch (err) {
       setKnown(false);

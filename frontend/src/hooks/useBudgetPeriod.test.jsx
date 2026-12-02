@@ -6,6 +6,8 @@ import { render, screen } from "@testing-library/react";
 
 const fetchPeriod = vi.fn();
 vi.mock("@/api/endpoints", () => ({ fetchPeriod: (...a) => fetchPeriod(...a) }));
+const takeEarly = vi.fn();
+vi.mock("@/lib/earlyLoad", () => ({ takeEarly: (...a) => takeEarly(...a) }));
 const user = { username: "sam" };
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user }) }));
 
@@ -68,5 +70,44 @@ describe("why the period failed", () => {
       </BudgetPeriodProvider>
     );
     expect(await screen.findByText(reason)).toBeInTheDocument();
+  });
+});
+
+// Ticket 59: the app starts the period request before the account is known.
+describe("a period requested before the account loaded", () => {
+  function Mode() {
+    const { mode, failed } = useBudgetPeriod();
+    return <p>{failed ? `failed:${failed}` : mode}</p>;
+  }
+  const showMode = () =>
+    render(
+      <BudgetPeriodProvider>
+        <Mode />
+      </BudgetPeriodProvider>
+    );
+
+  it("uses that answer instead of asking again", async () => {
+    takeEarly.mockImplementation((name) =>
+      name === "period" ? Promise.resolve({ mode: "days", status: "active", current: null }) : null
+    );
+    showMode();
+    expect(await screen.findByText("days")).toBeInTheDocument();
+    expect(fetchPeriod).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [429, "failed:busy"],
+    [500, "failed:failed"],
+  ])("reads a %i from it as it would from its own request", async (status, text) => {
+    takeEarly.mockImplementationOnce(() => Promise.reject({ response: { status } }));
+    showMode();
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it("asks the server itself when nothing was started early", async () => {
+    takeEarly.mockReturnValue(null);
+    fetchPeriod.mockResolvedValue({ mode: "term", status: "active", current: null });
+    showMode();
+    expect(await screen.findByText("term")).toBeInTheDocument();
   });
 });

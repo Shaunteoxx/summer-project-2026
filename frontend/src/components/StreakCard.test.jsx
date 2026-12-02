@@ -9,6 +9,8 @@ vi.mock("@/api/endpoints", () => ({
   fetchStreak: (...args) => fetchStreak(...args),
   restoreStreak: vi.fn(),
 }));
+const takeEarly = vi.fn();
+vi.mock("@/lib/earlyLoad", () => ({ takeEarly: (...a) => takeEarly(...a) }));
 const navigate = vi.fn();
 vi.mock("react-router-dom", async (importOriginal) => ({
   ...(await importOriginal()),
@@ -584,5 +586,30 @@ describe("the card in each state", () => {
   it("a best that equals the current streak", async () => {
     await show({ currentStreak: 9, longestStreak: 9 });
     expect(bestLine().textContent).toBe("Best 9 · Silver in 1");
+  });
+});
+
+// Ticket 59: the app starts the streak request before the card mounts.
+describe("a streak requested before the card mounted", () => {
+  it("uses that answer instead of asking again", async () => {
+    takeEarly.mockImplementation((name) => (name === "streak" ? Promise.resolve(streak()) : null));
+    render(<StreakCard />);
+    expect(await screen.findByText("days on budget")).toBeInTheDocument();
+    expect(fetchStreak).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [500, "Check your connection and try again."],
+    [429, "The server is busy. Try again in a moment."],
+  ])("reads a %i from it as it would from its own request", async (status, body) => {
+    const user = (await import("@testing-library/user-event")).default.setup();
+    takeEarly.mockImplementationOnce(() => Promise.reject({ response: { status } }));
+    fetchStreak.mockResolvedValue(streak());
+    render(<StreakCard />);
+    expect(await screen.findByText(body)).toBeInTheDocument();
+    // Try Again is a fresh request, not the spent early one.
+    await user.click(screen.getByRole("button", { name: "Try Again" }));
+    expect(await screen.findByText("days on budget")).toBeInTheDocument();
+    expect(fetchStreak).toHaveBeenCalledTimes(1);
   });
 });

@@ -36,6 +36,7 @@ import { SetupCard, useSetupQuest } from "@/tour/SetupQuest";
 import { useTour } from "@/tour/TourProvider";
 import { fadeUp } from "@/animations/variants";
 import { failureReason } from "@/lib/failure";
+import { takeEarly } from "@/lib/earlyLoad";
 import { greetingName } from "@/lib/displayName";
 
 /** How many recent entries the home list shows. */
@@ -67,7 +68,8 @@ export default function HomePage() {
   const loadStats = () => {
     setStatsFailed(false);
     setStatsLoading(true);
-    fetchHomeStats(localToday())
+    // The app started this request when it started, if it could (ticket 59).
+    (takeEarly("homeStats") ?? fetchHomeStats(localToday()))
       .then(setStats)
       .catch((err) => {
         setStats(null);
