@@ -13,9 +13,10 @@ describe("FieldError", () => {
     const error = screen.getByRole("alert");
     expect(error).toHaveClass("items-start");
     expect(error).not.toHaveClass("items-center");
-    // A line is 16px tall and the icon 14px, so one pixel centres it on line one.
-    expect(error).toHaveClass("leading-4");
+    // A line stays the 18px it was (1.5 × 12px), so no form's error changes height;
+    // the icon is 14px, so two pixels centre it on line one.
+    expect(error).toHaveClass("leading-[18px]");
     const icon = error.querySelector("svg");
-    expect(icon).toHaveClass("mt-px", "shrink-0");
+    expect(icon).toHaveClass("mt-0.5", "shrink-0");
   });
 });
