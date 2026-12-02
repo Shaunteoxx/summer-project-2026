@@ -4,7 +4,7 @@
 // actually do. A rule can't reach into the past and a monthly one shifts in
 // short months, and both are invisible until an entry appears — or doesn't.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("@/hooks/useToast", () => ({
@@ -355,5 +355,78 @@ describe("a rule's row with a huge amount (ADR 0035, ticket 86)", () => {
     const description = screen.getByText("Quarterly premium for the whole family");
     expect(description.className).toMatch(/min-w-\[8\.5rem\]/);
     expect(description.className).toMatch(/line-clamp-2/);
+  });
+});
+
+describe("focus across the sheet's inner views", () => {
+  const settle = () => act(async () => { await new Promise((r) => requestAnimationFrame(r)); });
+
+  it("lands inside the new-entry form, and returns to the opener on the list", async () => {
+    const user = userEvent.setup();
+    show([rent]);
+    await settle();
+    await user.click(screen.getByRole("button", { name: /New Repeating Entry/ }));
+    await settle();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+
+    await user.click(screen.getByRole("button", { name: "Back to the list" }));
+    await settle();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /New Repeating Entry/ }));
+  });
+
+  it("keeps focus inside the sheet through the amount keypad and back to the amount", async () => {
+    const user = userEvent.setup();
+    const sheet = await startNew(user);
+    await settle();
+    await user.click(sheet.getByRole("button", { name: /^Amount,/ }));
+    await settle();
+    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+    await user.click(screen.getByRole("button", { name: "Back to form" }));
+    await settle();
+    expect(document.activeElement).toBe(document.getElementById("rule-amount"));
+  });
+
+  it("returns to the right row when two entries share a description", async () => {
+    const user = userEvent.setup();
+    show([rent, { ...rent, id: "r2", amount: 900 }]);
+    await settle();
+    await user.click(screen.getAllByRole("button", { name: "Edit Rent" })[1]);
+    await settle();
+    await user.click(screen.getByRole("button", { name: "Back to the list" }));
+    await settle();
+    expect(document.activeElement).toBe(screen.getAllByRole("button", { name: "Edit Rent" })[1]);
+  });
+
+  it("returns to the row that opened an edit", async () => {
+    const user = userEvent.setup();
+    show([rent]);
+    await settle();
+    await user.click(screen.getByRole("button", { name: "Edit Rent" }));
+    await settle();
+    expect(document.activeElement).not.toBe(document.body);
+    await user.click(screen.getByRole("button", { name: "Back to the list" }));
+    await settle();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit Rent" }));
+  });
+});
+
+describe("the How often control", () => {
+  it("uses the shared sliding pill, 44px segments, and keeps aria-pressed", async () => {
+    const user = userEvent.setup();
+    const sheet = await startNew(user);
+    const group = sheet.getByRole("group", { name: "How often" });
+    const pill = () => group.querySelector(':scope > span[aria-hidden="true"]');
+    expect(pill()).not.toBeNull();
+    expect(pill().style.transform).toBe("none");
+
+    const weekly = sheet.getByRole("button", { name: "Weekly" });
+    expect(weekly).toHaveAttribute("aria-pressed", "false");
+    expect(weekly).toHaveClass("min-h-11");
+    await user.click(weekly);
+    expect(weekly).toHaveAttribute("aria-pressed", "true");
+    expect(pill().style.transform).toMatch(/translateX/);
   });
 });

@@ -5,7 +5,7 @@
 // consumed so a reload won't re-open them), and a sheet reached that way returns
 // the reader to where they came from when it closes.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
@@ -155,17 +155,33 @@ describe("the savings target sheet", () => {
   it("says a term month's target leaves the allowance when the month ends", async () => {
     mockPeriod = { ...monthPeriod(), mode: "term" };
     const sheet = await openSavings();
-    // A term month has no income of its own to reserve from, and its target
-    // isn't shared out again once the month is over.
-    expect(sheet).toHaveTextContent(/share of your allowance first/);
-    expect(sheet).toHaveTextContent(/later months don.t get it back/);
+    // ADR 0036: a term month has no income of its own to reserve from.
+    expect(
+      within(sheet).getByText(
+        "Reserved from this month's allowance first. At month end it counts as saved."
+      )
+    ).toBeInTheDocument();
     expect(sheet).not.toHaveTextContent(/income first/);
   });
 
   it("keeps reserving from income in month mode", async () => {
     const sheet = await openSavings();
-    expect(sheet).toHaveTextContent(/Reserved from this month.s income first/);
+    expect(
+      within(sheet).getByText(
+        "Reserved from this month's income first. What's left sets your daily budget."
+      )
+    ).toBeInTheDocument();
     expect(sheet).not.toHaveTextContent(/allowance/);
+  });
+
+  it("says period's, not month's, in days mode", async () => {
+    mockPeriod = { ...monthPeriod(), mode: "days" };
+    const sheet = await openSavings();
+    expect(
+      within(sheet).getByText(
+        "Reserved from this period's income first. What's left sets your daily budget."
+      )
+    ).toBeInTheDocument();
   });
 });
 

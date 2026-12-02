@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, Archive, ArchiveRestore } from "lucide-react";
 
 import BottomSheet from "@/components/BottomSheet";
@@ -32,6 +32,19 @@ export default function AccountsSheet({ open, onClose }) {
   const [saving, setSaving] = useState(false);
   // Id of the account awaiting an inline "really delete?" confirmation.
   const [confirmId, setConfirmId] = useState(null);
+
+  // Adding swaps the "Add an Account" button for the form (and Cancel swaps it
+  // back), so focus follows: the form's name field takes it via autoFocus, and
+  // returning puts it back on the button that opened the form.
+  const addButtonRef = useRef(null);
+  const wasAdding = useRef(false);
+  useEffect(() => {
+    const returned = wasAdding.current && !adding;
+    wasAdding.current = adding;
+    if (returned && document.activeElement === document.body) {
+      addButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [adding]);
 
   const reset = () => {
     setAdding(false);
@@ -88,8 +101,8 @@ export default function AccountsSheet({ open, onClose }) {
     <BottomSheet open={open} onClose={onClose} title="Bank Accounts">
       <div className="space-y-4">
         <p className="text-[13px] leading-relaxed text-ink-3">
-          Tag each entry with the account it came from or went into. Your budget
-          still covers everything together — this is about where the money sits.
+          Tag entries with the account they used. Your budget still covers
+          everything together.
         </p>
 
         {accounts.length > 0 && (
@@ -127,9 +140,9 @@ export default function AccountsSheet({ open, onClose }) {
                       className="-my-1 flex h-11 w-11 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {a.archived ? (
-                        <ArchiveRestore className="h-4 w-4" />
+                        <ArchiveRestore aria-hidden="true" className="h-4 w-4" />
                       ) : (
-                        <Archive className="h-4 w-4" />
+                        <Archive aria-hidden="true" className="h-4 w-4" />
                       )}
                     </button>
                   )}
@@ -196,12 +209,13 @@ export default function AccountsSheet({ open, onClose }) {
           </div>
         ) : (
           <Button
+            ref={addButtonRef}
             type="button"
             variant="outline"
             onClick={() => setAdding(true)}
             className="w-full gap-1.5"
           >
-            <Plus className="h-4 w-4" /> Add an Account
+            <Plus aria-hidden="true" className="h-4 w-4" /> Add an Account
           </Button>
         )}
       </div>

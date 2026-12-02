@@ -1,3 +1,4 @@
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Trash2, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -19,9 +20,52 @@ import { cn } from "@/lib/utils";
  * The parent owns which row is armed, so arming one disarms any other.
  */
 export default function ConfirmRemove({ name, armed, onArm, onConfirm, onCancel, disabled }) {
+  const binRef = useRef(null);
+  const confirmRef = useRef(null);
+  const cancelRef = useRef(null);
+  const wasArmed = useRef(armed);
+
+  // A confirmed removal takes the row, and the focused button with it, so focus
+  // would fall to <body>. Hand it to the next row's control (the one before if
+  // this was the last), else the sheet's first control. Layout cleanup, because
+  // the row is still attached then and the next one can be found from it.
+  useLayoutEffect(
+    () => () => {
+      const active = document.activeElement;
+      const mine = [binRef.current, confirmRef.current, cancelRef.current];
+      if (!active || !mine.includes(active)) return;
+      const row = active.closest("li");
+      const neighbour = row?.nextElementSibling ?? row?.previousElementSibling;
+      const dialog = active.closest('[role="dialog"]');
+      const ENABLED = "button:not([disabled]), a[href], input:not([disabled])";
+      requestAnimationFrame(() => {
+        if (document.activeElement !== document.body) return;
+        const target = neighbour?.isConnected
+          ? neighbour.querySelector(ENABLED)
+          : dialog?.isConnected
+            ? dialog.querySelector(ENABLED)
+            : null;
+        target?.focus({ preventScroll: true });
+      });
+    },
+    []
+  );
+
+  // Arming swaps the bin for other buttons (and backing out swaps it back), so
+  // the pressed control unmounts and focus would fall to <body>. Move it to the
+  // replacement, but only when it was lost: arming another row disarms this one
+  // while focus is somewhere that's still on screen.
+  useEffect(() => {
+    if (wasArmed.current === armed) return;
+    wasArmed.current = armed;
+    if (document.activeElement !== document.body) return;
+    (armed ? confirmRef : binRef).current?.focus({ preventScroll: true });
+  }, [armed]);
+
   if (!armed) {
     return (
       <button
+        ref={binRef}
         type="button"
         onClick={onArm}
         disabled={disabled}
@@ -36,6 +80,7 @@ export default function ConfirmRemove({ name, armed, onArm, onConfirm, onCancel,
   return (
     <span className="flex shrink-0 items-center gap-1">
       <button
+        ref={confirmRef}
         type="button"
         onClick={onConfirm}
         disabled={disabled}
@@ -49,6 +94,7 @@ export default function ConfirmRemove({ name, armed, onArm, onConfirm, onCancel,
         Remove
       </button>
       <button
+        ref={cancelRef}
         type="button"
         onClick={onCancel}
         disabled={disabled}

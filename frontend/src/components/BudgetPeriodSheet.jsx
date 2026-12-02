@@ -609,7 +609,7 @@ export default function BudgetPeriodSheet({ open, onClose }) {
                               aria-label={`Remove ${formatPeriodLabel(p)}`}
                               className="-mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-negative/[0.08] active:bg-negative/[0.14] hover:text-negative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-negative"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                             </button>
                           </div>
                         )}

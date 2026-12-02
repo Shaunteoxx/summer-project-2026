@@ -16,21 +16,9 @@ const walk = (dir) =>
     return /\.jsx$/.test(p) && !/\.test\.jsx$/.test(p) ? [p] : [];
   });
 
-// Owned by another worker's tickets this run (the More page's rows and its
-// sheets); each has its icons listed in the ticket 60 report to be fixed there.
-const PENDING = new Set([
-  "pages/MorePage.jsx",
-  "components/SettingsList.jsx",
-  "components/RecurringSheet.jsx",
-  "components/TransferSheet.jsx",
-  "components/AccountsSheet.jsx",
-  "components/BudgetPeriodSheet.jsx",
-]);
-
 describe("decorative icons are hidden from assistive tech (N5)", () => {
   for (const file of walk(SRC)) {
     const rel = relative(SRC, file);
-    if (PENDING.has(rel)) continue;
     it(rel, () => {
       expect(iconTagsMissingAriaHidden(readFileSync(file, "utf8"))).toEqual([]);
     });

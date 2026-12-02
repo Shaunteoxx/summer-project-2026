@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import BottomSheet from "@/components/BottomSheet";
+import SegmentPill from "@/components/SegmentPill";
 import ConfirmRemove from "@/components/ConfirmRemove";
 import FieldError from "@/components/FieldError";
 import { Button } from "@/components/ui/button";
@@ -83,17 +84,17 @@ export default function CategoriesSheet({ open, onClose }) {
     <BottomSheet open={open} onClose={onClose} title="Categories">
       <div className="space-y-4">
         <p className="text-[13px] leading-relaxed text-ink-3">
-          The built-in categories are always there. These are the ones you added
-          — entries already filed under a deleted one keep their label.
+          Categories you added. Entries filed under a deleted one keep their label.
         </p>
 
         {/* Income and expense categories are separate sets, the same way they
             are in the entry sheet, so this picks which set is being managed. */}
         <div
-          className="grid grid-cols-2 gap-0.5 rounded-md bg-surface-2 p-[3px]"
+          className="relative grid grid-cols-2 gap-0.5 rounded-md bg-surface-2 p-[3px]"
           role="group"
           aria-label="Category type"
         >
+          <SegmentPill index={Math.max(0, TYPES.findIndex((t) => t.value === type))} count={TYPES.length} />
           {TYPES.map((opt) => (
             <button
               key={opt.value}
@@ -104,9 +105,9 @@ export default function CategoriesSheet({ open, onClose }) {
                 setConfirmId(null);
                 setError("");
               }}
-              className={`min-h-[44px] rounded-[9px] text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`relative min-h-11 rounded-[9px] text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 type === opt.value
-                  ? "bg-surface font-semibold text-ink shadow-card dark:bg-surface-3"
+                  ? "font-semibold text-ink"
                   : "font-medium text-ink-3 hover:text-ink-2 active:opacity-60"
               }`}
             >

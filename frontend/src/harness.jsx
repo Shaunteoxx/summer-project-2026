@@ -263,8 +263,8 @@ function SavingsView() {
           <Label htmlFor="monthly-savings">Amount to set aside in August</Label>
           <Input id="monthly-savings" defaultValue={initialValue || "320"} />
           <p className="text-xs text-muted-foreground">
-            Reserved from this month's income first — your daily budget is
-            what's left, spread over the days remaining.
+            Reserved from this month's income first. What's left sets your
+            daily budget.
           </p>
         </div>
 

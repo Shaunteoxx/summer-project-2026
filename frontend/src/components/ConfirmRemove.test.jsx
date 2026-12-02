@@ -3,7 +3,8 @@
 // an armed delete can always be backed out of.
 import { describe, it, expect, vi } from "vitest";
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import BottomSheet from "@/components/BottomSheet";
+import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import ConfirmRemove from "@/components/ConfirmRemove";
@@ -47,5 +48,73 @@ describe("removing from a managed list", () => {
 
     expect(onConfirm).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Remove Trust" })).toBeInTheDocument();
+  });
+});
+
+describe("focus follows the control that replaces the pressed one", () => {
+  it("arming moves focus to the confirm, and backing out returns it to the bin", async () => {
+    const user = userEvent.setup();
+    render(<Harness onConfirm={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "Remove Trust" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Yes, remove Trust" }));
+
+    await user.click(screen.getByRole("button", { name: "Keep Trust" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Remove Trust" }));
+  });
+});
+
+describe("focus after a confirmed removal takes the row away", () => {
+  function List({ names }) {
+    const [items, setItems] = useState(names);
+    const [armedName, setArmedName] = useState(null);
+    return (
+      <BottomSheet open onClose={() => {}} title="List">
+        <ul>
+          {items.map((n) => (
+            <li key={n}>
+              <button type="button">{`Open ${n}`}</button>
+              <ConfirmRemove
+                name={n}
+                armed={armedName === n}
+                onArm={() => setArmedName(n)}
+                onConfirm={() => { setArmedName(null); setItems((c) => c.filter((x) => x !== n)); }}
+                onCancel={() => setArmedName(null)}
+              />
+            </li>
+          ))}
+        </ul>
+      </BottomSheet>
+    );
+  }
+  const settle = () => act(async () => { await new Promise((r) => requestAnimationFrame(r)); });
+  const remove = async (user, n) => {
+    await user.click(screen.getByRole("button", { name: `Remove ${n}` }));
+    await user.click(screen.getByRole("button", { name: `Yes, remove ${n}` }));
+    await settle();
+  };
+
+  it("lands on the next row's control", async () => {
+    const user = userEvent.setup();
+    render(<List names={["Alpha", "Beta", "Gamma"]} />);
+    await settle();
+    await remove(user, "Beta");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Open Gamma" }));
+  });
+
+  it("lands on the previous row when the last row went", async () => {
+    const user = userEvent.setup();
+    render(<List names={["Alpha", "Beta"]} />);
+    await settle();
+    await remove(user, "Beta");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Open Alpha" }));
+  });
+
+  it("lands on the sheet's first control when it was the only row", async () => {
+    const user = userEvent.setup();
+    render(<List names={["Alpha"]} />);
+    await settle();
+    await remove(user, "Alpha");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close dialog" }));
   });
 });

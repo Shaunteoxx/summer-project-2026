@@ -11,6 +11,7 @@ import {
 
 import AmountCalculator from "@/components/AmountCalculator";
 import BottomSheet from "@/components/BottomSheet";
+import SegmentPill from "@/components/SegmentPill";
 import ConfirmRemove from "@/components/ConfirmRemove";
 import {
   AccountOptions,
@@ -247,6 +248,7 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
   return (
     <BottomSheet
       open={open}
+      view={editing}
       onClose={calcOpen ? closeCalculator : editing ? () => setEditing(null) : onClose}
       closeLabel={calcOpen ? "Back to form" : editing ? "Back to the list" : "Close dialog"}
       title={
@@ -376,8 +378,9 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
             <div
               role="group"
               aria-label="How often"
-              className="grid grid-cols-2 gap-0.5 rounded-md bg-surface-2 p-[3px]"
+              className="relative grid grid-cols-2 gap-0.5 rounded-md bg-surface-2 p-[3px]"
             >
+              <SegmentPill index={form.frequency === "weekly" ? 1 : 0} count={2} />
               {[
                 { value: "monthly", label: "Monthly" },
                 { value: "weekly", label: "Weekly" },
@@ -390,9 +393,9 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                     setDayPickerOpen(false);
                   }}
                   aria-pressed={form.frequency === opt.value}
-                  className={`min-h-[44px] rounded-[9px] text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  className={`relative min-h-11 rounded-[9px] text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     form.frequency === opt.value
-                      ? "bg-surface font-semibold text-ink shadow-card"
+                      ? "font-semibold text-ink"
                       : "font-medium text-ink-3 hover:text-ink-2 active:opacity-60"
                   }`}
                 >
@@ -408,11 +411,11 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
               aria-label={`${scheduleLabel}. Choose day`}
               className="flex h-[46px] w-full min-w-0 items-center gap-2.5 rounded-md bg-surface-2 px-3.5 text-sm transition-colors duration-base ease-out hover:bg-surface-3 active:bg-hairline-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <CalendarDays className="h-[15px] w-[15px] shrink-0 text-ink-3" />
+              <CalendarDays aria-hidden="true" className="h-[15px] w-[15px] shrink-0 text-ink-3" />
               <span className="min-w-0 flex-1 truncate text-left font-medium">
                 {scheduleLabel}
               </span>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-3" />
+              <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-3" />
             </button>
 
             {dayPickerOpen && (
@@ -475,7 +478,7 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
           {rules.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-hairline-strong p-8 text-center">
               <span className="flex h-[52px] w-[52px] items-center justify-center rounded-md bg-surface-2 text-ink-3">
-                <Repeat className="h-6 w-6" />
+                <Repeat aria-hidden="true" className="h-6 w-6" />
               </span>
               <p className="text-[13px] leading-relaxed text-ink-3">
                 Rent, a subscription, an allowance — anything that lands on the
@@ -498,6 +501,7 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                         type="button"
                         onClick={() => startEditing(rule)}
                         aria-label={`Edit ${rule.description}`}
+                        data-focus-key={`rule-${rule.id}`}
                         aria-describedby={`rule-${rule.id}-amount rule-${rule.id}-meta`}
                         className="-m-1 min-w-0 flex-1 rounded-sm p-1 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
@@ -524,10 +528,8 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                             <>
                               {/* Read aloud as before: "… · Paused". */}
                               <span className="sr-only"> · </span>
-                              <span
-                              className="ml-1.5 inline-block rounded-xs bg-surface-2 px-1.5 py-[3px] align-baseline text-[12px] font-medium leading-none text-ink-2"
-                            >
-                              Paused
+                              <span className="ml-1.5 inline-block rounded-xs bg-surface-2 px-1.5 py-[3px] align-baseline text-[12px] font-medium leading-none text-ink-2">
+                                Paused
                               </span>
                             </>
                           )}
@@ -544,9 +546,9 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                             className="-my-1 flex h-11 w-11 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             {rule.paused ? (
-                              <Play className="h-4 w-4" />
+                              <Play aria-hidden="true" className="h-4 w-4" />
                             ) : (
-                              <Pause className="h-4 w-4" />
+                              <Pause aria-hidden="true" className="h-4 w-4" />
                             )}
                           </button>
                         )}
@@ -576,7 +578,7 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
           )}
 
           <Button onClick={startAdding} className="w-full gap-1.5">
-            <Plus className="h-4 w-4" /> New Repeating Entry
+            <Plus aria-hidden="true" className="h-4 w-4" /> New Repeating Entry
           </Button>
         </div>
       )}

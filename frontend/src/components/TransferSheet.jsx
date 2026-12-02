@@ -113,7 +113,7 @@ export default function TransferSheet({ open, onClose, onTransferred }) {
           <AccountRow label="From" value={from} onChange={pickFrom} accounts={accounts} />
 
           <div className="flex justify-center text-ink-3">
-            <ArrowRight className="h-4 w-4 rotate-90" />
+            <ArrowRight aria-hidden="true" className="h-4 w-4 rotate-90" />
           </div>
 
           <AccountRow label="To" value={to} onChange={pickTo} accounts={accounts} />
