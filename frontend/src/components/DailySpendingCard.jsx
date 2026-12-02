@@ -232,7 +232,7 @@ export default function DailySpendingCard({
           <p className="mt-2 text-[12px] leading-relaxed text-ink-3">
             {view === "chart"
               ? "Tap above a bar for a summary, or tap the bar for that day's transactions."
-              : "Tap a day to see its transactions."}
+              : "Tap a day to see its spending."}
           </p>
 
           {hasSpending ? (

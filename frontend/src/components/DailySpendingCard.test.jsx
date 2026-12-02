@@ -55,6 +55,14 @@ const dayButtons = () =>
 
 beforeEach(() => localStorage.clear());
 
+describe("the calendar hint", () => {
+  it("says a tap shows spending, in ADR 0036's words", () => {
+    renderCard({ start: "2026-09-01", end: "2026-09-30" });
+    expect(screen.getByText("Tap a day to see its spending.")).toBeInTheDocument();
+    expect(screen.queryByText(/to see its transactions/)).not.toBeInTheDocument();
+  });
+});
+
 describe("short periods", () => {
   it("show no pager, even when they straddle a month", () => {
     // 34 days is only ~6 rows; seeing the whole thing at once beats paging it.
