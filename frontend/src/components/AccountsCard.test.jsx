@@ -76,6 +76,14 @@ beforeEach(() => {
   fetchAccountTotals.mockReset().mockResolvedValue(payload());
 });
 
+// The term-mode funding sentence (ADR 0036), as one string.
+const sentence = () => {
+  const p = [...document.querySelectorAll("p")].find((el) =>
+    /reserved/.test(el.textContent)
+  );
+  return p ? p.textContent.replace(/\s+/g, " ").trim() : null;
+};
+
 describe("account activity", () => {
   it("splits each account into what came in and what went out", async () => {
     await openCard();
@@ -250,7 +258,7 @@ describe("a funded term cycle", () => {
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     expect(screen.getByText("$1,000.00")).toBeInTheDocument();
-    expect(screen.getByText(/in from Allowance\. Minus/)).toBeInTheDocument();
+    expect(sentence()).toBe("$1,000.00 from Allowance − $200.00 reserved − $448.00 spent = $352.00 left.");
   });
 
   it("names two sources, and counts the rest past that", async () => {
@@ -259,13 +267,15 @@ describe("a funded term cycle", () => {
 
     fetchAccountTotals.mockResolvedValue(withSources(["Allowance", "Gifts"]));
     const { unmount } = await openCard();
-    expect(await screen.findByText(/in from Allowance and Gifts\./)).toBeInTheDocument();
+    await screen.findByText("Trust");
+    expect(sentence()).toMatch(/^\$1,000\.00 from Allowance and Gifts − /);
     unmount();
 
     // A third name would push the sentence onto a third line at phone width.
     fetchAccountTotals.mockResolvedValue(withSources(["Allowance", "Gifts", "Job"]));
     await openCard();
-    expect(await screen.findByText(/in from Allowance and 2 others\./)).toBeInTheDocument();
+    await screen.findByText("Trust");
+    expect(sentence()).toMatch(/^\$1,000\.00 from Allowance and 2 others − /);
   });
 
   it("leaves the source off when nothing came in", async () => {
@@ -275,7 +285,7 @@ describe("a funded term cycle", () => {
     await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
-    expect(screen.getByText(/^in\. Minus/)).toBeInTheDocument();
+    expect(sentence()).toBe("$0.00 − $200.00 reserved − $448.00 spent = $352.00 left.");
   });
 
   it("states the whole subtraction, not two thirds of it", async () => {
@@ -285,10 +295,7 @@ describe("a funded term cycle", () => {
 
     // It used to narrate $1,000 minus $200 and then announce $352, leaving the
     // reader to find the missing $448 in the Out column above.
-    expect(
-      screen.getByText(/Minus \$200\.00 reserved and \$448\.00 spent/)
-    ).toBeInTheDocument();
-    expect(screen.getByText("$352.00")).toBeInTheDocument();
+    expect(sentence()).toContain("− $200.00 reserved − $448.00 spent = $352.00 left.");
   });
 
   it("says how far over budget you are when the cycle is overspent", async () => {
@@ -311,8 +318,7 @@ describe("a funded term cycle", () => {
     await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
-    expect(screen.getByText(/that's\s+over budget\./)).toBeInTheDocument();
-    expect(screen.getByText("$100.00")).toBeInTheDocument();
+    expect(sentence()).toBe("$1,000.00 from Allowance − $200.00 reserved − $900.00 spent = $100.00 over.");
   });
 
   it("counts spending, not the Out column, when transfers moved money", async () => {
@@ -331,7 +337,7 @@ describe("a funded term cycle", () => {
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
     expect(cellsFor("Total")).toEqual(["$300.00", "$748.00"]);
-    expect(screen.getByText(/and \$448\.00 spent/)).toBeInTheDocument();
+    expect(sentence()).toContain("− $448.00 spent = ");
   });
 
   it("keeps the Total equal to the account rows, not the allowance", async () => {
@@ -383,9 +389,7 @@ describe("a funded term cycle", () => {
     await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
-    expect(
-      screen.getByText(/in from Allowance\. Minus \$200\.00 reserved and \$448\.00 spent/)
-    ).toBeInTheDocument();
+    expect(sentence()).toBe("$1,000.00 from Allowance − $200.00 reserved − $448.00 spent = $352.00 left.");
   });
 
   it("adds no sentence outside term mode", async () => {
@@ -393,7 +397,7 @@ describe("a funded term cycle", () => {
     await openCard();
     await waitFor(() => expect(screen.getByText("Trust")).toBeInTheDocument());
 
-    expect(screen.queryByText(/reserved and/)).not.toBeInTheDocument();
+    expect(sentence()).toBeNull();
   });
 });
 

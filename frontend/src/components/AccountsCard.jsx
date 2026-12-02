@@ -241,26 +241,18 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
               categories are capped at two names so it stays at two lines. */}
           {funding != null && (
             <p className="mt-3 border-t border-hairline pt-3 text-meta text-ink-3">
-              <b className="font-medium text-ink-2">{formatMoney(funding)}</b> in
-              {fundedBy.length > 0 && <> from {sourcesLabel(fundedBy)}</>}. Minus{" "}
-              {formatMoney(totals.reserved)} reserved and {formatMoney(totals.spent)}{" "}
-              spent,{" "}
+              <b className="font-medium text-ink-2">{formatMoney(funding)}</b>
+              {fundedBy.length > 0 && <> from {sourcesLabel(fundedBy)}</>} −{" "}
+              {formatMoney(totals.reserved)} reserved − {formatMoney(totals.spent)}{" "}
+              spent ={" "}
               {overspent ? (
-                <>
-                  that&apos;s{" "}
-                  <b className="font-semibold text-negative">
-                    {formatMoney(Math.abs(totals.leftToSpend))}
-                  </b>{" "}
-                  over budget.
-                </>
+                <b className="font-semibold text-negative">
+                  {formatMoney(Math.abs(totals.leftToSpend))} over.
+                </b>
               ) : (
-                <>
-                  that&apos;s{" "}
-                  <b className="font-medium text-ink-2">
-                    {formatMoney(totals.leftToSpend)}
-                  </b>{" "}
-                  left to spend.
-                </>
+                <b className="font-medium text-ink-2">
+                  {formatMoney(totals.leftToSpend)} left.
+                </b>
               )}
             </p>
           )}
