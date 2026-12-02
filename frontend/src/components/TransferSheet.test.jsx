@@ -70,3 +70,15 @@ describe("the Move Money amount", () => {
     expect(figure).toHaveClass("whitespace-nowrap");
   });
 });
+
+describe("a long account name on a Move Money pill (ADR 0035, ticket 42)", () => {
+  it("wraps to two lines and stays inside the sheet", () => {
+    render(<TransferSheet open onClose={vi.fn()} />);
+    const name = screen.getAllByText("Bank")[0];
+    const pill = name.closest("button");
+    expect(name.className).toMatch(/line-clamp-2/);
+    expect(name.className).toMatch(/break-words/);
+    expect(pill.className).toMatch(/max-w-full/);
+    expect(pill.className).toMatch(/min-h-11/);
+  });
+});
