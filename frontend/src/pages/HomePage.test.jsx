@@ -694,6 +694,25 @@ describe("no summary tiles", () => {
     expect(screen.getByText(/Month 2 of 6/)).toBeInTheDocument();
   });
 
+  // ADR 0035: the name and the date-and-category line wrap to two lines, and a
+  // huge amount drops to its own line rather than squeezing them (ticket 24).
+  // jsdom has no layout, so this pins the classes; the 320px measurement is in
+  // the ticket report.
+  it("a Recent row wraps its text to two lines and lets a huge amount drop to its own line", async () => {
+    await show({}, [
+      { ...entry, _id: "big", description: "Allowance", amount: 1000000000, category: "Allowance", type: "income" },
+    ]);
+    const button = screen.getByText("Allowance", { selector: "span.line-clamp-2" }).closest("button");
+    expect(button).toHaveClass("flex-wrap");
+    const line = screen.getByText(/ · Allowance$/);
+    expect(line).toHaveClass("line-clamp-2");
+    expect(line).toHaveClass("break-words");
+    expect(line).not.toHaveClass("truncate");
+    expect(line).not.toHaveClass("block");
+    expect(screen.getByText("+$1,000,000,000.00")).toHaveClass("ml-auto");
+    expect(button.querySelector("span.min-w-\\[5rem\\]")).not.toBeNull();
+  });
+
   it("ends on the streak card and what you just spent", async () => {
     await show();
     expect(screen.getByText("Recent")).toBeInTheDocument();

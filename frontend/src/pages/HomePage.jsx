@@ -755,15 +755,18 @@ export default function HomePage() {
                   <li key={t._id ?? t.id} className="border-t border-hairline first:border-t-0">
                     <button
                       onClick={() => navigate("/transactions")}
-                      className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      className="flex w-full flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-3.5 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
                       <CategoryIcon category={category} />
-                      <span className="min-w-0 flex-1">
+                      {/* Room for the text comes first: past this floor the amount
+                          moves to its own line (ADR 0035) instead of squeezing
+                          the date and category away. */}
+                      <span className="min-w-[5rem] flex-1">
                         <span className="flex items-center gap-1.5 text-[15px] font-medium tracking-tight">
-                          <span className="truncate">{t.description || t.category}</span>
+                          <span className="min-w-0 line-clamp-2 break-words">{t.description || t.category}</span>
                           <RepeatBadge transaction={t} />
                         </span>
-                        <span className="mt-0.5 block truncate text-[12.5px] text-ink-3">
+                        <span className="mt-0.5 line-clamp-2 break-words text-[12.5px] text-ink-3">
                           {formatDay(t.date)} · {t.category}
                         </span>
                       </span>
