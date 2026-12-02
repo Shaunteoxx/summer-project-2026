@@ -177,3 +177,54 @@ describe("keeping the sheet clear of the keyboard", () => {
     expect(sheet().style.bottom).toBe("");
   });
 });
+
+// S1: framer-motion gives a pressable button tabindex="0" even when it is
+// disabled, and a disabled control can't take focus. The trap must skip it.
+describe("the focus trap ignores controls that can't take focus", () => {
+  const tab = (shiftKey = false) =>
+    act(() => {
+      document.activeElement.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Tab", shiftKey, bubbles: true, cancelable: true })
+      );
+    });
+
+  const sheetEndingDisabled = () =>
+    render(
+      <BottomSheet open onClose={() => {}} title="Amount">
+        <input aria-label="Sum" />
+        <button type="button" tabIndex={0} disabled>Use Amount</button>
+      </BottomSheet>
+    );
+
+  it("Tab from the last enabled control wraps to the first", async () => {
+    sheetEndingDisabled();
+    const input = screen.getByLabelText("Sum");
+    await act(async () => { await new Promise((r) => requestAnimationFrame(r)); });
+    act(() => input.focus());
+    tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close dialog" }));
+  });
+
+  it("Shift+Tab from the first control wraps to the last enabled one", async () => {
+    sheetEndingDisabled();
+    await act(async () => { await new Promise((r) => requestAnimationFrame(r)); });
+    act(() => screen.getByRole("button", { name: "Close dialog" }).focus());
+    tab(true);
+    expect(document.activeElement).toBe(screen.getByLabelText("Sum"));
+  });
+
+  it("a sheet whose only enabled control is Close keeps focus on it", async () => {
+    render(
+      <BottomSheet open onClose={() => {}} title="Empty">
+        <button type="button" tabIndex={0} disabled>Add</button>
+      </BottomSheet>
+    );
+    await act(async () => { await new Promise((r) => requestAnimationFrame(r)); });
+    const close = screen.getByRole("button", { name: "Close dialog" });
+    act(() => close.focus());
+    tab();
+    expect(document.activeElement).toBe(close);
+    tab(true);
+    expect(document.activeElement).toBe(close);
+  });
+});
