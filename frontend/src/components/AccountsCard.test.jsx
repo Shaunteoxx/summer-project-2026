@@ -57,7 +57,8 @@ const payload = (over = {}) => ({
 /** The [in, out] cells of the row whose label matches. */
 const cellsFor = (label) => {
   const row = screen.getByText(label).closest("li, div");
-  const kids = [...row.children];
+  // The two figures sit in one wrapper, so they wrap under the name together.
+  const kids = [...row.lastElementChild.children];
   return kids.slice(-2).map((n) => n.textContent);
 };
 
@@ -453,6 +454,32 @@ describe("figures too wide for their column", () => {
     // 15 characters of 0.875rem type, 0.62em each.
     expect(card.style.getPropertyValue("--in-width")).toContain("8.1375rem");
     expect(card.style.getPropertyValue("--out-width")).toContain("8.1375rem");
+  });
+
+  // ADR 0035: an amount steps down to 12px and no further; past that the row
+  // gives it room (the name drops to its own line) instead.
+  it("never sizes a figure under 12px, and reserves the room for that", async () => {
+    fetchAccountTotals.mockResolvedValue(huge());
+    await openCard();
+    await waitFor(() => expect(screen.getByText("Total")).toBeInTheDocument());
+
+    expect(figure("$1,000,000,658.88").style.fontSize).toMatch(/^clamp\(0\.75rem,/);
+    const card = screen.getByTestId("account-columns");
+    // 15 characters of 0.75rem (12px) type, 0.66em each (room for a semibold total), plus 0.5rem between columns.
+    expect(card.style.getPropertyValue("--in-floor")).toBe("7.925rem");
+    expect(card.style.getPropertyValue("--out-floor")).toBe("7.925rem");
+  });
+
+  it("lets an account name wrap to two lines instead of cutting it to one", async () => {
+    fetchAccountTotals.mockResolvedValue(
+      payload({
+        accounts: [account({ id: "a1", name: "Bartholomew Joint Saving", spent: 5 })],
+      })
+    );
+    await openCard();
+    const name = await screen.findByText("Bartholomew Joint Saving");
+    expect(name).toHaveClass("line-clamp-2");
+    expect(name).not.toHaveClass("truncate");
   });
 
   it("keeps the type in rem, so it still follows the reader's text size", async () => {
