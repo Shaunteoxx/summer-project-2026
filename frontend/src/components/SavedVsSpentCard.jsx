@@ -99,14 +99,21 @@ export default function SavedVsSpentCard({
             down from the old 128px/25px/19px so the pair fits a 320px screen
             with a large font and still has room. */}
         {hasData ? (
-          <div className="flex items-center gap-[14px]">
-            <div data-testid="tracker-ring" className="relative h-[104px] w-[104px] shrink-0">
+          <div className="flex flex-wrap items-center justify-center gap-x-[14px] gap-y-4">
+            <div
+              data-testid="tracker-ring"
+              // 104px at the normal size, and 6.5em: the ring is a container
+              // for type, so it grows with the type instead of staying a
+              // fixed circle that the figures spill out of.
+              className="relative h-[max(104px,6.5em)] w-[max(104px,6.5em)] shrink-0 text-[16px]"
+            >
               <DonutChart
                 slices={slices}
                 size={104}
                 thickness={12}
                 rounded={split}
                 gap={split ? 12 : 0}
+                className="h-full w-full"
               />
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 {overspent ? (
@@ -142,7 +149,13 @@ export default function SavedVsSpentCard({
                 the amount steps down to 12px, and only then does the amount
                 drop to its own line (ADR 0035), so a long label or a large
                 font can't push a figure off the card. */}
-            <div className="min-w-0 flex-1" style={CONTAINER}>
+            <div
+              // Room for a label and an amount side by side, in em so it grows
+              // with the text: past what the card can spare, the figures go
+              // under the ring rather than being squeezed beside it.
+              className="min-w-[7.5em] flex-1 text-[16px]"
+              style={CONTAINER}
+            >
             <dl className="flex flex-col gap-y-[6px]">
               {/* Labels wrap to two lines; the amount beside them is never cut.
                   The period they cover is in the header. */}
@@ -204,7 +217,7 @@ export default function SavedVsSpentCard({
               )}
             </dl>
               {overspent && !overFits && (
-                <p className="num mt-[10px] text-[13px] font-medium text-ink-2">
+                <p className="num mt-[10px] break-words text-[13px] font-medium text-ink-2">
                   {overText} over
                 </p>
               )}
@@ -247,7 +260,7 @@ export default function SavedVsSpentCard({
 function Row({ label, swatch, amount, text, max, className, labelClass = "text-ink-2", measure }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-[8px] gap-y-[1px]">
-      <dt className="flex min-w-[4.25rem] flex-1 basis-[4.25rem] items-baseline gap-[6px]">
+      <dt className="flex min-w-[max(4.25rem,4.25em)] flex-1 basis-[max(4.25rem,4.25em)] items-baseline gap-[6px]">
         <span
           className="h-[9px] w-[9px] shrink-0 self-center rounded-[3px]"
           style={swatch ? { background: swatch } : undefined}
@@ -261,7 +274,7 @@ function Row({ label, swatch, amount, text, max, className, labelClass = "text-i
         </span>
       </dt>
       <dd
-        className={`num ml-auto shrink-0 text-right ${className}`}
+        className={`num ml-auto max-w-full shrink-0 break-words text-right ${className}`}
         style={{ fontSize: fitCss(text, { max, reserve: 76 }) }}
       >
         {amount}

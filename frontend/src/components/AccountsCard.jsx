@@ -34,6 +34,11 @@ const columnWidth = (base, figures) => {
   const needs = Math.max(...figures.map(figureUnits)) * FIGURE_EM * FIGURE_REM;
   return `clamp(${base}px, ${+needs.toFixed(4)}rem, calc(50cqw - 36px))`;
 };
+// The same floor again, in em of the figure's own size. The rem and px widths
+// above are fixed while the type inside them can be made bigger; this one grows
+// with the type, so a bigger figure widens its column rather than printing over
+// the next. At the normal size it is exactly the rem floor.
+const floorEm = (units) => `calc(${units} * ${+(FLOOR_EM * (FLOOR_REM / FIGURE_REM)).toFixed(4)}em + ${+(0.5 / FIGURE_REM).toFixed(4)}em)`;
 
 /**
  * Account Activity — what moved through each account this period.
@@ -136,6 +141,8 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
     "--out-width": columnWidth(80, [...shown.map((a) => money(a.out)), formatMoney(totalOut)]),
     "--in-floor": floorWidth([...shown.map((a) => money(a.in)), formatMoney(totalIn)]),
     "--out-floor": floorWidth([...shown.map((a) => money(a.out)), formatMoney(totalOut)]),
+    "--in-grown": floorEm(Math.max(...[...shown.map((a) => money(a.in)), formatMoney(totalIn)].map(figureUnits))),
+    "--out-grown": floorEm(Math.max(...[...shown.map((a) => money(a.out)), formatMoney(totalOut)].map(figureUnits))),
   };
 
   return (
@@ -168,7 +175,7 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
       </motion.div>
 
       <BottomSheet open={open} onClose={() => setOpen(false)} title="Account Activity">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           {/* The sheet is a set of sums over one window, so it names it. */}
           <p className="min-w-0 text-meta text-ink-3">{formatPeriodLabel(data.period)}</p>
           {/* Transfers move money between the accounts listed right below,
@@ -198,12 +205,12 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
           <div data-testid="account-columns" style={{ ...columns, ...CONTAINER }}>
             <div className="mt-3 flex flex-wrap justify-end border-b border-hairline pb-2">
               <span className="flex-1" style={{ minWidth: NAME_MIN }} />
-              <span className="flex shrink-0">
-                <span className="w-[max(var(--in-width),var(--in-floor))] text-right text-overline uppercase text-ink-3">
-                  In
+              <span className="flex max-w-full shrink-0 flex-wrap justify-end text-sm leading-none">
+                <span className="w-[max(var(--in-width),var(--in-floor),var(--in-grown))] text-right">
+                  <span className="block text-overline uppercase text-ink-3">In</span>
                 </span>
-                <span className="w-[max(var(--out-width),var(--out-floor))] text-right text-overline uppercase text-ink-3">
-                  Out
+                <span className="w-[max(var(--out-width),var(--out-floor),var(--out-grown))] text-right">
+                  <span className="block text-overline uppercase text-ink-3">Out</span>
                 </span>
               </span>
             </div>
@@ -221,7 +228,7 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
               <span className="flex-1 text-sm font-semibold" style={{ minWidth: NAME_MIN }}>
                 Total
               </span>
-              <span className="flex shrink-0">
+              <span className="flex max-w-full shrink-0 flex-wrap justify-end">
                 <Figure column="in" className="font-semibold text-positive">
                   {formatMoney(totalIn)}
                 </Figure>
@@ -308,7 +315,7 @@ function Row({ label, color, inAmt, outAmt }) {
       </span>
       {/* An em-dash rather than $0.00 where nothing came in: the column stays
           scannable instead of filling with zeroes that mean "not applicable". */}
-      <span className="flex shrink-0">
+      <span className="flex max-w-full shrink-0 flex-wrap justify-end">
         <Figure column="in" className={inAmt ? "font-medium text-positive" : "text-ink-3"}>
           {inAmt ? formatMoney(inAmt) : "—"}
         </Figure>
@@ -326,10 +333,10 @@ function Figure({ column, className, children }) {
   return (
     <span
       className={cn(
-        "num shrink-0 pl-2 text-right text-sm [container-type:inline-size]",
+        "num max-w-full shrink-0 pl-2 text-right text-sm [container-type:inline-size]",
         column === "in"
-          ? "w-[max(var(--in-width),var(--in-floor))]"
-          : "w-[max(var(--out-width),var(--out-floor))]",
+          ? "w-[max(var(--in-width),var(--in-floor),var(--in-grown))]"
+          : "w-[max(var(--out-width),var(--out-floor),var(--out-grown))]",
         className
       )}
     >

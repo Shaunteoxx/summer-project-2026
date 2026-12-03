@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fitSize, fitCss, shortMoney, AMOUNT_FLOOR } from "@/lib/fit";
+import { fitSize, fitCss, shortMoney, textWidth, axisWidth, tickLabels, AMOUNT_FLOOR } from "@/lib/fit";
 
 describe("fitSize", () => {
   it("keeps the full size when the amount fits", () => {
@@ -58,5 +58,39 @@ describe("shortMoney (chart axes)", () => {
   it("keeps a 0 to 1 axis's ticks distinct", () => {
     const ticks = [0, 0.25, 0.5, 0.75, 1].map(shortMoney);
     expect(new Set(ticks).size).toBe(5);
+  });
+});
+
+describe("textWidth", () => {
+  it("estimates a line's width at the same 0.6em a character as fitSize", () => {
+    expect(textWidth("$1,238.94", 20)).toBeCloseTo(108);
+    expect(textWidth("", 20)).toBe(0);
+  });
+
+  it("scales with the size, so zoomed text measures wider", () => {
+    expect(textWidth("97% of the month passed", 24)).toBe(2 * textWidth("97% of the month passed", 12));
+  });
+});
+
+describe("axisWidth", () => {
+  it("keeps the 48px axis for ordinary labels at the normal size", () => {
+    expect(axisWidth(["$950", "$100M", "$1.5K"], 1)).toBe(48);
+  });
+
+  it("grows with the text, so a label drawn twice as big still fits whole", () => {
+    // "$750M" is 5 characters: 36px at 12px, 72px at twice that, 10% over for
+    // the wide capitals, plus 8px of air.
+    expect(axisWidth(["$750M"], 2)).toBe(88);
+  });
+
+  it("is sized by the longest label", () => {
+    expect(axisWidth(["$5", "$1.25B"], 2)).toBeGreaterThan(axisWidth(["$5", "$500"], 2));
+  });
+});
+
+describe("tickLabels", () => {
+  it("guesses the labels a nice axis up to `top` will print, two digits at most", () => {
+    expect(tickLabels(987654321.12)).toEqual(["$250M", "$490M", "$740M", "$990M", "$1.2B"]);
+    expect(tickLabels(0)).toEqual(["$0", "$0", "$0", "$0", "$0"]);
   });
 });

@@ -238,7 +238,7 @@ export default function StreakCard() {
             </div>
             {/* Best, and what the next five days are for. Beside the count
                 where there's room, on a line of its own where there isn't. */}
-            <p className="ml-auto whitespace-nowrap text-meta text-ink-3">
+            <p className="ml-auto max-w-full text-meta text-ink-3">
               <span
                 className={cn(
                   "transition-colors duration-enter ease-out",
@@ -256,9 +256,9 @@ export default function StreakCard() {
 
           {/* Today's budget progress */}
           <div className="mt-3" data-tour="home.today">
-            <div className="mb-2 flex items-baseline justify-between gap-3 text-[13px]">
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 text-[13px]">
               <span className="font-medium text-ink-2">Today</span>
-              <span className="num text-right text-ink-3">
+              <span className="num ml-auto max-w-full break-words text-right text-ink-3">
                 {overspent
                   ? formatMoney(today.spent)
                   : `${formatMoney(today.spent)} of ${formatMoney(today.budget)}`}

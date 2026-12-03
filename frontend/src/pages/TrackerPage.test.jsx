@@ -225,6 +225,27 @@ describe("the ring when spending passes what was available", () => {
     expect(ring().textContent).not.toMatch(/%|Unspent|Left/i);
   });
 
+  // At 200% text the ring and its legend side by side overran the card: the
+  // labels shrank to a letter and "83% LEFT" spilled over the ring. The ring
+  // now grows with the type it holds (104px at the normal size), and the
+  // legend drops under it when it can't have its room.
+  it("sizes the ring in em so it grows with the text, and lets the legend drop under it", async () => {
+    fetchTransactions.mockResolvedValue(ledger(1000, 400));
+    await show();
+    await screen.findByTestId("tracker-ring");
+    expect(ring()).toHaveClass("w-[max(104px,6.5em)]", "h-[max(104px,6.5em)]");
+    expect(ring().parentElement).toHaveClass("flex-wrap");
+    expect(ring().nextElementSibling).toHaveClass("min-w-[7.5em]");
+  });
+
+  it("lets a legend amount break rather than leave the card", async () => {
+    fetchTransactions.mockResolvedValue(ledger(1000, 400));
+    await show();
+    await screen.findByTestId("tracker-ring");
+    const amount = screen.getAllByText(/^\$/).find((el) => el.tagName === "DD" || el.closest("dd"));
+    expect(amount.closest("dd")).toHaveClass("break-words", "max-w-full");
+  });
+
   it("never cuts a huge amount: it moves out of the ring to its own line", async () => {
     fetchTransactions.mockResolvedValue(ledger(0, 123456789.1));
     await show();

@@ -2,7 +2,7 @@
 // links away, which is a lot of derived positioning for something with no test
 // behind it — a component referenced but never defined shipped here once,
 // because `vite build` doesn't check identifiers and nothing rendered this page.
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
@@ -239,6 +239,55 @@ describe("the pace bar", () => {
     const row = verdict.parentElement;
     expect(spent.parentElement).toBe(row);
     expect(row.children).toHaveLength(2);
+  });
+
+  // ADR 0035: an amount is never cut. The hero figure used to be one
+  // unbreakable line, so when text grew past the screen it ran off both edges.
+  it("lets the hero figure and the strip's figures break rather than leave the screen", async () => {
+    await show();
+    const hero = (await screen.findByText(/left to spend this/i)).nextElementSibling;
+    expect(hero.className).not.toMatch(/whitespace-nowrap/);
+    expect(hero.className).toMatch(/break-words/);
+    const strip = screen.getByText("Out").nextElementSibling;
+    expect(strip.className).not.toMatch(/whitespace-nowrap/);
+    expect(strip.className).toMatch(/break-words/);
+  });
+
+  // At a large text size the two labels need more room than the row has. The
+  // row's width is what the browser reports; a 288px phone is simulated here by
+  // answering for clientWidth, and the text size by how long the words are.
+  describe("when the text outgrows the row", () => {
+    let widthSpy;
+    afterEach(() => widthSpy?.mockRestore());
+    const rowIs = (px) => {
+      widthSpy = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(px);
+    };
+
+    it("drops the verdict under the spent label instead of printing over it", async () => {
+      rowIs(110);
+      await show();
+      const spent = await screen.findByText("31% spent");
+      const verdict = screen.getByRole("button", { name: /under pace/ });
+      expect(verdict.parentElement).not.toBe(spent.parentElement);
+      expect(verdict.className).not.toMatch(/\babsolute\b/);
+    });
+
+    it("gives the elapsed caption the whole line when it is wider than the bar", async () => {
+      rowIs(110);
+      await show();
+      const caption = await screen.findByText(/35% of the month passed/);
+      expect(caption.tagName).toBe("P");
+      expect(caption.className).not.toMatch(/\babsolute\b/);
+    });
+
+    it("keeps both on their marks when the row has room", async () => {
+      rowIs(288);
+      await show();
+      const spent = await screen.findByText("31% spent");
+      const verdict = screen.getByRole("button", { name: /under pace/ });
+      expect(verdict.parentElement).toBe(spent.parentElement);
+      expect(screen.getByText(/35% of the month passed/).tagName).toBe("SPAN");
+    });
   });
 
   it("sends the verdict to the plan page, at its pace card", async () => {

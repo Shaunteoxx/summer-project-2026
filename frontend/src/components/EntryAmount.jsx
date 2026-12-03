@@ -16,7 +16,7 @@ export default function EntryAmount({ entry }) {
   return (
     <span
       className={cn(
-        "num ml-auto shrink-0 text-[15px] font-medium",
+        "num ml-auto max-w-full shrink-0 break-words text-[15px] font-medium",
         gain ? "text-positive" : "text-ink"
       )}
     >

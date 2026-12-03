@@ -105,11 +105,11 @@ export default function SavingsGoalCard({
                       : "Spending has eaten into it"}
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
                 {income > 0 && (
                   <span
                     className={cn(
-                      "rounded-xs px-1.5 py-[3px] text-[12px] font-medium",
+                      "max-w-full break-words rounded-xs px-1.5 py-[3px] text-[12px] font-medium",
                       onTrack
                         ? "bg-positive/[0.09] text-positive"
                         : "bg-negative/[0.12] text-negative"
@@ -136,7 +136,7 @@ export default function SavingsGoalCard({
               {/* Steps down to 12px, then "of …" drops to its own line (ADR
                   0035): a long amount is never cut. */}
               <span
-                className="num font-medium"
+                className="num max-w-full break-words font-medium"
                 style={{ fontSize: fitCss(formatMoney(covered), { max: 26 }) }}
               >
                 {formatMoney(covered)}

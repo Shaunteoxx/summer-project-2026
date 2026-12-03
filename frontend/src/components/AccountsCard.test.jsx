@@ -470,6 +470,28 @@ describe("figures too wide for their column", () => {
     expect(card.style.getPropertyValue("--out-floor")).toBe("7.925rem");
   });
 
+  // At a larger text size the figures grow and the pixel widths above don't, so
+  // In and Out printed over each other. The columns also get a width in em of
+  // the figure's own size, which is the same floor at the normal size.
+  it("widens each column with the text, and lets Out drop under In when the pair won't fit", async () => {
+    fetchAccountTotals.mockResolvedValue(huge());
+    await openCard();
+    await waitFor(() => expect(screen.getByText("Total")).toBeInTheDocument());
+
+    const card = screen.getByTestId("account-columns");
+    // 15 digits of 12/14 em at 0.66em each, plus the 0.5rem gap as 0.5714em.
+    expect(card.style.getPropertyValue("--in-grown")).toBe("calc(15 * 0.5657em + 0.5714em)");
+    const cell = figure("$1,000,000,658.88").parentElement;
+    expect(cell.className).toContain("var(--out-grown)");
+    // The pair of columns wraps, right-aligned, rather than overflowing the row.
+    expect(cell.parentElement).toHaveClass("flex-wrap");
+    expect(cell.parentElement).toHaveClass("max-w-full");
+    // The header's In and Out follow the same widths, in the same size of type.
+    const inHead = screen.getByText("In").parentElement;
+    expect(inHead.className).toContain("var(--in-grown)");
+    expect(inHead.parentElement).toHaveClass("flex-wrap");
+  });
+
   it("lets an account name wrap to two lines instead of cutting it to one", async () => {
     fetchAccountTotals.mockResolvedValue(
       payload({

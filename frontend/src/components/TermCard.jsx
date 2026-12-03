@@ -1,4 +1,7 @@
+import { useRef } from "react";
+
 import { Card, CardContent } from "@/components/ui/card";
+import { useTextScale } from "@/hooks/useTextScale";
 import { cn, formatMoney, monthName } from "@/lib/utils";
 import { formatDay } from "@/lib/period";
 import { CONTAINER, fitCss } from "@/lib/fit";
@@ -42,7 +45,11 @@ export default function TermCard({ term, current, cycles = [] }) {
     });
   // Three across until the amounts get too wide for a third of the card; then
   // two, then one (ADR 0035: an amount is never cut). 13px digits are ~8px.
-  const widest = Math.max(0, ...months.map((m) => formatMoney(m.amount).length));
+  // The same digits take twice the room at twice the text size, so the length
+  // is scaled by the size the type is drawn at.
+  const gridRef = useRef(null);
+  const scale = useTextScale(gridRef);
+  const widest = Math.max(0, ...months.map((m) => formatMoney(m.amount).length)) * scale;
   const monthCols = widest <= 9 ? "grid-cols-3" : widest <= 12 ? "grid-cols-2" : "grid-cols-1";
   const hasProjected = months.some((m) => m.projected);
 
@@ -53,7 +60,7 @@ export default function TermCard({ term, current, cycles = [] }) {
             Spending, Savings Target, Spending by Category — heads itself this
             way, and 19px was borrowed from Account Activity, which lives on a
             different page. */}
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <h2 className="text-[15px] font-semibold tracking-[-0.015em]">
             Your Allowance
           </h2>
@@ -71,7 +78,7 @@ export default function TermCard({ term, current, cycles = [] }) {
           <span
             style={{ fontSize: fitCss(formatMoney(left), { max: 26 }) }}
             className={cn(
-              "num font-medium",
+              "num max-w-full break-words font-medium",
               left < 0 ? "text-negative" : "text-ink"
             )}
           >
@@ -118,7 +125,7 @@ export default function TermCard({ term, current, cycles = [] }) {
                 figure, and printed one per row that reads as padding rather
                 than as information. Three across puts a six-month allowance in
                 two rows and a year-long one in four. */}
-            <div className={`mt-3.5 grid ${monthCols} gap-2 border-t border-hairline pt-3.5`}>
+            <div ref={gridRef} className={`mt-3.5 grid ${monthCols} gap-2 border-t border-hairline pt-3.5 text-[16px]`}>
               {months.map((m) => (
                 <div
                   key={m.start}
@@ -146,7 +153,7 @@ export default function TermCard({ term, current, cycles = [] }) {
                   </p>
                   <p
                     className={cn(
-                      "num mt-1 text-[13px] leading-none",
+                      "num mt-1 break-words text-[13px] leading-none",
                       m.isCurrent
                         ? "font-medium text-ink"
                         : m.projected

@@ -22,6 +22,7 @@ import { monthName, formatMoney, localToday, LOCALE } from "@/lib/utils";
 import { roundMoney } from "@/lib/calc";
 import { formatDay } from "@/lib/period";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
+import { useTextScale } from "@/hooks/useTextScale";
 import { useChartColors } from "@/hooks/useChartColors";
 import { useTour } from "@/tour/TourProvider";
 import { fadeUp, staggerContainer, fadeScaleItem } from "@/animations/variants";
@@ -167,11 +168,10 @@ export default function StatsPage() {
     };
   }, [attempt]);
 
-  const tilesWide =
-    lens === "all" &&
-    [lifetime?.earned, lifetime?.spent, lifetime?.saved].some(
-      (v) => formatMoney(v ?? 0).length > 11
-    );
+  // The same digits take twice the room at twice the text size, so a figure
+  // counts as long as it prints, times the size the type is drawn at.
+  const tilesRef = useRef(null);
+  const textScale = useTextScale(tilesRef, `${loading}-${lens}`);
 
   const retryHistory = () => {
     setLoading(true);
@@ -270,6 +270,12 @@ export default function StatsPage() {
   const avgSavingsRate = judged.length
     ? Math.round(judged.reduce((acc, m) => acc + m.percent, 0) / judged.length)
     : 0;
+
+  const tileFigures =
+    lens === "all"
+      ? [lifetime?.earned, lifetime?.spent, lifetime?.saved].map((v) => formatMoney(v ?? 0))
+      : [`${Number(avgSavingsRate ?? 0).toLocaleString(LOCALE)}%`];
+  const tilesWide = tileFigures.some((text) => text.length * textScale > 11);
 
 
   const historySpan = calendarSpan(summaries, localToday());
@@ -401,7 +407,8 @@ export default function StatsPage() {
               // Two across until an amount is too wide for half the row, then
               // one (ADR 0035: amounts are never cut). At 320px a tile has
               // room for about eleven characters at 16px.
-              className={`grid gap-3 ${tilesWide ? "grid-cols-1" : "grid-cols-2"}`}
+              ref={tilesRef}
+              className={`grid gap-3 text-[16px] ${tilesWide ? "grid-cols-1 [&_.tile-value]:break-words" : "grid-cols-2"}`}
               data-tour="history.tiles"
             >
               {lens === "all" ? (
@@ -554,18 +561,18 @@ export default function StatsPage() {
                                   than leading the second, so a wrap leaves
                                   "… allowance ·" and starts the new line on
                                   the amount. */}
-                              <span className="whitespace-nowrap">
+                              <span className="inline-block w-max max-w-full whitespace-normal break-words">
                                 {m.funding != null
                                   ? `${formatMoney(m.funding)} allowance`
                                   : `+${formatMoney(m.totalIncome)} in`}{" "}
                                 ·
                               </span>{" "}
-                              <span className="whitespace-nowrap">
+                              <span className="inline-block w-max max-w-full whitespace-normal break-words">
                                 −{formatMoney(m.totalExpenses)} out
                               </span>
                             </p>
                           </div>
-                          <div className="ml-auto shrink-0 text-right">
+                          <div className="ml-auto max-w-full shrink-0 break-words text-right">
                             {/* A month inside a term whose share we can't price
                                 — see `unpriced` above. A red deficit would be
                                 the artefact of an allowance this view can't
@@ -684,7 +691,7 @@ export function StatTile({ label, value, money, suffix, accent, hint }) {
       <Card className={`h-full ${accent ? "bg-positive/[0.06]" : ""}`}>
         <CardContent className="p-4">
           <p
-            className={`font-semibold tracking-tight ${valueSizeClass(rendered)} ${
+            className={`tile-value font-semibold tracking-tight ${valueSizeClass(rendered)} ${
               accent ? "text-positive" : ""
             }`}
           >

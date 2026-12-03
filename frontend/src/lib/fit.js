@@ -31,6 +31,31 @@ export function fitSize(text, width, max, min = AMOUNT_FLOOR) {
 export const fitCss = (text, { max, min = AMOUNT_FLOOR, reserve = 0 }) =>
   `clamp(${min}px, calc((100cqw - ${typeof reserve === "number" ? `${reserve}px` : reserve}) / ${(String(text).length * EM).toFixed(2)}), ${max}px)`;
 
+/**
+ * How wide `text` is on one line at `px`, estimated the way fitSize does (a
+ * little over, the safe side). For deciding whether two things share a line
+ * at whatever size the text is actually drawn.
+ */
+export const textWidth = (text, px) => String(text).length * px * EM;
+
+/**
+ * The width of a chart's value axis (px) for its tick `labels`, so they stay
+ * whole: 48 at the normal size, wider when the text is drawn `scale` times
+ * bigger or a label runs long. 8px is the air between a label and the plot.
+ */
+export function axisWidth(labels, scale = 1, { fontPx = 12, min = 48, air = 8 } = {}) {
+  const widest = Math.max(0, ...labels.map((l) => textWidth(l, fontPx)));
+  // 10% over: a capital M or a $ is wider than the 0.6em estimate.
+  return Math.max(min, Math.ceil(widest * scale * 1.1) + air);
+}
+
+/**
+ * The labels a nice axis topping out near `top` is likely to print, for sizing
+ * it: quarter steps up to a quarter over, each to two significant digits.
+ */
+export const tickLabels = (top) =>
+  [0.25, 0.5, 0.75, 1, 1.25].map((f) => shortMoney(Number((top * f).toPrecision(2))));
+
 /** Style that makes an element the container fitCss measures against. */
 export const CONTAINER = { containerType: "inline-size" };
 

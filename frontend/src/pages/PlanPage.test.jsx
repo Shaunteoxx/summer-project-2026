@@ -35,7 +35,7 @@ vi.mock("@/hooks/useBudgetPeriod", () => ({
   useBudgetPeriod: () => mockPeriod,
 }));
 
-import PlanPage from "@/pages/PlanPage";
+import PlanPage, { DynamicDailyHero } from "@/pages/PlanPage";
 
 const month = {
   id: "m",
@@ -319,5 +319,34 @@ describe("the forecast figures with huge amounts", () => {
     // The row is the container the size is measured against. (jsdom drops the
     // clamp()/cqw size itself; the real app shows it.)
     expect(row.style.containerType).toBe("inline-size");
+  });
+});
+
+// The hero figure is the biggest thing on the page, at 40px. At 320px a figure
+// of a billion ran off the right edge, and at 200% text anything did, so it
+// steps down by its length and, past what any size holds, breaks rather than
+// leave the screen (ADR 0035).
+describe("the hero figure's size", () => {
+  const hero = (income) => {
+    const { container } = render(
+      <DynamicDailyHero income={income} savings={0} spentSoFar={0} daysAfterToday={1} noun="month" />
+    );
+    return container.querySelector(".num-display");
+  };
+
+  it("stays at 40px for any amount that fits at that size", () => {
+    expect(hero(1238.94).style.fontSize).toBe("");
+    expect(hero(1234567.89).style.fontSize).toBe("");
+    expect(hero(1234567.89).className).toContain("text-[40px]");
+  });
+
+  it("steps down as the figure grows", () => {
+    expect(hero(12345678.9).style.fontSize).toBe("34px");
+    expect(hero(1234567890.12).style.fontSize).toBe("28px");
+  });
+
+  it("breaks rather than runs off the screen when even the smallest step is too wide", () => {
+    expect(hero(1234567.89).className).toMatch(/break-words/);
+    expect(hero(1234567.89).className).toMatch(/max-w-full/);
   });
 });
