@@ -14,12 +14,16 @@ import { TourProvider } from "./tour/TourProvider.jsx";
 import { registerServiceWorker } from "./lib/push";
 import { applyAppIcon } from "./lib/appIcon";
 import { startEarlyLoad } from "./lib/earlyLoad";
+import { keepScreenHeight } from "./lib/screenHeight";
 import "./index.css";
 
 // Home's requests and its page chunk start now, in parallel with /auth/me,
 // rather than each waiting for the one before (ticket 59).
 startEarlyLoad();
 if (window.location.pathname === "/") import("./pages/HomePage.jsx");
+
+// Before the first render, so the dock never lands short of the screen edge.
+keepScreenHeight();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
