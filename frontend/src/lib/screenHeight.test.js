@@ -9,9 +9,12 @@ import { keepScreenHeight } from "./screenHeight";
 const root = document.documentElement;
 let stop;
 
-function device({ standalone = true, width = 402, screen = [402, 874] } = {}) {
+function device({ standalone = true, phone = "iPhone", width = 402, screen = [402, 874] } = {}) {
   vi.stubGlobal("screen", { width: screen[0], height: screen[1] });
   Object.defineProperty(navigator, "standalone", { configurable: true, value: standalone });
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+    `Mozilla/5.0 (${phone}; CPU OS 18_7 like Mac OS X) AppleWebKit/605.1.15`
+  );
   Object.defineProperty(root, "clientWidth", { configurable: true, value: width });
 }
 
@@ -43,7 +46,14 @@ describe("keepScreenHeight", () => {
     expect(root.style.minHeight).toBe("874px");
   });
 
-  it("leaves a window that isn't the whole screen alone, as in iPad split view", () => {
+  // An iPad window can be the screen's full width and not its height.
+  it.each(["iPad", "Macintosh"])("leaves an iPad alone (%s)", (phone) => {
+    device({ phone, width: 820, screen: [820, 1180] });
+    stop = keepScreenHeight();
+    expect(root.style.minHeight).toBe("");
+  });
+
+  it("sets nothing for a width that is neither side of the screen", () => {
     stop = keepScreenHeight();
     device({ width: 320 });
     window.dispatchEvent(new Event("resize"));

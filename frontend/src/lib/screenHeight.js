@@ -7,18 +7,22 @@
  * nothing and takes no taps. `min-height: 100dvh` can't grow it back, because
  * dvh is measured from the viewport that came up short; the screen isn't.
  *
- * Browser tabs are left alone, and so is a window that isn't the whole screen
- * (iPad split view). Returns a function that stops watching.
+ * iPhones only, and only installed: an iPad window can be the screen's full
+ * width but not its height, where this would add a strip of empty scroll.
+ * `navigator.standalone` is Apple's own flag, so Android installs stay out.
+ * Returns a function that stops watching.
  */
 export function keepScreenHeight() {
-  if (!navigator.standalone) return () => {};
+  if (!navigator.standalone || !/iPhone/.test(navigator.userAgent)) return () => {};
   const root = document.documentElement;
 
   const apply = () => {
     // iOS reports the screen upright however the phone is held.
     const { width, height } = window.screen;
-    const full = { [width]: height, [height]: width }[root.clientWidth];
-    root.style.minHeight = full ? `${full}px` : "";
+    let screenHeight = null;
+    if (root.clientWidth === width) screenHeight = height;
+    else if (root.clientWidth === height) screenHeight = width;
+    root.style.minHeight = screenHeight ? `${screenHeight}px` : "";
   };
 
   apply();
