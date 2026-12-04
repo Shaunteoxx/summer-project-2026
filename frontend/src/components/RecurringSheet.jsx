@@ -482,8 +482,7 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                 <Repeat aria-hidden="true" className="h-6 w-6" />
               </span>
               <p className="text-[13px] leading-relaxed text-ink-3">
-                Rent, a subscription, an allowance — anything that lands on the
-                same day each month. It gets added for you when the day comes.
+                Rent, subscriptions, an allowance: anything that lands monthly.
               </p>
             </div>
           ) : (

@@ -337,7 +337,10 @@ describe("managing rules", () => {
   it("explains itself when there's nothing set up yet", async () => {
     show([]);
 
-    expect(screen.getByText(/Rent, a subscription, an allowance/)).toBeInTheDocument();
+    // ADR 0041's wording, and nothing after it: the line has two lines to fit in.
+    expect(screen.getByText(/^Rent,/)).toHaveTextContent(
+      /^Rent, subscriptions, an allowance: anything that lands monthly\.$/
+    );
   });
 });
 
