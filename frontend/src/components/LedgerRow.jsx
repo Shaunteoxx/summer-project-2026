@@ -7,7 +7,8 @@ import EntryAmount from "@/components/EntryAmount";
 import RepeatBadge from "@/components/RepeatBadge";
 import SwipeToDelete from "@/components/SwipeToDelete";
 import { EASE } from "@/animations/variants";
-import { CONTAINER } from "@/lib/fit";
+import { CONTAINER, textWidth } from "@/lib/fit";
+import { cn, formatMoney } from "@/lib/utils";
 import { rowKey } from "@/lib/ledger";
 import { fromKeyboard } from "@/lib/ledgerFocus";
 import { ledgerRowDescription, paidBackText } from "@/lib/rowDescription";
@@ -38,6 +39,11 @@ export default function LedgerRow({
 }) {
   const describeId = useId();
   const paidBack = paidBackText(t);
+  // A shared bill's text column asks for its widest amount at the meta line's
+  // 12.5px (in em of the column's 16px, so it grows with the text), up to the
+  // whole row: then it moves under the icon, and the row's figure below it.
+  const widest = paidBack && formatMoney(Math.max(t.amount, t.paidBack));
+  const room = widest ? `min(100%, max(5rem, ${textWidth(widest, 12.5) / 16}em))` : undefined;
   // No entrance animation, and no `layout`. A row you just
   // added has to be readable the instant it lands — it
   // mounted mid-fade often enough that the ledger showed a
@@ -91,7 +97,7 @@ export default function LedgerRow({
           <CategoryIcon category={category} />
           {/* Room for the name comes first: past this floor the amount moves to
               its own line (ADR 0035) instead of squeezing the name away. */}
-          <span className="min-w-[5rem] flex-1">
+          <span className="min-w-[5rem] flex-1" style={{ minWidth: room }}>
             <span className="flex items-center gap-1.5 text-[15px] font-medium tracking-[-0.01em]">
               <span className="min-w-0 line-clamp-2 break-words">{t.description}</span>
               {/* Rows written by a repeating entry say so.
@@ -104,7 +110,14 @@ export default function LedgerRow({
                 shared bill, what came back. The figure on the
                 right is then your share, so the line says what
                 it was a share of. */}
-            <span className="mt-0.5 line-clamp-2 break-words text-meta text-ink-3">
+            {/* A shared bill's line holds amounts, which are never cut
+                (ADR 0035), so it wraps as far as it needs. */}
+            <span
+              className={cn(
+                "mt-0.5 break-words text-meta text-ink-3",
+                paidBack ? "block" : "line-clamp-2"
+              )}
+            >
               {t.category}
               {paidBack && <> · {paidBack}</>}
               {account && <> · {account.name}</>}
