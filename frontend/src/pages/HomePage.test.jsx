@@ -1232,6 +1232,19 @@ describe("figures requested before the page mounted", () => {
     expect(fetchHomeStats).not.toHaveBeenCalled();
   });
 
+  it("takes the recent list for the window it knows, instead of asking again", async () => {
+    mockPeriod = { current: stats.period, mode: "month", noun: "month", status: "active", term: null };
+    takeEarly.mockImplementation((name) => (name === "transactions" ? Promise.resolve([entry]) : null));
+    fetchHomeStats.mockResolvedValue(stats);
+    mount();
+    expect(await screen.findByText("Chicken rice")).toBeInTheDocument();
+    expect(takeEarly).toHaveBeenCalledWith("transactions", {
+      range: { start: "2026-08-01", end: "2026-08-31" },
+      pending: undefined,
+    });
+    expect(fetchTransactions).not.toHaveBeenCalled();
+  });
+
   it.each([
     [429, "The server is busy. Try again in a moment."],
     [500, "Check your connection and try again."],

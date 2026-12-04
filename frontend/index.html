@@ -17,7 +17,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Broke No More" />
     <title>Broke No More</title>
-    <!-- Home's first requests, sent now rather than after the bundle has
+    <!-- Home's first requests (the account, the period, the figures, the streak
+         and the recent list), sent now rather than after the bundle has
          arrived (ADR 0041). src/lib/earlyLoad.js takes the answers over. It
          repeats a little of src/api (base URL, token key, paths, headers,
          timeout, today's date): earlyInline.test.js fails if a copy drifts.
@@ -33,10 +34,10 @@
           var api = (base + "/api").replace(/\/?\/$/, "");
           var now = new Date();
           var today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-          var ask = function (path) {
+          var ask = function (path, query) {
             var controller = new AbortController();
             var timer = setTimeout(function () { controller.abort(); }, 15000);
-            return fetch(api + path + "?today=" + today, {
+            return fetch(api + path + query, {
               method: "GET",
               headers: { Accept: "application/json, text/plain, */*", Authorization: "Bearer " + token },
               signal: controller.signal,
@@ -47,12 +48,35 @@
               .catch(function () { return null; })
               .finally(function () { clearTimeout(timer); });
           };
-          window.__bnmEarly = {
+          var query = "?today=" + today;
+          var early = (window.__bnmEarly = {
             token: token,
             today: today,
             at: Date.now(),
-            answers: { period: ask("/period"), homeStats: ask("/auth/home"), streak: ask("/streak") },
-          };
+            answers: {
+              me: ask("/auth/me", ""),
+              period: ask("/period", query),
+              homeStats: ask("/auth/home", query),
+              streak: ask("/streak", query),
+            },
+          });
+          // Recent's rows are for the window the period answers with (ADR 0002:
+          // in term mode, from the term's start). No answer, no list (ADR 0011).
+          early.answers.period.then(function (answer) {
+            if (!answer || answer.status !== 200) return;
+            try {
+              var period = JSON.parse(answer.text);
+              var start = (period.term && period.term.start) || (period.current && period.current.start);
+              var end = period.current && period.current.end;
+              var range = start && end ? { start: start, end: end } : null;
+              early.list = {
+                range: range,
+                answer: ask("/transactions", range ? "?start=" + start + "&end=" + end : ""),
+              };
+            } catch (e) {
+              // The app asks for it.
+            }
+          });
         } catch (e) {
           // The app sends its own requests.
         }

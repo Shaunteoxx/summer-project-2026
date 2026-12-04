@@ -120,7 +120,8 @@ export default function HomePage() {
     // The list endpoint sorts newest-first and takes no limit, so slice
     // client-side. A failure here costs the Recent block, not the page.
     const range = listStart && listEnd ? { start: listStart, end: listEnd } : undefined;
-    fetchTransactions(range)
+    // The page may have asked already (ADR 0041).
+    (takeEarly("transactions", { range, pending: period.pending }) ?? fetchTransactions(range))
       .catch(() => [])
       .then((txns) => {
         // While the period is still on its way this answer is for no range,

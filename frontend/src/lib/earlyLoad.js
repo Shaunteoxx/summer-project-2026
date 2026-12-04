@@ -1,5 +1,11 @@
 import { getToken, onWrite, receive, tokenOwner } from "@/api/client";
-import { fetchHomeStats, fetchPeriod, fetchStreak } from "@/api/endpoints";
+import {
+  fetchHomeStats,
+  fetchMe,
+  fetchPeriod,
+  fetchStreak,
+  fetchTransactions,
+} from "@/api/endpoints";
 import { localToday } from "@/lib/utils";
 
 /**
@@ -10,9 +16,10 @@ import { localToday } from "@/lib/utils";
  * the period for the account, the figures and the streak for the page chunk and
  * for the period, in turn, four round trips before the screen had its content.
  * None of them needs anything but the token, so a script in index.html sends
- * them as the page loads, before the bundle arrives (ADR 0041), and the screens
- * that own them pick the answer up when they mount. Where the page sent none,
- * they start with the app.
+ * them as the page loads, before the bundle arrives (ADR 0041), along with the
+ * account and, once the period has answered, the recent list. The screens that
+ * own them pick the answers up when they mount. Where the page sent none, the
+ * period, figures and streak start with the app.
  *
  * An early answer that is no good (a rate limit, a server error, no network) is
  * thrown away and the request made again by whoever takes it, who then handles
@@ -27,6 +34,10 @@ const STARTS = [
   ["homeStats", (today) => fetchHomeStats(today)],
   ["streak", (today) => fetchStreak(today)],
 ];
+// The account is only taken over from the page: started here, it would be no
+// sooner than the app's own.
+const FROM_PAGE = [["me", () => fetchMe()], ...STARTS];
+const never = new Promise(() => {});
 
 let started = new Map();
 
@@ -61,15 +72,26 @@ export function startEarlyLoad(pathname = window.location.pathname) {
   const today = page?.today ?? localToday();
   const at = page?.at ?? Date.now();
   const owner = page ? tokenOwner(page.token) : whose();
-  for (const [name, fetcher] of STARTS) {
-    const promise = page
-      ? page.answers[name].then((answer) => readPageAnswer(answer, page.token))
-      : fetcher(today);
+  for (const [name, fetcher] of page ? FROM_PAGE : STARTS) {
+    const promise = page ? read(page.answers[name], page.token) : fetcher(today);
     // Nobody may ever take it (a new user never mounts the streak): a failure
     // then is not an unhandled one. Whoever does take it still sees it reject.
     promise.catch(() => {});
-    started.set(name, { promise, fetcher, at, owner, today });
+    started.set(name, { promise, fetcher: () => fetcher(today), at, owner, today });
   }
+  // The recent list goes out once the page has the period's answer, which may be
+  // after this, so it is looked up when taken.
+  if (page) started.set("transactions", { page, at, owner, today });
+}
+
+const read = (answer, token) => answer.then((value) => readPageAnswer(value, token));
+
+// Still the same account's answer to today's question, and recent.
+function usable(entry) {
+  if (!entry || Date.now() - entry.at > TTL_MS) return false;
+  if (entry.owner === whose() && entry.today === localToday()) return true;
+  started = new Map();
+  return false;
 }
 
 /**
@@ -77,14 +99,26 @@ export function startEarlyLoad(pathname = window.location.pathname) {
  * has been taken, or it has waited too long, or the account, the day or the
  * data it was asked about has changed since (sign-out, a 401, someone else
  * signing in without a reload, midnight, a write).
+ *
+ * "transactions" also says which window it wants: `{ range, pending }`. A
+ * screen still waiting for the period gets a promise that never settles, so it
+ * doesn't ask for rows it would throw away; it asks again once it knows.
  */
-export function takeEarly(name) {
+export function takeEarly(name, want) {
   const entry = started.get(name);
+  if (name === "transactions") return takeList(entry, want);
   started.delete(name);
-  if (!entry || Date.now() - entry.at > TTL_MS) return null;
-  if (entry.owner !== whose() || entry.today !== localToday()) {
-    started = new Map();
-    return null;
-  }
-  return entry.promise.then((value) => (value === AGAIN ? entry.fetcher(entry.today) : value));
+  if (!usable(entry)) return null;
+  return entry.promise.then((value) => (value === AGAIN ? entry.fetcher() : value));
+}
+
+function takeList(entry, { range, pending }) {
+  if (!usable(entry)) return null;
+  if (pending) return never;
+  const sent = entry.page.list;
+  if (!sent || sent.range?.start !== range?.start || sent.range?.end !== range?.end) return null;
+  started.delete("transactions");
+  return read(sent.answer, entry.page.token).then((value) =>
+    value === AGAIN ? fetchTransactions(range) : value
+  );
 }
