@@ -1858,6 +1858,21 @@ describe("days in the ledger", () => {
     expect(within(header("3 Aug")).getByText("$0.00")).toBeInTheDocument();
   });
 
+  // Ticket 97 (ADR 0035): at large text a huge net takes its own line, whole.
+  // jsdom has no layout; the measured widths are in the ticket's report.
+  it("lets a huge net drop to its own line without breaking or being cut", async () => {
+    mockTransactions = [
+      row({ description: "Windfall", type: "income", category: "Allowance", amount: 1e9, date: "2026-08-05T00:00:00.000Z" }),
+    ];
+    renderPage();
+    await screen.findByText("Windfall");
+
+    const total = within(header("5 Aug")).getByText("+$1,000,000,000.00");
+    expect(header("5 Aug")).toHaveClass("flex-wrap");
+    expect(total).toHaveClass("ml-auto", "whitespace-nowrap");
+    expect(total).not.toHaveClass("truncate");
+  });
+
   it("shows a dash for a day with nothing but a transfer", async () => {
     mockAccounts = [
       { id: "a1", name: "Trust", color: "#c26b6b", archived: false },

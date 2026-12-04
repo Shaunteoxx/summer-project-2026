@@ -36,14 +36,16 @@ export default function LedgerDays({
     <div>
       {days.map(({ key, entries, net, counted, label }, dayIndex) => (
         <section key={key} className="mt-4 first:mt-0">
+          {/* The total is never cut or broken: when it can't share the date's
+              line it takes the next, at the right (ADR 0035). */}
           <header
-            className="flex items-baseline justify-between gap-3 pb-2"
+            className="flex flex-wrap items-baseline justify-between gap-x-3 pb-2"
             data-tour={dayIndex === 0 ? "tx.day" : undefined}
           >
             <h2 className="text-meta font-medium text-ink-3">{label}</h2>
             <span
               className={cn(
-                "num text-meta font-medium",
+                "num ml-auto whitespace-nowrap text-meta font-medium",
                 counted && net > 0 ? "text-positive" : "text-ink-3"
               )}
             >
