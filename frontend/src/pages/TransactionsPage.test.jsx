@@ -905,6 +905,72 @@ describe("transfers in the ledger", () => {
     expect(await screen.findAllByText("Lunch")).toHaveLength(1);
   });
 
+  // Ticket 89: the row stays hidden while the delete is being sent too.
+  describe("a reload while a delete is being sent", () => {
+    const cases = [
+      ["an entry", "Delete Lunch", "Lunch", () => removeTransaction, "Couldn't delete transaction. Please try again."],
+      ["a transfer", /Delete transfer of \$50/, "$50.00", () => removeTransfer, "Couldn't remove that transfer. Please try again."],
+    ];
+
+    // Deletes, closes the undo window so the request is out but unanswered,
+    // then moves money, which reloads a ledger that still holds the row.
+    const reloadInFlight = async (name, sender) => {
+      mockAccounts = twoAccounts;
+      mockTransactions = [expense];
+      mockTransfers = [move];
+      mockTotals = totalsFor();
+      let answer;
+      sender().mockImplementation(
+        () => new Promise((resolve, reject) => (answer = { resolve, reject }))
+      );
+      const closeWindow = holdUndoWindow();
+      const user = userEvent.setup();
+      await show();
+      await user.click(screen.getByRole("button", { name }));
+      closeWindow();
+      expect(sender()).toHaveBeenCalled();
+      mockTransfers = [{ ...move, _id: "m2", amount: 7 }, move];
+      await moveMoneyAgain(user);
+      return answer;
+    };
+
+    it.each(cases)("keeps %s's row hidden, and gone once the server agrees", async (_, name, text, sender) => {
+      const answer = await reloadInFlight(name, sender);
+      expect(screen.queryByText(text)).not.toBeInTheDocument();
+      await act(async () => answer.resolve({}));
+      expect(screen.queryByText(text)).not.toBeInTheDocument();
+    });
+
+    // A reload asked before the server deleted the row can be answered after
+    // the delete has succeeded, with the row still in it.
+    it.each(cases)("keeps %s's row out of a late answer that still holds it", async (_, name, text, sender) => {
+      const answer = await reloadInFlight(name, sender);
+      await act(async () => answer.resolve({}));
+      mockTransfers = [{ ...move, _id: "m3", amount: 9 }, ...mockTransfers];
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Transfer" }));
+      const sheet = within(await screen.findByRole("dialog", { name: "Move Money" }));
+      await enterAmount(user, sheet, "9");
+      await user.click(screen.getByRole("button", { name: "Move Money" }));
+      expect(await screen.findByText("$9.00")).toBeInTheDocument();
+      expect(screen.queryByText(text)).not.toBeInTheDocument();
+    });
+
+    it.each(cases)("brings %s's row back, once, when the server refuses", async (_, name, text, sender, message) => {
+      const answer = await reloadInFlight(name, sender);
+      await act(async () => answer.reject(new Error("nope")));
+      expect(screen.getAllByText(text)).toHaveLength(1);
+      expect(errorToast).toHaveBeenCalledWith(message);
+    });
+
+    it.each(cases)("brings %s's row back when the server is rate-limiting", async (_, name, text, sender, message) => {
+      const answer = await reloadInFlight(name, sender);
+      await act(async () => answer.reject({ response: { status: 429 } }));
+      expect(screen.getAllByText(text)).toHaveLength(1);
+      expect(errorToast).toHaveBeenCalledWith(message);
+    });
+  });
+
   // Ticket 20: Account Activity sums the server's ledger, so it is asked again
   // once a delete has changed (or failed to change) what the server holds.
   describe("account totals after a delete", () => {
