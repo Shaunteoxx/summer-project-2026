@@ -626,26 +626,34 @@ describe("space held while loading", () => {
     );
   const week = ["09", "10", "11", "12", "13", "14"].map((d) => ({ date: `2026-09-${d}`, status: "win" }));
 
+  const CARD = [
+    "badge", "count", "caption", "today", "meter", "remaining",
+    ...Array(7).fill(["cell", "weekday"]).flat(),
+    "restores", "restores-left",
+  ];
+  const loaded = async (extra) => {
+    fetchStreak.mockResolvedValue(
+      streak({ last7: [...week, { date: "2026-09-15", status: "today", within: true }], ...extra })
+    );
+    render(<StreakCard />);
+    await screen.findByText("days on budget");
+    return parts();
+  };
+
+  // Most days offer no restore, so the space held is the card without the
+  // Restore button's row (the code review of run 5 found it 24px too tall).
   it("holds each part of the card at the size it will be", async () => {
     fetchStreak.mockReturnValue(new Promise(() => {}));
     const { unmount } = render(<StreakCard />);
     const held = parts();
     unmount();
 
-    fetchStreak.mockResolvedValue(
-      streak({
-        last7: [...week, { date: "2026-09-15", status: "today", within: true }],
-        restore: { date: "2026-09-13" },
-      })
-    );
-    render(<StreakCard />);
-    await screen.findByText("days on budget");
+    expect(held).toEqual(await loaded());
+    expect(held.map((p) => p.split(":")[0])).toEqual(CARD);
+  });
 
-    expect(held).toEqual(parts());
-    expect(held.map((p) => p.split(":")[0])).toEqual([
-      "badge", "count", "caption", "today", "meter", "remaining",
-      ...Array(7).fill(["cell", "weekday"]).flat(),
-      "restores", "restore-row",
-    ]);
+  it("a day to restore adds only the Restore button's row", async () => {
+    const names = (await loaded({ restore: { date: "2026-09-13" } })).map((p) => p.split(":")[0]);
+    expect(names).toEqual([...CARD, "restore-row"]);
   });
 });

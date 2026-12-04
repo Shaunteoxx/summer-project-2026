@@ -1,6 +1,6 @@
 import { formatDay } from "@/lib/period";
 import { Flame, Shield, Check, X, Minus } from "lucide-react";
-import { CARD_PART } from "@/components/StreakSkeleton";
+import { CARD_PART } from "@/components/streakCardParts";
 
 const DOW = ["S", "M", "T", "W", "T", "F", "S"];
 const dowOf = (ymd) => DOW[new Date(`${ymd}T00:00:00Z`).getUTCDay()];
