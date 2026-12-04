@@ -268,6 +268,59 @@ describe("moving between a sheet's inner views", () => {
     await settle();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Open form" }));
   });
+
+  it("a second visit to the form lands where the first did, not on what left it", async () => {
+    const user = userEvent.setup();
+    render(<Views />);
+    await settle();
+    const landings = [];
+    for (let round = 0; round < 3; round += 1) {
+      await user.click(screen.getByRole("button", { name: "Open form" }));
+      await settle();
+      landings.push(document.activeElement);
+      await user.click(screen.getByRole("button", { name: "Done" }));
+      await settle();
+    }
+    const close = screen.getByRole("button", { name: "Close dialog" });
+    expect(landings).toEqual([close, close, close]);
+  });
+
+  it("closing from the form leaves nothing behind for the next opening", async () => {
+    const user = userEvent.setup();
+    function Reopen() {
+      const [open, setOpen] = useState(true);
+      const [view, setView] = useState("list");
+      return (
+        <>
+          <button type="button" onClick={() => { setView("list"); setOpen(true); }}>Reopen</button>
+          <BottomSheet open={open} onClose={() => setOpen(false)} title="Views" view={view}>
+            {view === "list" ? (
+              <div key="list">
+                <button type="button" onClick={() => setView("form")}>Open form</button>
+              </div>
+            ) : (
+              <div key="form">
+                <input aria-label="Name" />
+                <button type="button" onClick={() => setView("list")}>Done</button>
+              </div>
+            )}
+          </BottomSheet>
+        </>
+      );
+    }
+    render(<Reopen />);
+    await settle();
+    await user.click(screen.getByRole("button", { name: "Open form" }));
+    await settle();
+    act(() => screen.getByRole("button", { name: "Done" }).focus());
+    await user.keyboard("{Escape}");
+    await settle();
+    await user.click(screen.getByRole("button", { name: "Reopen" }));
+    await settle();
+    await user.click(screen.getByRole("button", { name: "Open form" }));
+    await settle();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close dialog" }));
+  });
 });
 
 // Focus that has left the sheet (its control unmounted or went disabled, so
