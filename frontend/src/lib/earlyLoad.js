@@ -1,21 +1,23 @@
-import { getToken, onWrite, tokenUserId } from "@/api/client";
+import { getToken, onWrite, receive, tokenOwner } from "@/api/client";
 import { fetchHomeStats, fetchPeriod, fetchStreak } from "@/api/endpoints";
 import { localToday } from "@/lib/utils";
 
 /**
- * Home's first requests, started when the app starts (ticket 59, P1).
+ * Home's first requests, started before the screens that want them (ticket 59,
+ * P1).
  *
  * Each of these used to wait for something that has nothing to do with it:
  * the period for the account, the figures and the streak for the page chunk and
  * for the period, in turn, four round trips before the screen had its content.
- * None of them needs anything but the token, so they start together, alongside
- * `/auth/me` and the Home chunk, and the screens that own them pick the answer
- * up when they mount.
+ * None of them needs anything but the token, so a script in index.html sends
+ * them as the page loads, before the bundle arrives (ADR 0041), and the screens
+ * that own them pick the answer up when they mount. Where the page sent none,
+ * they start with the app.
  *
- * What comes back is exactly what the request would have returned, failure
- * included: whoever takes a promise handles its 401, 429 or outage the way it
- * handled its own request, so no state changes meaning. A 401 still signs out
- * in the request layer, whoever is waiting.
+ * An early answer that is no good (a rate limit, a server error, no network) is
+ * thrown away and the request made again by whoever takes it, who then handles
+ * its failure as its own. A 401 signs out at once, as in the request layer,
+ * whether or not anyone is waiting.
  */
 const TTL_MS = 15_000;
 // Looked up when started, not when loaded, so a screen's test that mocks only
@@ -28,9 +30,18 @@ const STARTS = [
 
 let started = new Map();
 
-// Whose answers these are: the account when the token names one (a refreshed
-// token is still the same account), else the token itself.
-const whose = () => tokenUserId() ?? getToken();
+// Whose answers these are.
+const whose = () => tokenOwner(getToken());
+
+// An answer from the page that the app has to ask for again.
+const AGAIN = Symbol("again");
+
+function readPageAnswer(answer, token) {
+  if (answer?.status >= 200 && answer.status < 300) return receive(answer.status, answer.text).data;
+  // Signs out and throws, unless the token it refused is no longer the one held.
+  if (answer?.status === 401 && getToken() === token) receive(answer.status, answer.text);
+  return AGAIN;
+}
 
 // What was asked about is only true until the app changes it, so a write of any
 // kind (a first entry, a new period) drops what nobody has taken yet.
@@ -38,19 +49,26 @@ onWrite(() => {
   started = new Map();
 });
 
-/** Start the requests, if this is a signed-in visit to Home. */
+/**
+ * Start the requests, if this is a signed-in visit to Home, taking over the ones
+ * index.html has already sent.
+ */
 export function startEarlyLoad(pathname = window.location.pathname) {
   started = new Map();
+  const page = window.__bnmEarly;
+  delete window.__bnmEarly;
   if (pathname !== "/" || !getToken()) return;
-  const today = localToday();
-  const at = Date.now();
-  const owner = whose();
+  const today = page?.today ?? localToday();
+  const at = page?.at ?? Date.now();
+  const owner = page ? tokenOwner(page.token) : whose();
   for (const [name, fetcher] of STARTS) {
-    const promise = fetcher(today);
+    const promise = page
+      ? page.answers[name].then((answer) => readPageAnswer(answer, page.token))
+      : fetcher(today);
     // Nobody may ever take it (a new user never mounts the streak): a failure
     // then is not an unhandled one. Whoever does take it still sees it reject.
     promise.catch(() => {});
-    started.set(name, { promise, at, owner, today });
+    started.set(name, { promise, fetcher, at, owner, today });
   }
 }
 
@@ -68,5 +86,5 @@ export function takeEarly(name) {
     started = new Map();
     return null;
   }
-  return entry.promise;
+  return entry.promise.then((value) => (value === AGAIN ? entry.fetcher(entry.today) : value));
 }

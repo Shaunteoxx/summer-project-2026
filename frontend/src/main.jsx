@@ -17,8 +17,8 @@ import { startEarlyLoad } from "./lib/earlyLoad";
 import { keepScreenHeight } from "./lib/screenHeight";
 import "./index.css";
 
-// Home's requests and its page chunk start now, in parallel with /auth/me,
-// rather than each waiting for the one before (ticket 59).
+// Home's requests (sent by index.html, taken over here) and its page chunk run
+// in parallel with /auth/me, rather than each waiting for the one before.
 startEarlyLoad();
 if (window.location.pathname === "/") import("./pages/HomePage.jsx");
 

@@ -17,6 +17,47 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Broke No More" />
     <title>Broke No More</title>
+    <!-- Home's first requests, sent now rather than after the bundle has
+         arrived (ADR 0041). src/lib/earlyLoad.js takes the answers over. It
+         repeats a little of src/api (base URL, token key, paths, headers,
+         timeout, today's date): earlyInline.test.js fails if a copy drifts.
+         Any edit here changes the script's hash in vercel.json's CSP. -->
+    <script data-early="%VITE_API_URL%">
+      (function () {
+        try {
+          if (location.pathname !== "/") return;
+          var token = localStorage.getItem("bnm_token");
+          if (!token) return;
+          var base = document.currentScript.getAttribute("data-early");
+          if (base.charAt(0) === "%") base = ""; // the build set no API URL
+          var api = (base + "/api").replace(/\/?\/$/, "");
+          var now = new Date();
+          var today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+          var ask = function (path) {
+            var controller = new AbortController();
+            var timer = setTimeout(function () { controller.abort(); }, 15000);
+            return fetch(api + path + "?today=" + today, {
+              method: "GET",
+              headers: { Accept: "application/json, text/plain, */*", Authorization: "Bearer " + token },
+              signal: controller.signal,
+            })
+              .then(function (res) {
+                return res.text().then(function (text) { return { status: res.status, text: text }; });
+              })
+              .catch(function () { return null; })
+              .finally(function () { clearTimeout(timer); });
+          };
+          window.__bnmEarly = {
+            token: token,
+            today: today,
+            at: Date.now(),
+            answers: { period: ask("/period"), homeStats: ask("/auth/home"), streak: ask("/streak") },
+          };
+        } catch (e) {
+          // The app sends its own requests.
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- Geist for UI + figures, Geist Mono for the keypad. Weights stop at 600:
