@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/useToast";
 import { rowKey } from "@/lib/ledger";
 import { focusRow, hopToUndo, neighbourKey } from "@/lib/ledgerFocus";
 import { pausableTimer } from "@/lib/pausableTimer";
+import { isSentDelete, onDeleteSettled, sendDelete } from "@/lib/sentDeletes";
 
 const DELETE_GRACE_MS = 10000;
 
@@ -33,7 +34,9 @@ export function deletedMessage(transaction, rules) {
  *
  * Takes the page's two list setters with the lists, `land`, which highlights
  * a row that comes back, and `onSettled`, called once a delete has been sent
- * and answered (or refused), since the server's totals have changed by then. Hands back the two handlers, `swipedId`,
+ * and answered (or refused), since the server's totals have changed by then, and
+ * `onSettledElsewhere(ok)`, called when a delete sent by an earlier visit to the
+ * page is answered. Hands back the two handlers, `swipedId`,
  * the row the last swipe deleted, for the exit animation, and `isDeleting`, so
  * a reload can leave out rows deleted here that the server may still list.
  *
@@ -42,16 +45,34 @@ export function deletedMessage(transaction, rules) {
  * on screen after the delete has gone. A delete from the keyboard moves focus
  * to the neighbouring row, and an Undo from the keyboard to the returned one.
  */
-export function useLedgerDeletes({ transactions, setTransactions, transfers, setTransfers, land, onSettled }) {
+export function useLedgerDeletes({
+  transactions,
+  setTransactions,
+  transfers,
+  setTransfers,
+  land,
+  onSettled,
+  onSettledElsewhere,
+}) {
   const toast = useToast();
   const guard = useDemoGuard();
   const { rules } = useRecurring();
   // Deletes still in their 10s undo window:
   // id -> { timer, send, dismiss }, the timer a pausableTimer.
   const pendingDeletes = useRef(new Map());
-  // Ids whose delete has been sent and not refused. Kept after the server
-  // agrees: a reload asked before then can be answered after, row and all.
-  const sentDeletes = useRef(new Set());
+  // Ids this visit to the page has sent, which it puts back or counts itself.
+  const sentHere = useRef(new Set());
+  const elsewhere = useRef(onSettledElsewhere);
+  useEffect(() => {
+    elsewhere.current = onSettledElsewhere;
+  });
+  useEffect(
+    () =>
+      onDeleteSettled((id, ok) => {
+        if (!sentHere.current.has(id)) elsewhere.current?.(ok);
+      }),
+    []
+  );
   // Where focus goes once the render after a delete or an Undo has landed:
   // { key, toastId? }. Held in a ref, with a counter to run the effect.
   const focusWant = useRef(null);
@@ -81,9 +102,9 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
       // Emptied first: dismissing a toast must not find its delete pending.
       const leaving = [...pending];
       pending.clear();
-      leaving.forEach(([id, { timer, send, dismiss }]) => {
+      leaving.forEach(([id, { timer, send, dismiss, refused }]) => {
         timer.cancel();
-        send(id).catch(() => {});
+        sendDelete(id, send).catch(refused);
         dismiss();
       });
       hopping.forEach((stop) => stop());
@@ -92,7 +113,7 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
   }, []);
 
   const isDeleting = useCallback(
-    (id) => pendingDeletes.current.has(id) || sentDeletes.current.has(id),
+    (id) => pendingDeletes.current.has(id) || isSentDelete(id),
     []
   );
 
@@ -115,21 +136,22 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
     setList((prev) => prev.filter((row) => row._id !== id));
 
     let toastId;
+    const refused = () => toast.error(failure);
     const pending = {
       send,
+      refused,
       dismiss: () => toast.dismiss(toastId),
     };
     // The window closing: send the delete and take Undo down with it, so Undo
     // is never on screen once the delete has gone.
     const commit = () => {
       pendingDeletes.current.delete(id);
-      sentDeletes.current.add(id);
+      sentHere.current.add(id);
       toast.dismiss(toastId);
-      send(id)
+      sendDelete(id, send)
         .catch(() => {
-          sentDeletes.current.delete(id);
           restore();
-          toast.error(failure);
+          refused();
         })
         .finally(() => onSettled?.());
     };

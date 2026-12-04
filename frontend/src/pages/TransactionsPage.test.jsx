@@ -971,6 +971,54 @@ describe("transfers in the ledger", () => {
     });
   });
 
+  // Ticket 89: leaving Transactions and coming back is a reload too, and the
+  // delete may still be on its way (sent when its window closed, or on leaving).
+  describe("coming back while a delete is being sent", () => {
+    const cases = [
+      ["an entry", "Delete Lunch", "Lunch", () => removeTransaction, "Couldn't delete transaction. Please try again."],
+      ["a transfer", /Delete transfer of/, "$50.00", () => removeTransfer, "Couldn't remove that transfer. Please try again."],
+    ];
+    const leaveAndReturn = async (name, sender, { windowClosed }) => {
+      mockAccounts = twoAccounts;
+      mockTransactions = [expense, { ...expense, _id: "t2", description: "Bus" }];
+      mockTransfers = [move];
+      let answer;
+      sender().mockImplementation(
+        () => new Promise((resolve, reject) => (answer = { resolve, reject }))
+      );
+      const closeWindow = holdUndoWindow();
+      const user = userEvent.setup();
+      const first = renderPage();
+      await screen.findByText("Bus");
+      await user.click(screen.getByRole("button", { name }));
+      if (windowClosed) closeWindow();
+      first.unmount();
+      expect(sender()).toHaveBeenCalledTimes(1);
+      renderPage();
+      await screen.findByText("Bus");
+      return answer;
+    };
+
+    describe.each([
+      ["when its window closed", true],
+      ["on leaving", false],
+    ])("sent %s", (_, windowClosed) => {
+      it.each(cases)("keeps %s's row hidden, and gone once the server agrees", async (_, name, text, sender) => {
+        const answer = await leaveAndReturn(name, sender, { windowClosed });
+        expect(screen.queryByText(text)).not.toBeInTheDocument();
+        await act(async () => answer.resolve({}));
+        expect(screen.queryByText(text)).not.toBeInTheDocument();
+      });
+
+      it.each(cases)("brings %s's row back with the message when the server refuses", async (_, name, text, sender, message) => {
+        const answer = await leaveAndReturn(name, sender, { windowClosed });
+        await act(async () => answer.reject({ response: { status: 429 } }));
+        expect(await screen.findAllByText(text)).toHaveLength(1);
+        expect(errorToast).toHaveBeenCalledWith(message);
+      });
+    });
+  });
+
   // Ticket 20: Account Activity sums the server's ledger, so it is asked again
   // once a delete has changed (or failed to change) what the server holds.
   describe("account totals after a delete", () => {

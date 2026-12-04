@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Plus, Receipt, Search } from "lucide-react";
@@ -92,6 +92,8 @@ export default function TransactionsPage() {
   const current = budgetPeriod.current;
   const unknown = Boolean(budgetPeriod.unknown);
 
+  // The latest `load`, which is defined below the hook it reads.
+  const reload = useRef(null);
   // Deleting, with the undo window. See useLedgerDeletes.
   const { handleDelete, handleDeleteTransfer, swipedId, isDeleting } = useLedgerDeletes({
     transactions,
@@ -100,6 +102,12 @@ export default function TransactionsPage() {
     setTransfers,
     land,
     onSettled: touchedLedger,
+    // Sent before the page was left and answered now: the totals have moved,
+    // and a refused row has to be fetched back.
+    onSettledElsewhere: (ok) => {
+      touchedLedger();
+      if (!ok) reload.current?.();
+    },
   });
 
   // The ledger lists the active budget period. With no period running there's
@@ -132,6 +140,10 @@ export default function TransactionsPage() {
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, hasAccounts, unknown]);
+
+  useEffect(() => {
+    reload.current = budgetPeriod.loading ? null : load;
+  });
 
   useEffect(() => {
     if (budgetPeriod.loading) return;

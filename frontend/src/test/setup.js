@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
+import { forgetSentDeletes } from "../lib/sentDeletes";
 
 // jsdom implements neither of these, and recharts' ResponsiveContainer needs
 // both to mount. Charts render at zero size in tests, which is fine — the
@@ -14,4 +15,5 @@ global.ResizeObserver = class {
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  forgetSentDeletes();
 });
