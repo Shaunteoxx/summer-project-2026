@@ -34,11 +34,20 @@ let network; // vi.fn standing in for fetch
 const urls = () => network.mock.calls.map(([url]) => String(url));
 
 /** What the browser does with the tag, before any of the app's code. */
-function runInline({ pathname = "/", base = "%VITE_API_URL%" } = {}) {
+// `chunks` is what the build wrote into <meta name="home-chunks">; returns the
+// <link>s the script added to the head.
+function runInline({ pathname = "/", base = "%VITE_API_URL%", chunks = "" } = {}) {
+  const links = [];
   new Function("document", "location", script())(
-    { currentScript: { getAttribute: () => base } },
+    {
+      currentScript: { getAttribute: () => base },
+      querySelector: (sel) => (sel === 'meta[name="home-chunks"]' ? { content: chunks } : null),
+      createElement: () => ({}),
+      head: { appendChild: (el) => links.push(el) },
+    },
     { pathname }
   );
+  return links;
 }
 
 beforeEach(() => {
@@ -96,6 +105,36 @@ describe("signed out, or another page", () => {
   it("sends nothing early away from Home", () => {
     runInline({ pathname: "/tracker" });
     expect(network).not.toHaveBeenCalled();
+  });
+});
+
+// Ticket 101: the Home chunk and its imports download beside the main bundle.
+describe("Home's chunks", () => {
+  const CHUNKS = "/assets/HomePage-a.js /assets/card-a.js";
+  const preload = (href) => ({ rel: "modulepreload", crossOrigin: "", href });
+
+  it("are preloaded when the page is Home", () => {
+    expect(runInline({ chunks: CHUNKS })).toEqual([
+      preload("/assets/HomePage-a.js"),
+      preload("/assets/card-a.js"),
+    ]);
+  });
+
+  it("are left alone away from Home and when signed out", () => {
+    expect(runInline({ pathname: "/transactions", chunks: CHUNKS })).toEqual([]);
+    clearToken();
+    expect(runInline({ chunks: CHUNKS })).toEqual([]);
+  });
+
+  it("are none where the build wrote none (the dev server)", () => {
+    expect(runInline()).toEqual([]);
+  });
+
+  it("have a place in index.html ahead of the script that reads it", () => {
+    const html = read("index.html");
+    const slot = html.indexOf('<meta name="home-chunks" content="" />');
+    expect(slot).toBeGreaterThan(-1);
+    expect(slot).toBeLessThan(html.search(INLINE));
   });
 });
 

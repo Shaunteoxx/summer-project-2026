@@ -55,7 +55,7 @@ export default [
   },
   // Build and tooling scripts.
   {
-    files: ["scripts/**", "*.config.js"],
+    files: ["scripts/**", "*.config.js", "homePreload.js"],
     languageOptions: { globals: globals.node },
   },
   // The service worker and the pre-paint theme script run outside the app.
