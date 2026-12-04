@@ -73,12 +73,15 @@ describe("a ledger row's paid-back line", () => {
     category: "Food",
     description: "Dinner",
   };
-  const meta = () => screen.getByText("Food", { exact: false, selector: "span.text-meta" });
+  const names = () => screen.getByText("Food", { exact: false, selector: "span.break-words" });
 
-  it("is never clamped, so no amount in it is lost to an ellipsis", () => {
+  it("has the amounts on a line of its own that is never clamped", () => {
     row({ ...bill, paidBack: 123456 });
-    expect(meta()).toHaveTextContent("$123,456.00 of $200,000.00 paid back");
-    expect(meta()).not.toHaveClass("line-clamp-2");
+    const paid = screen.getByText("$123,456.00 of $200,000.00 paid back", { selector: "span.text-meta" });
+    expect(paid).not.toHaveClass("line-clamp-2");
+    // Category and account are names, so they still stop at two lines.
+    expect(names()).toHaveClass("line-clamp-2");
+    expect(names()).not.toHaveTextContent("paid back");
   });
 
   // So the row's own figure drops below rather than squeezing these until one
@@ -90,6 +93,6 @@ describe("a ledger row's paid-back line", () => {
 
   it("still wraps to two lines on an ordinary row", () => {
     row(bill);
-    expect(meta()).toHaveClass("line-clamp-2");
+    expect(names()).toHaveClass("line-clamp-2");
   });
 });

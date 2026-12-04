@@ -8,7 +8,7 @@ import RepeatBadge from "@/components/RepeatBadge";
 import SwipeToDelete from "@/components/SwipeToDelete";
 import { EASE } from "@/animations/variants";
 import { CONTAINER, textWidth } from "@/lib/fit";
-import { cn, formatMoney } from "@/lib/utils";
+import { formatMoney } from "@/lib/utils";
 import { rowKey } from "@/lib/ledger";
 import { fromKeyboard } from "@/lib/ledgerFocus";
 import { ledgerRowDescription, paidBackText } from "@/lib/rowDescription";
@@ -106,20 +106,9 @@ export default function LedgerRow({
               <RepeatBadge transaction={t} />
             </span>
             {/* The date has moved to the day header, so the
-                meta line is category and account — plus, on a
-                shared bill, what came back. The figure on the
-                right is then your share, so the line says what
-                it was a share of. */}
-            {/* A shared bill's line holds amounts, which are never cut
-                (ADR 0035), so it wraps as far as it needs. */}
-            <span
-              className={cn(
-                "mt-0.5 break-words text-meta text-ink-3",
-                paidBack ? "block" : "line-clamp-2"
-              )}
-            >
+                meta line is category and account. */}
+            <span className="mt-0.5 line-clamp-2 break-words text-meta text-ink-3">
               {t.category}
-              {paidBack && <> · {paidBack}</>}
               {account && <> · {account.name}</>}
               {/* Only if the save is slow enough to notice:
                   the fade holds back ~0.4s, so a normal
@@ -130,6 +119,10 @@ export default function LedgerRow({
                 </span>
               )}
             </span>
+            {/* On a shared bill, what came back: the figure on the right is
+                your share, so this says what it was a share of. Its own line,
+                because amounts are never clamped away (ADR 0035). */}
+            {paidBack && <span className="block text-meta text-ink-3">{paidBack}</span>}
           </span>
           <EntryAmount entry={t} />
         </button>
