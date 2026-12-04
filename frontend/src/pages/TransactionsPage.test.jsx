@@ -855,13 +855,16 @@ describe("transfers in the ledger", () => {
   });
 
   // Ticket 77: an entry in its undo window is still on the server too.
-  const moveMoneyAgain = async (user) => {
+  const moveMoneyAgain = async (user, amount = "7") => {
+    // A sheet that is closing stays in the DOM until its animation ends, so
+    // its buttons can be found one moment and gone the next. Start from none.
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await user.click(await screen.findByRole("button", { name: /2 accounts ·/ }));
     await user.click(screen.getByRole("button", { name: "Transfer" }));
     const sheet = within(await screen.findByRole("dialog", { name: "Move Money" }));
-    await enterAmount(user, sheet, "7");
+    await enterAmount(user, sheet, amount);
     await user.click(screen.getByRole("button", { name: "Move Money" }));
-    expect(await screen.findByText("$7.00")).toBeInTheDocument();
+    expect(await screen.findByText(`$${amount}.00`)).toBeInTheDocument();
   };
   const totalsFor = () => ({
     period: { start: "2026-08-01", end: "2026-08-31", savings: 0, funding: null },
@@ -947,12 +950,7 @@ describe("transfers in the ledger", () => {
       const answer = await reloadInFlight(name, sender);
       await act(async () => answer.resolve({}));
       mockTransfers = [{ ...move, _id: "m3", amount: 9 }, ...mockTransfers];
-      const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: "Transfer" }));
-      const sheet = within(await screen.findByRole("dialog", { name: "Move Money" }));
-      await enterAmount(user, sheet, "9");
-      await user.click(screen.getByRole("button", { name: "Move Money" }));
-      expect(await screen.findByText("$9.00")).toBeInTheDocument();
+      await moveMoneyAgain(userEvent.setup(), "9");
       expect(screen.queryByText(text)).not.toBeInTheDocument();
     });
 
