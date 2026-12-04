@@ -793,6 +793,7 @@ export default function HomePage() {
                   <li key={t._id ?? t.id} className="border-t border-hairline first:border-t-0">
                     <button
                       onClick={() => navigate("/transactions")}
+                      style={CONTAINER}
                       className="flex w-full flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-3.5 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
                       <CategoryIcon category={category} />
@@ -808,7 +809,7 @@ export default function HomePage() {
                           {formatDay(t.date)} · {t.category}
                         </span>
                       </span>
-                      <EntryAmount entry={t} />
+                      <EntryAmount entry={t} nameRoom="max(5rem, 5em)" />
                     </button>
                   </li>
                 );

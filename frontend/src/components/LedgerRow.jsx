@@ -7,6 +7,7 @@ import EntryAmount from "@/components/EntryAmount";
 import RepeatBadge from "@/components/RepeatBadge";
 import SwipeToDelete from "@/components/SwipeToDelete";
 import { EASE } from "@/animations/variants";
+import { CONTAINER } from "@/lib/fit";
 import { rowKey } from "@/lib/ledger";
 import { fromKeyboard } from "@/lib/ledgerFocus";
 import { ledgerRowDescription, paidBackText } from "@/lib/rowDescription";
@@ -80,6 +81,8 @@ export default function LedgerRow({
           disabled={t.pending}
           aria-label={`Edit ${t.description}`}
           aria-describedby={describeId}
+          // What the amount measures itself against (EntryAmount).
+          style={CONTAINER}
           className="-my-1 flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 rounded-sm py-1 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span id={describeId} className="sr-only">
