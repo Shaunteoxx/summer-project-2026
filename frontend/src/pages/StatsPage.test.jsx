@@ -658,6 +658,47 @@ describe("when the monthly history fails to load", () => {
   });
 });
 
+// ADR 0041: below zero an accented figure is the app's one red, and the green
+// accent (text and tint) is kept for zero and above.
+describe("an accented tile below zero", () => {
+  const tile = (props) => {
+    const { container } = render(<StatTile label="x" accent {...props} />);
+    const value = container.querySelector("p");
+    return {
+      value: [...value.classList].filter((c) => /^text-(positive|negative)/.test(c)),
+      green: container.innerHTML.includes("positive"),
+    };
+  };
+
+  it.each([
+    ["a negative total", { value: -250, money: true }],
+    ["a cent below zero", { value: -0.01, money: true }],
+    ["a negative rate", { value: -12, suffix: "%" }],
+  ])("shows %s in the negative token, with nothing green", (_, props) => {
+    expect(tile(props)).toEqual({ value: ["text-negative"], green: false });
+  });
+
+  it.each([
+    ["a positive total", { value: 250, money: true }],
+    ["zero", { value: 0, money: true }],
+    ["negative zero", { value: -0, money: true }],
+    ["a total that prints as $0.00", { value: -0.004, money: true }],
+    ["a rate that prints as 0%", { value: -0.4, suffix: "%" }],
+  ])("keeps %s green", (_, props) => {
+    expect(tile(props)).toEqual({ value: ["text-positive"], green: true });
+  });
+
+  it("reddens Total Saved and Savings Rate, and nothing else, for a negative lifetime", async () => {
+    fetchAllSummaries.mockResolvedValue([summary(2026, 1, 1000, 1200)]);
+    fetchLifetimeSavings.mockResolvedValue(lifetime(1000, 1200));
+    await show();
+    const figureOf = (label) => screen.getByText(label).previousSibling;
+    expect(figureOf("Total Saved")).toHaveClass("text-negative");
+    expect(figureOf("Savings Rate")).toHaveClass("text-negative");
+    expect(figureOf("Total Spent")).not.toHaveClass("text-negative");
+  });
+});
+
 describe("amounts too wide for two tiles across", () => {
   const tiles = () => screen.getByText("Total Earned").closest("[data-tour='history.tiles']");
 

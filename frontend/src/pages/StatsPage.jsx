@@ -18,7 +18,7 @@ import {
   fetchLifetimeSavings,
   fetchTransactions,
 } from "@/api/endpoints";
-import { monthName, formatMoney, localToday, LOCALE } from "@/lib/utils";
+import { monthName, formatMoney, localToday, showsMinus, LOCALE } from "@/lib/utils";
 import { roundMoney } from "@/lib/calc";
 import { stepBy } from "@/lib/fit";
 import { formatDay } from "@/lib/period";
@@ -678,13 +678,18 @@ export function StatTile({ label, value, money, suffix, accent, hint }) {
     maximumFractionDigits: money ? 2 : 0,
   })}${suffix ?? ""}`;
 
+  // ADR 0041: below zero an accented figure is red and loses the green. A value
+  // that prints as zero is zero.
+  const under = accent && showsMinus(value, money ? 2 : 0);
+  const green = accent && !under;
+
   return (
     <motion.div variants={fadeScaleItem}>
-      <Card className={`h-full ${accent ? "bg-positive/[0.06]" : ""}`}>
+      <Card className={`h-full ${green ? "bg-positive/[0.06]" : ""}`}>
         <CardContent className="p-4">
           <p
             className={`tile-value font-semibold tracking-tight ${valueSizeClass(rendered)} ${
-              accent ? "text-positive" : ""
+              under ? "text-negative" : green ? "text-positive" : ""
             }`}
           >
             <AnimatedNumber
