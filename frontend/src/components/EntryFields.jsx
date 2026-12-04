@@ -359,7 +359,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
               )}
               <span
                 className={cn(
-                  "min-w-0 flex-1 truncate text-left font-medium",
+                  "min-w-0 flex-1 line-clamp-2 break-words text-left font-medium leading-tight",
                   !selectedCategory && "font-normal text-ink-3"
                 )}
               >
@@ -401,7 +401,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
                         >
                           <Icon aria-hidden="true" className="h-3.5 w-3.5" />
                         </span>
-                        <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                        <span className="min-w-0 flex-1 line-clamp-2 break-words">{c.name}</span>
                         {selected && <Check aria-hidden="true" className="h-4 w-4 shrink-0" />}
                       </button>
                     </li>
@@ -524,7 +524,7 @@ export function AccountSelect({ type, choice, open, onToggle, className, ...rest
       )}
       <span
         className={cn(
-          "min-w-0 flex-1 truncate text-left font-medium",
+          "min-w-0 flex-1 line-clamp-2 break-words text-left font-medium leading-tight",
           !selected && "font-normal text-ink-3"
         )}
       >

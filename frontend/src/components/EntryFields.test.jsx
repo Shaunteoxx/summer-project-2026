@@ -3,9 +3,29 @@
 // unbreakable line, and its type size is told how long that line is. Whether it
 // fits at 320px is checked in a real browser.
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
-import { AmountHero, AccountOptions } from "@/components/EntryFields";
+import {
+  AmountHero,
+  AccountOptions,
+  AccountSelect,
+  CategoryPicker,
+  useCategoryPicker,
+} from "@/components/EntryFields";
+
+vi.mock("@/hooks/useToast", () => ({
+  useToast: () => ({ success: vi.fn(), error: vi.fn() }),
+}));
+vi.mock("@/hooks/useDemoGuard", () => ({ useDemoGuard: () => () => false }));
+let mockCategories = [];
+vi.mock("@/hooks/useCategories", () => ({
+  useCategories: () => ({
+    categoriesByType: { expense: mockCategories },
+    getCategory: () => undefined,
+    addCategory: vi.fn(),
+  }),
+}));
 
 const show = (amount, type = "expense") =>
   render(<AmountHero id="amount" amount={amount} type={type} onOpen={vi.fn()} />);
@@ -68,5 +88,49 @@ describe("the account chips", () => {
     const name = screen.getByText(LONG);
     expect(name).toHaveClass("min-w-0", "line-clamp-2", "break-words");
     expect(name).not.toHaveClass("truncate");
+  });
+});
+
+// Ticket 92, ADRs 0035 and 0041: the chosen account and the list form of the
+// category picker wrap a name to two lines, then end it in an ellipsis.
+const wraps = (name) => {
+  expect(name).toHaveClass("min-w-0", "line-clamp-2", "break-words");
+  expect(name).not.toHaveClass("truncate");
+};
+
+describe("the selected account button", () => {
+  const LONG = "Everyday Spending Account";
+
+  it("wraps the name to two lines", () => {
+    render(<AccountSelect type="expense" choice={{ selected: { name: LONG, color: "#7CB37C" } }} />);
+
+    wraps(screen.getByText(LONG));
+  });
+});
+
+describe("the category list form", () => {
+  const LONG = "Entertainment and Hobbies";
+  function Picker() {
+    return <CategoryPicker idPrefix="tx" type="expense" value={LONG} onChange={vi.fn()} picker={useCategoryPicker()} />;
+  }
+
+  // 13 is the first count that turns the grid into a list.
+  it("wraps names to two lines on the button and in the rows, with no line underneath", async () => {
+    mockCategories = [LONG, ...Array.from({ length: 12 }, (_, i) => `Cat ${i}`)].map((name) => ({
+      name,
+      color: "#888888",
+      icon: () => null,
+    }));
+    const user = userEvent.setup();
+    const { container } = render(<Picker />);
+
+    const field = screen.getByRole("button", { name: LONG });
+    wraps(within(field).getByText(LONG));
+    await user.click(field);
+
+    const row = within(screen.getByRole("list")).getByRole("button", { name: LONG });
+    wraps(within(row).getByText(LONG));
+    expect(row).toHaveClass("min-h-11");
+    expect(container.querySelector("#tx-category-name")).toBeNull();
   });
 });

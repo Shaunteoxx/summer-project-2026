@@ -124,14 +124,24 @@ export default function TourRunner({ run, ctxRef, onAdvance, onBack, onEnd, onSh
   }, []);
 
   // Hand focus back to wherever it was when the tour began, if that's still
-  // on the page. A replay starts from a control on a page it then leaves, so
+  // on the page; else to the sheet still open under the tour. A replay starts from a control on a page it then leaves, so
   // that control is gone by the end: focus goes to the page itself rather than
   // dropping to the body, where the next Tab starts from the top of the app.
   useEffect(() => {
     const previous = document.activeElement;
     return () => {
+      // Still inert here: React runs this before the cleanup that lifts it, and
+      // an inert page refuses focus, which would then fall to the body.
+      document.getElementById("root")?.removeAttribute("inert");
       if (previous?.isConnected && previous !== document.body && typeof previous.focus === "function") {
         previous.focus({ preventScroll: true });
+        return;
+      }
+      const sheet = [
+        ...document.querySelectorAll('[role="dialog"][aria-modal="true"]:not([data-tour-card])'),
+      ].at(-1);
+      if (sheet) {
+        sheet.focus({ preventScroll: true });
         return;
       }
       const main = document.querySelector("main");
