@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeftRight, ChevronRight } from "lucide-react";
 
@@ -67,6 +67,8 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
+  const [headings, setHeadings] = useState(null);
+  const stacked = useStacked(headings);
 
   // `refreshKey` is the page saying the ledger under this card changed — an
   // entry added or edited, a transfer made — so the sums are re-fetched.
@@ -208,7 +210,10 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
           <div data-testid="account-columns" style={{ ...columns, ...CONTAINER }}>
             <div className="mt-3 flex flex-wrap justify-end border-b border-hairline pb-2">
               <span className="flex-1" style={{ minWidth: NAME_MIN }} />
-              <span className="flex max-w-full shrink-0 flex-wrap justify-end text-sm leading-none">
+              <span
+                ref={setHeadings}
+                className="flex max-w-full shrink-0 flex-wrap justify-end text-sm leading-none"
+              >
                 <span className="w-[max(var(--in-width),var(--in-floor),var(--in-grown))] text-right">
                   <span className="block text-overline uppercase text-ink-3">In</span>
                 </span>
@@ -220,10 +225,22 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
 
             <ul>
               {rows.map((a) => (
-                <Row key={a.id} label={a.name} color={a.color} inAmt={a.in} outAmt={a.out} />
+                <Row
+                  key={a.id}
+                  label={a.name}
+                  color={a.color}
+                  inAmt={a.in}
+                  outAmt={a.out}
+                  stacked={stacked}
+                />
               ))}
               {unassigned && (
-                <Row label="Not Assigned" inAmt={unassigned.in} outAmt={unassigned.out} />
+                <Row
+                  label="Not Assigned"
+                  inAmt={unassigned.in}
+                  outAmt={unassigned.out}
+                  stacked={stacked}
+                />
               )}
             </ul>
 
@@ -231,11 +248,11 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
               <span className="flex-1 text-sm font-semibold" style={{ minWidth: NAME_MIN }}>
                 Total
               </span>
-              <span className="flex max-w-full shrink-0 flex-wrap justify-end">
-                <Figure column="in" className="font-semibold text-positive">
+              <span className={cn("flex max-w-full shrink-0 flex-wrap justify-end", stacked && "w-full")}>
+                <Figure column="in" stacked={stacked} className="font-semibold text-positive">
                   {formatMoney(totalIn)}
                 </Figure>
-                <Figure column="out" className="font-semibold">
+                <Figure column="out" stacked={stacked} className="font-semibold">
                   {formatMoney(totalOut)}
                 </Figure>
               </span>
@@ -291,6 +308,26 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
   );
 }
 
+/**
+ * Whether the In and Out columns have wrapped onto two lines, as read from
+ * their headings; every row shares the headings' widths, so wraps when they do.
+ * `pair` is the element holding the two.
+ */
+function useStacked(pair) {
+  const [stacked, setStacked] = useState(false);
+  // After every render, since new figures change the widths.
+  useLayoutEffect(() => {
+    if (!pair) return undefined;
+    const [first, second] = pair.children;
+    const read = () => setStacked(second.offsetTop > first.offsetTop);
+    read();
+    const watch = new ResizeObserver(read);
+    for (const el of [pair, first, second]) watch.observe(el);
+    return () => watch.disconnect();
+  });
+  return stacked;
+}
+
 /** The row's figure: signed, except a zero, which moved neither way. */
 const signed = (sign, amount) => `${amount ? sign : ""}${formatMoney(amount)}`;
 
@@ -301,7 +338,7 @@ function sourcesLabel([first, ...rest]) {
   return `${first} and ${rest.length} others`;
 }
 
-function Row({ label, color, inAmt, outAmt }) {
+function Row({ label, color, inAmt, outAmt, stacked }) {
   return (
     <li className="flex flex-wrap justify-end py-2">
       <span
@@ -318,11 +355,11 @@ function Row({ label, color, inAmt, outAmt }) {
       </span>
       {/* An em-dash rather than $0.00 where nothing came in: the column stays
           scannable instead of filling with zeroes that mean "not applicable". */}
-      <span className="flex max-w-full shrink-0 flex-wrap justify-end">
-        <Figure column="in" className={inAmt ? "font-medium text-positive" : "text-ink-3"}>
+      <span className={cn("flex max-w-full shrink-0 flex-wrap justify-end", stacked && "w-full")}>
+        <Figure column="in" stacked={stacked} className={inAmt ? "font-medium text-positive" : "text-ink-3"}>
           {inAmt ? formatMoney(inAmt) : "—"}
         </Figure>
-        <Figure column="out" className={outAmt ? "font-medium" : "text-ink-3"}>
+        <Figure column="out" stacked={stacked} className={outAmt ? "font-medium" : "text-ink-3"}>
           {outAmt ? formatMoney(outAmt) : "—"}
         </Figure>
       </span>
@@ -331,26 +368,30 @@ function Row({ label, color, inAmt, outAmt }) {
 }
 
 // One amount cell: as wide as its column, with type that shrinks only when the
-// figure is wider than that.
-function Figure({ column, className, children }) {
+// figure is wider than that. Stacked, it has the line to itself and says whether
+// it is In or Out (ADR 0041), as one text so VoiceOver reads the two together.
+// The label drops above the amount where they don't fit side by side.
+function Figure({ column, stacked, className, children }) {
+  const wide =
+    column === "in"
+      ? "w-[max(var(--in-width),var(--in-floor),var(--in-grown))]"
+      : "w-[max(var(--out-width),var(--out-floor),var(--out-grown))]";
   return (
     <span
       className={cn(
         "num max-w-full shrink-0 pl-2 text-right text-sm [container-type:inline-size]",
-        column === "in"
-          ? "w-[max(var(--in-width),var(--in-floor),var(--in-grown))]"
-          : "w-[max(var(--out-width),var(--out-floor),var(--out-grown))]",
+        stacked ? "w-full" : wide,
         className
       )}
     >
       <span
-        className="block whitespace-nowrap"
+        className={cn("block", !stacked && "whitespace-nowrap")}
         style={fitText("figure", figureUnits(children), `${FIGURE_REM}rem`, {
           em: FLOOR_EM,
           min: `${FLOOR_REM}rem`,
         })}
       >
-        {children}
+        {stacked ? `${column === "in" ? "In" : "Out"} ${children}` : children}
       </span>
     </span>
   );

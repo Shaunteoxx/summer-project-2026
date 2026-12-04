@@ -12,7 +12,7 @@
 // explain a "Total In $0.00" sitting above a month that still has money, which
 // only happens when the money was banked in an earlier cycle. Everywhere else
 // the columns need no explaining and Home already carries all three figures.
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 vi.mock("@/lib/utils", async (importOriginal) => ({
@@ -587,5 +587,49 @@ describe("the collapsed row", () => {
 
     expect(onTransfer).toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+});
+
+// ADR 0041: stacked, In and Out would be told apart by colour and order alone,
+// so each figure says which it is. jsdom has no layout: "stacked" is the Out
+// heading sitting lower than the In heading.
+describe("In and Out stacked", () => {
+  const stack = () =>
+    Object.defineProperty(HTMLElement.prototype, "offsetTop", {
+      configurable: true,
+      get() {
+        return this.textContent === "Out" ? 20 : 0;
+      },
+    });
+  afterEach(() => delete HTMLElement.prototype.offsetTop);
+
+  it("labels every figure, the Total's and the dashes included", async () => {
+    stack();
+    await openCard();
+
+    expect(cellsFor("Trust")).toEqual(["In —", "Out $448.00"]);
+    expect(cellsFor("DBS")).toEqual(["In $800.00", "Out —"]);
+    expect(cellsFor("Total")).toEqual(["In $800.00", "Out $448.00"]);
+  });
+
+  // One string per figure, so VoiceOver reads the label with its amount; the
+  // line may break only between the two, never inside the amount.
+  it("keeps label and amount in one text, free to break between them", async () => {
+    stack();
+    await openCard();
+
+    const figure = screen.getAllByText("Out $448.00")[0];
+    expect(figure.childNodes).toHaveLength(1);
+    expect(figure).not.toHaveClass("whitespace-nowrap");
+    expect(figure.parentElement).toHaveClass("w-full");
+    // Sized by the amount alone: "$448.00" is 6.5 figures, the label adds none.
+    expect(figure.style.getPropertyValue("--figure-chars")).toBe("6.5");
+  });
+
+  it("adds no label while the columns sit side by side", async () => {
+    await openCard();
+
+    expect(cellsFor("Trust")).toEqual(["—", "$448.00"]);
+    expect(screen.getAllByText("$448.00")[0]).toHaveClass("whitespace-nowrap");
   });
 });
