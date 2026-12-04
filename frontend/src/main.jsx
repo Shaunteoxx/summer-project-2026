@@ -13,14 +13,14 @@ import { ToastProvider } from "./hooks/useToast.jsx";
 import { TourProvider } from "./tour/TourProvider.jsx";
 import { registerServiceWorker } from "./lib/push";
 import { applyAppIcon } from "./lib/appIcon";
-import { startEarlyLoad } from "./lib/earlyLoad";
+import { isHome, startEarlyLoad } from "./lib/earlyLoad";
 import { keepScreenHeight } from "./lib/screenHeight";
 import "./index.css";
 
 // Home's requests (sent by index.html, taken over here) and its page chunk run
 // in parallel with /auth/me, rather than each waiting for the one before.
 startEarlyLoad();
-if (window.location.pathname === "/") import("./pages/HomePage.jsx");
+if (isHome()) import("./pages/HomePage.jsx");
 
 // Before the first render, so the dock never lands short of the screen edge.
 keepScreenHeight();

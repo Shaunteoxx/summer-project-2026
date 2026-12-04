@@ -7,8 +7,8 @@ import { useTextScale } from "@/hooks/useTextScale";
 import { CONTAINER, fitBesideCss } from "@/lib/fit";
 import LandTint from "@/components/LandTint";
 
-// A name's length with its wide letters counted twice.
-const nameWidth = (name) => name.length + (name.match(/[MWmw]/g)?.length ?? 0);
+// A name's length in letters, its wide ones counted twice.
+const nameUnits = (name) => name.length + (name.match(/[MWmw]/g)?.length ?? 0);
 
 /**
  * A move between the user's own accounts, recorded but never budgeted.
@@ -25,8 +25,8 @@ export default function TransferRow({ transfer, from, to, landed, onDelete }) {
   // can take lines of its own, so it is what the longest one needs to stay
   // within two: more past 16 characters, and most for a long name of wide
   // letters (24 characters is the longest an account can have).
-  const width = Math.max(nameWidth(fromName), nameWidth(toName));
-  const nameRoom = width > 30 ? "11rem" : width > 16 ? "7rem" : "5rem";
+  const longest = Math.max(nameUnits(fromName), nameUnits(toName));
+  const nameRoom = longest > 30 ? "11rem" : longest > 16 ? "7rem" : "5rem";
   return (
     <motion.li
       data-entry-key={transfer._id}

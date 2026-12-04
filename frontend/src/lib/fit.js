@@ -29,7 +29,13 @@ export function fitSize(text, width, max, min = AMOUNT_FLOOR) {
  * ancestor.
  */
 export const fitCss = (text, { max, min = AMOUNT_FLOOR, reserve = 0 }) =>
-  `clamp(${min}px, calc((100cqw - ${typeof reserve === "number" ? `${reserve}px` : reserve}) / ${(String(text).length * EM).toFixed(2)}), ${max}px)`;
+  `clamp(${min}px, ${besideCss(text, reserve)}, ${max}px)`;
+
+// `text` in ems at `scale`, and the size at which it fills what the nearest
+// container has left once `reserve` (px, or a CSS length) is kept.
+const emsOf = (text, scale = 1) => (String(text).length * EM * scale).toFixed(2);
+const besideCss = (text, reserve, scale = 1) =>
+  `calc((100cqw - ${typeof reserve === "number" ? `${reserve}px` : reserve}) / ${emsOf(text, scale)})`;
 
 /**
  * fitCss for an amount that shares a wrapping row, with `reserve` px (or a CSS
@@ -41,11 +47,9 @@ export const fitCss = (text, { max, min = AMOUNT_FLOOR, reserve = 0 }) =>
  */
 export function fitBesideCss(text, { max, min = AMOUNT_FLOOR, reserve, scale = 1 }) {
   // `scale` is how much bigger than asked the text is drawn (useTextScale).
-  const ems = (String(text).length * EM * scale).toFixed(2);
-  const kept = typeof reserve === "number" ? `${reserve}px` : reserve;
-  const beside = `calc((100cqw - ${kept}) / ${ems})`;
+  const beside = besideCss(text, reserve, scale);
   const alone = `max(${beside}, calc((${min}px - ${beside}) * 1000))`;
-  return `max(${min}px, min(${max}px, calc(100cqw / ${ems}), ${alone}))`;
+  return `max(${min}px, min(${max}px, calc(100cqw / ${emsOf(text, scale)}), ${alone}))`;
 }
 
 /**

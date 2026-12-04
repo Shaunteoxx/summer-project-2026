@@ -681,14 +681,15 @@ export function StatTile({ label, value, money, suffix, accent, hint, textScale 
   // final string rather than from the value's magnitude. Same pinned locale it
   // uses — this string is only measured, never shown, so an unpinned locale
   // wouldn't be visible here, but it would be the wrong thing to copy.
+  const decimals = money ? 2 : 0;
   const rendered = `${money ? "$" : ""}${Number(value).toLocaleString(LOCALE, {
-    minimumFractionDigits: money ? 2 : 0,
-    maximumFractionDigits: money ? 2 : 0,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
   })}${suffix ?? ""}`;
 
   // ADR 0041: below zero an accented figure is red and loses the green. A value
   // that prints as zero is zero.
-  const under = accent && showsMinus(value, money ? 2 : 0);
+  const under = accent && showsMinus(value, decimals);
   const green = accent && !under;
   const [sizeClass, size] = valueSize(rendered);
 
@@ -706,7 +707,7 @@ export function StatTile({ label, value, money, suffix, accent, hint, textScale 
             <AnimatedNumber
               value={value}
               prefix={money ? "$" : undefined}
-              decimals={money ? 2 : 0}
+              decimals={decimals}
               suffix={suffix}
             />
           </p>

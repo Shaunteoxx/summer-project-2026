@@ -47,7 +47,8 @@ const whose = () => tokenOwner(getToken());
 // An answer from the page that the app has to ask for again.
 const AGAIN = Symbol("again");
 
-function readPageAnswer(answer, token) {
+async function readPageAnswer(pending, token) {
+  const answer = await pending;
   if (answer?.status >= 200 && answer.status < 300) return receive(answer.status, answer.text).data;
   // Signs out and throws, unless the token it refused is no longer the one held.
   if (answer?.status === 401 && getToken() === token) receive(answer.status, answer.text);
@@ -64,16 +65,19 @@ onWrite(() => {
  * Start the requests, if this is a signed-in visit to Home, taking over the ones
  * index.html has already sent.
  */
+// Home is the one page the early requests are for.
+export const isHome = (pathname = window.location.pathname) => pathname === "/";
+
 export function startEarlyLoad(pathname = window.location.pathname) {
   started = new Map();
   const page = window.__bnmEarly;
   delete window.__bnmEarly;
-  if (pathname !== "/" || !getToken()) return;
+  if (!isHome(pathname) || !getToken()) return;
   const today = page?.today ?? localToday();
   const at = page?.at ?? Date.now();
   const owner = page ? tokenOwner(page.token) : whose();
   for (const [name, fetcher] of page ? FROM_PAGE : STARTS) {
-    const promise = page ? read(page.answers[name], page.token) : fetcher(today);
+    const promise = page ? readPageAnswer(page.answers[name], page.token) : fetcher(today);
     // Nobody may ever take it (a new user never mounts the streak): a failure
     // then is not an unhandled one. Whoever does take it still sees it reject.
     promise.catch(() => {});
@@ -83,8 +87,6 @@ export function startEarlyLoad(pathname = window.location.pathname) {
   // after this, so it is looked up when taken.
   if (page) started.set("transactions", { page, at, owner, today });
 }
-
-const read = (answer, token) => answer.then((value) => readPageAnswer(value, token));
 
 // Still the same account's answer to today's question, and recent.
 function usable(entry) {
@@ -118,7 +120,7 @@ function takeList(entry, { range, pending }) {
   const sent = entry.page.list;
   if (!sent || sent.range?.start !== range?.start || sent.range?.end !== range?.end) return null;
   started.delete("transactions");
-  return read(sent.answer, entry.page.token).then((value) =>
+  return readPageAnswer(sent.answer, entry.page.token).then((value) =>
     value === AGAIN ? fetchTransactions(range) : value
   );
 }
