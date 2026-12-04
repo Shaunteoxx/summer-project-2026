@@ -33,7 +33,8 @@ describe("transfer row", () => {
         />
       </ul>
     );
-    const title = screen.getByText("Bartholomew Joint SavingTrust");
+    const title = screen.getByText("Bartholomew Joint Saving").closest("p");
+    expect(title).toHaveTextContent("Bartholomew Joint SavingTrust");
     expect(title).toHaveClass("flex-wrap");
     expect(title).not.toHaveClass("truncate");
   });
@@ -69,7 +70,18 @@ describe("transfer row", () => {
     ["a long name of wide letters", "WWWWWWWWWWWWWWWWWWWWWWWW", "DBS", "11rem"],
   ])("keeps room for %s before the amount moves", (_, from, to, room) => {
     renderBig(from, to);
-    const title = screen.getByText(`${from}${to}`);
+    const title = screen.getByText(from).closest("p");
+    expect(title).toHaveTextContent(`${from}${to}`);
     expect(title.parentElement).toHaveStyle({ minWidth: room });
+  });
+
+  // So the arrow always starts the destination's line, never ends one or
+  // stands alone.
+  it("keeps the arrow with the destination", () => {
+    renderBig("Bartholomew Joint Saving", "Trust");
+    const group = screen.getByText("Trust").closest("span");
+    const arrowed = group.parentElement;
+    expect(arrowed.querySelector("svg")).not.toBeNull();
+    expect(arrowed).not.toHaveTextContent("Bartholomew");
   });
 });

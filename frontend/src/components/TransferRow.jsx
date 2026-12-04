@@ -50,11 +50,15 @@ export default function TransferRow({ transfer, from, to, landed, onDelete }) {
         </span>
         <div className="flex-1" style={{ minWidth: nameRoom }}>
           {/* Wraps, so a long account name never pushes the arrow and the
-              destination out of the row. */}
+              destination out of the row. The two are one item, so the arrow
+              always starts the destination's line. */}
           <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[15px] font-medium tracking-[-0.01em] [overflow-wrap:anywhere]">
             {fromName}
-            <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-3" />
-            {toName}
+            <span className="flex min-w-0 items-start gap-x-1.5">
+              {/* mt centres it on the first line of a name that wraps. */}
+              <ArrowRight aria-hidden="true" className="mt-1 h-3.5 w-3.5 shrink-0 text-ink-3" />
+              <span className="min-w-0">{toName}</span>
+            </span>
           </p>
           <p className="mt-0.5 text-meta text-ink-3">
             Transfer · not spending
