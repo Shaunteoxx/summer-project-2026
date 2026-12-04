@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchHomeStats, fetchStreak } from "@/api/endpoints";
 import { cn, formatMoney, localToday } from "@/lib/utils";
-import { CONTAINER, fitCss } from "@/lib/fit";
+import { CONTAINER, fitCss, stepBy } from "@/lib/fit";
 import { addDaysYmd, formatDay, noWindowCopy } from "@/lib/period";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
 import { useTour } from "@/tour/TourProvider";
@@ -354,7 +354,7 @@ function MoneyInput({ id, value, onChange, placeholder, className }) {
  * an amount is never cut (ADR 0035).
  */
 function heroStep(text) {
-  const size = text.length > 17 ? 24 : text.length > 15 ? 28 : text.length > 13 ? 34 : null;
+  const size = stepBy(text, [[17, 24], [15, 28], [13, 34]], null);
   return size ? { fontSize: size } : undefined;
 }
 

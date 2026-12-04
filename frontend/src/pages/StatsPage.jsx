@@ -20,6 +20,7 @@ import {
 } from "@/api/endpoints";
 import { monthName, formatMoney, localToday, LOCALE } from "@/lib/utils";
 import { roundMoney } from "@/lib/calc";
+import { stepBy } from "@/lib/fit";
 import { formatDay } from "@/lib/period";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
 import { useTextScale } from "@/hooks/useTextScale";
@@ -111,15 +112,14 @@ export default function StatsPage() {
   const [lifetime, setLifetime] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
-  // Why the calendar's transactions didn't load (false while they did). Kept
-  // apart from "no spending": a failed request says nothing about the days.
-  const [txnFailed, setTxnFailed] = useState(false);
   // Why the month list didn't load. An empty list is "nothing tracked yet";
   // a failed request is not, and mustn't offer to add a first entry.
   const [failed, setFailed] = useState(false);
-  // A retry of the calendar's request is in flight. Neither the empty message
-  // nor the failure belongs on screen until it answers.
-  const [txnLoading, setTxnLoading] = useState(false);
+  // The calendar's own request. `failed` is why its transactions didn't load
+  // (false while they did), kept apart from "no spending": a failed request
+  // says nothing about the days. `loading` is a retry in flight; neither the
+  // empty message nor the failure belongs on screen until it answers.
+  const [calendar, setCalendar] = useState({ loading: false, failed: false });
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -128,6 +128,14 @@ export default function StatsPage() {
     };
   }, []);
   const [attempt, setAttempt] = useState(0);
+
+  // The calendar needs the transactions themselves to show what a day went on,
+  // so it fetches its whole window. `live` says whether the answer still has a
+  // page to land on.
+  const loadCalendar = (span, live) =>
+    fetchTransactions({ start: span.start, end: span.end })
+      .then((txns) => live() && setTransactions(txns))
+      .catch((err) => live() && setCalendar((c) => ({ ...c, failed: failureReason(err) })));
   const [showAllMonths, setShowAllMonths] = useState(false);
   // "all" totals everything into one set of figures; "months" keeps the
   // per-month lens the page has always had.
@@ -148,18 +156,8 @@ export default function StatsPage() {
         setSummaries(rows);
         const span = calendarSpan(rows, localToday());
         if (!span) return;
-        // The calendar needs the transactions themselves to show what a day
-        // went on, so this fetches its whole window. Failing here costs the
-        // calendar, not the page.
-        try {
-          const txns = await fetchTransactions({
-            start: span.start,
-            end: span.end,
-          });
-          if (!cancelled) setTransactions(txns);
-        } catch (err) {
-          if (!cancelled) setTxnFailed(failureReason(err));
-        }
+        // Failing here costs the calendar, not the page.
+        await loadCalendar(span, () => !cancelled);
       })
       .catch((err) => !cancelled && setFailed(failureReason(err)))
       .finally(() => !cancelled && setLoading(false));
@@ -175,19 +173,17 @@ export default function StatsPage() {
 
   const retryHistory = () => {
     setLoading(true);
-    setTxnFailed(false);
+    setCalendar({ loading: false, failed: false });
     setAttempt((n) => n + 1);
   };
 
   const retryTransactions = () => {
     const span = calendarSpan(summaries, localToday());
     if (!span) return;
-    setTxnFailed(false);
-    setTxnLoading(true);
-    fetchTransactions({ start: span.start, end: span.end })
-      .then((txns) => mounted.current && setTransactions(txns))
-      .catch((err) => mounted.current && setTxnFailed(failureReason(err)))
-      .finally(() => mounted.current && setTxnLoading(false));
+    setCalendar({ loading: true, failed: false });
+    loadCalendar(span, () => mounted.current).finally(
+      () => mounted.current && setCalendar((c) => ({ ...c, loading: false }))
+    );
   };
 
   // This list includes the month currently running, and that row is not like
@@ -480,16 +476,16 @@ export default function StatsPage() {
           {/* Every day you've tracked. No budgets here on purpose: this spans
               months with different targets, so a verdict would have to pick one
               to judge against. The Tracker does that job for one period. */}
-          {historySpan && txnLoading ? (
+          {historySpan && calendar.loading ? (
             <Card data-testid="calendar-loading">
               <CardContent className="p-4">
                 <Skeleton className="h-[260px] w-full" />
               </CardContent>
             </Card>
-          ) : historySpan && txnFailed ? (
+          ) : historySpan && calendar.failed ? (
             <LoadFailed
               title="Couldn't Load Your Daily Spending"
-              reason={txnFailed}
+              reason={calendar.failed}
               onRetry={retryTransactions}
             />
           ) : historySpan && (
@@ -669,12 +665,8 @@ export function LensTab({ active, onClick, label, hint }) {
  * rather than spill. "$4,820.50" is about as much as fits at the base size;
  * a year of allowance can reach six figures on the all-time lens.
  */
-function valueSizeClass(text) {
-  if (text.length > 12) return "text-base";
-  if (text.length > 10) return "text-lg";
-  if (text.length > 9) return "text-xl";
-  return "text-2xl";
-}
+const valueSizeClass = (text) =>
+  stepBy(text, [[12, "text-base"], [10, "text-lg"], [9, "text-xl"]], "text-2xl");
 
 export function StatTile({ label, value, money, suffix, accent, hint }) {
   // Mirrors what AnimatedNumber will render, so the size is picked from the

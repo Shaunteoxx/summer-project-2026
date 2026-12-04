@@ -38,7 +38,8 @@ import { fadeUp } from "@/animations/variants";
 import { failureReason } from "@/lib/failure";
 import { takeEarly } from "@/lib/earlyLoad";
 import { greetingName } from "@/lib/displayName";
-import { textWidth } from "@/lib/fit";
+import { CONTAINER, fitCss, stepBy } from "@/lib/fit";
+import { usePaceLayout } from "@/hooks/usePaceLayout";
 
 /** How many recent entries the home list shows. */
 const RECENT_COUNT = 4;
@@ -278,46 +279,8 @@ export default function HomePage() {
     return null;
   })();
 
-  // The verdict is pinned to the right of the same line the spent label tracks
-  // along, so the label needs its width to know where to stop. Measured rather
-  // than guessed: "On even pace" and "$1,204.50 past" are nowhere near the same
-  // size, and the wider one is the one that would be run into.
-  const verdictRef = useRef(null);
-  const [verdictWidth, setVerdictWidth] = useState(0);
-  // What the pace row has to work with, read where the text is actually drawn:
-  // the row's width and the labels' size. Bigger text takes more of the same
-  // row, so the labels below ask whether they still fit beside each other.
-  const paceRef = useRef(null);
-  const [paceRoom, setPaceRoom] = useState({ width: 0, font: 12 });
-  useLayoutEffect(() => {
-    const row = paceRef.current;
-    if (!row) return undefined;
-    const labels = [...row.querySelectorAll("[data-pace-label]")];
-    const read = () => {
-      const width = row.clientWidth;
-      const font = parseFloat(getComputedStyle(labels[0] ?? row).fontSize) || 12;
-      setPaceRoom((prev) => (prev.width === width && prev.font === font ? prev : { width, font }));
-    };
-    read();
-    if (typeof ResizeObserver !== "function") return undefined;
-    const watch = new ResizeObserver(read);
-    watch.observe(row);
-    labels.forEach((label) => watch.observe(label));
-    return () => watch.disconnect();
-  }, [loading, showVerdict, paceVerdict, fillPct, elapsedPct]);
-  useLayoutEffect(() => {
-    setVerdictWidth(verdictRef.current?.offsetWidth ?? 0);
-  }, [paceVerdict, showVerdict, paceRoom.font]);
-  // The spent label and the verdict share a line only while both fit on it.
-  // Otherwise the verdict drops under the bar's label, at the right.
-  const spentText = `${Math.round(fillPct)}% spent`;
-  const verdictCrowded =
-    showVerdict &&
-    paceRoom.width > 0 &&
-    textWidth(spentText, paceRoom.font) + textWidth(paceVerdict, paceRoom.font) + 40 > paceRoom.width;
-  // A caption wider than the bar can't ride its point: it takes the whole line.
-  const elapsedText = `${Math.round(elapsedPct)}% of the ${noun} passed`;
-  const elapsedWide = paceRoom.width > 0 && textWidth(elapsedText, paceRoom.font) > paceRoom.width;
+  const { paceRef, verdictRef, verdictWidth, spentText, verdictCrowded, elapsedText, elapsedWide } =
+    usePaceLayout({ loading, showVerdict, paceVerdict, fillPct, elapsedPct, noun });
 
   const verdictButton = (placement) => (
     /* The one interpretation on the hero, so it links to where the
@@ -488,6 +451,7 @@ export default function HomePage() {
           <>
             <div
               className="flex flex-col items-center text-center"
+              style={CONTAINER}
               data-tour={loading ? undefined : "home.hero"}
             >
               {/* Even the overline waits. It names a figure, and a label over a
@@ -505,9 +469,10 @@ export default function HomePage() {
                 <Skeleton className="mt-3 h-10 w-[172px] rounded-md" />
               ) : (
                 <p
-                  className={`num-display mt-2 max-w-full break-words text-display ${heroSize(
-                    stats?.leftToSpend
-                  )} ${overspent ? "text-negative" : "text-ink"}`}
+                  className={`num-display mt-2 max-w-full whitespace-nowrap text-display ${
+                    overspent ? "text-negative" : "text-ink"
+                  }`}
+                  style={{ fontSize: heroFontSize(stats?.leftToSpend) }}
                 >
                   <AnimatedNumber
                     value={Math.abs(stats?.leftToSpend ?? 0)}
@@ -830,14 +795,13 @@ export default function HomePage() {
 }
 
 /**
- * The hero figure is one unbreakable word, so past about a million it steps
- * down in size rather than running off a 320px screen.
+ * The hero figure never wraps (ADR 0022). Past about a million it steps down
+ * a size, and past what its line holds at that size (a 320px screen, or 200%
+ * text) it shrinks to fit, down to ADR 0035's 12px.
  */
-function heroSize(amount) {
-  const length = formatMoney(amount ?? 0).length;
-  if (length > 14) return "!text-[28px]";
-  if (length > 11) return "!text-[34px]";
-  return "";
+function heroFontSize(amount) {
+  const text = formatMoney(amount ?? 0);
+  return fitCss(text, { max: stepBy(text, [[14, 28], [11, 34]], 46) });
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fitSize, fitCss, shortMoney, textWidth, axisWidth, tickLabels, AMOUNT_FLOOR } from "@/lib/fit";
+import { fitSize, fitCss, shortMoney, textWidth, axisWidth, tickLabels, AMOUNT_FLOOR, stepBy } from "@/lib/fit";
 
 describe("fitSize", () => {
   it("keeps the full size when the amount fits", () => {
@@ -92,5 +92,17 @@ describe("tickLabels", () => {
   it("guesses the labels a nice axis up to `top` will print, two digits at most", () => {
     expect(tickLabels(987654321.12)).toEqual(["$250M", "$490M", "$740M", "$990M", "$1.2B"]);
     expect(tickLabels(0)).toEqual(["$0", "$0", "$0", "$0", "$0"]);
+  });
+});
+
+describe("stepBy", () => {
+  const steps = [[14, 28], [11, 34]];
+  it("keeps the base value until the text passes the first step", () => {
+    expect(stepBy("$1,000.00", steps, 46)).toBe(46);
+    expect(stepBy("$100,000.00", steps, 46)).toBe(46);
+  });
+  it("takes the longest step the text is longer than", () => {
+    expect(stepBy("$1,000,000.00", steps, 46)).toBe(34);
+    expect(stepBy("$100,000,000.00", steps, 46)).toBe(28);
   });
 });

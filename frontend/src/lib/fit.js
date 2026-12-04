@@ -32,6 +32,18 @@ export const fitCss = (text, { max, min = AMOUNT_FLOOR, reserve = 0 }) =>
   `clamp(${min}px, calc((100cqw - ${typeof reserve === "number" ? `${reserve}px` : reserve}) / ${(String(text).length * EM).toFixed(2)}), ${max}px)`;
 
 /**
+ * A value picked by how long `text` is: `steps` are [longerThan, value] pairs,
+ * longest first, and the first one `text` is longer than wins; `otherwise`
+ * when it is shorter than all of them. For figures that step down a size at a
+ * time as they grow.
+ */
+export function stepBy(text, steps, otherwise) {
+  const length = String(text).length;
+  const hit = steps.find(([longerThan]) => length > longerThan);
+  return hit ? hit[1] : otherwise;
+}
+
+/**
  * How wide `text` is on one line at `px`, estimated the way fitSize does (a
  * little over, the safe side). For deciding whether two things share a line
  * at whatever size the text is actually drawn.
@@ -43,10 +55,10 @@ export const textWidth = (text, px) => String(text).length * px * EM;
  * whole: 48 at the normal size, wider when the text is drawn `scale` times
  * bigger or a label runs long. 8px is the air between a label and the plot.
  */
-export function axisWidth(labels, scale = 1, { fontPx = 12, min = 48, air = 8 } = {}) {
-  const widest = Math.max(0, ...labels.map((l) => textWidth(l, fontPx)));
+export function axisWidth(labels, scale = 1) {
+  const widest = Math.max(0, ...labels.map((l) => textWidth(l, 12)));
   // 10% over: a capital M or a $ is wider than the 0.6em estimate.
-  return Math.max(min, Math.ceil(widest * scale * 1.1) + air);
+  return Math.max(48, Math.ceil(widest * scale * 1.1) + 8);
 }
 
 /**
@@ -55,6 +67,32 @@ export function axisWidth(labels, scale = 1, { fontPx = 12, min = 48, air = 8 } 
  */
 export const tickLabels = (top) =>
   [0.25, 0.5, 0.75, 1, 1.25].map((f) => shortMoney(Number((top * f).toPrecision(2))));
+
+/**
+ * A figure's width in digits, for shrinking it to fit: a comma or point takes
+ * about half of one.
+ */
+export const figureUnits = (text) => text.length - text.replace(/[^,.]/g, "").length / 2;
+
+// fitText's own estimate, finer than EM: it counts a comma or point as half a
+// figure. A character's width in ems, rounded up so the estimate errs towards fitting:
+// one tabular figure, and one character of a button label.
+const FIGURE_EM = 0.57;
+export const LABEL_EM = 0.56;
+
+/**
+ * Style that shrinks `chars` characters to the width of their size container,
+ * never above `max` and, when given, never below `min`. The count is also set
+ * as --{name}-chars.
+ */
+export function fitText(name, chars, max, { min, em = FIGURE_EM } = {}) {
+  const count = `--${name}-chars`;
+  const fit = `calc(100cqi / (var(${count}) * ${em}))`;
+  return {
+    [count]: chars,
+    fontSize: min ? `clamp(${min}, ${fit}, ${max})` : `min(${max}, ${fit})`,
+  };
+}
 
 /** Style that makes an element the container fitCss measures against. */
 export const CONTAINER = { containerType: "inline-size" };

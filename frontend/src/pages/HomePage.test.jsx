@@ -243,11 +243,18 @@ describe("the pace bar", () => {
 
   // ADR 0035: an amount is never cut. The hero figure used to be one
   // unbreakable line, so when text grew past the screen it ran off both edges.
-  it("lets the hero figure and the strip's figures break rather than leave the screen", async () => {
+  // ADR 0022: the hero never wraps (Shaun, 2026-12-04: "shrink the figure
+  // instead"); it shrinks to fit its line, down to ADR 0035's 12px.
+  it("shrinks the hero figure to its line instead of breaking it", async () => {
     await show();
     const hero = (await screen.findByText(/left to spend this/i)).nextElementSibling;
-    expect(hero.className).not.toMatch(/whitespace-nowrap/);
-    expect(hero.className).toMatch(/break-words/);
+    expect(hero.className).toMatch(/whitespace-nowrap/);
+    expect(hero.className).not.toMatch(/break-words/);
+    // (jsdom drops the clamp()/cqw size itself; the real app shows it.)
+  });
+
+  it("lets the strip's figures break rather than leave the screen", async () => {
+    await show();
     const strip = screen.getByText("Out").nextElementSibling;
     expect(strip.className).not.toMatch(/whitespace-nowrap/);
     expect(strip.className).toMatch(/break-words/);
