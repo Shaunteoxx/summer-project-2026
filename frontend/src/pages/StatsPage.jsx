@@ -20,7 +20,7 @@ import {
 } from "@/api/endpoints";
 import { monthName, formatMoney, localToday, showsMinus, LOCALE } from "@/lib/utils";
 import { roundMoney } from "@/lib/calc";
-import { stepBy } from "@/lib/fit";
+import { CONTAINER, figureUnits, fitText, stepBy } from "@/lib/fit";
 import { formatDay } from "@/lib/period";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
 import { useTextScale } from "@/hooks/useTextScale";
@@ -410,18 +410,21 @@ export default function StatsPage() {
               {lens === "all" ? (
                 <>
                   <StatTile
+                    textScale={textScale}
                     label="Total Earned"
                     value={lifetime?.earned ?? 0}
                     money
                     hint={settledThrough}
                   />
                   <StatTile
+                    textScale={textScale}
                     label="Total Spent"
                     value={lifetime?.spent ?? 0}
                     money
                     hint={settledThrough}
                   />
                   <StatTile
+                    textScale={textScale}
                     label="Total Saved"
                     value={lifetime?.saved ?? 0}
                     money
@@ -429,6 +432,7 @@ export default function StatsPage() {
                     hint={settledThrough}
                   />
                   <StatTile
+                    textScale={textScale}
                     label="Savings Rate"
                     value={lifetime?.rate ?? 0}
                     suffix="%"
@@ -441,10 +445,12 @@ export default function StatsPage() {
               ) : (
                 <>
                   <StatTile
+                    textScale={textScale}
                     label={monthsTracked === 1 ? "Month Tracked" : "Months Tracked"}
                     value={monthsTracked}
                   />
                   <StatTile
+                    textScale={textScale}
                     label="Average Month"
                     value={avgSavingsRate}
                     suffix="%"
@@ -663,12 +669,14 @@ export function LensTab({ active, onClick, label, hint }) {
 /**
  * Two of these sit side by side on a 375px phone, so a long total has to shrink
  * rather than spill. "$4,820.50" is about as much as fits at the base size;
- * a year of allowance can reach six figures on the all-time lens.
+ * a year of allowance can reach six figures on the all-time lens. The step is
+ * the largest size a figure takes: in a narrower tile fitText shrinks it
+ * further, never under 12px (ADR 0035).
  */
-const valueSizeClass = (text) =>
-  stepBy(text, [[12, "text-base"], [10, "text-lg"], [9, "text-xl"]], "text-2xl");
+const valueSize = (text) =>
+  stepBy(text, [[12, ["text-base", "1rem"]], [10, ["text-lg", "1.125rem"]], [9, ["text-xl", "1.25rem"]]], ["text-2xl", "1.5rem"]);
 
-export function StatTile({ label, value, money, suffix, accent, hint }) {
+export function StatTile({ label, value, money, suffix, accent, hint, textScale = 1 }) {
   // Mirrors what AnimatedNumber will render, so the size is picked from the
   // final string rather than from the value's magnitude. Same pinned locale it
   // uses — this string is only measured, never shown, so an unpinned locale
@@ -682,15 +690,18 @@ export function StatTile({ label, value, money, suffix, accent, hint }) {
   // that prints as zero is zero.
   const under = accent && showsMinus(value, money ? 2 : 0);
   const green = accent && !under;
+  const [sizeClass, size] = valueSize(rendered);
 
   return (
     <motion.div variants={fadeScaleItem}>
       <Card className={`h-full ${green ? "bg-positive/[0.06]" : ""}`}>
-        <CardContent className="p-4">
+        <CardContent className="p-4" style={CONTAINER}>
           <p
-            className={`tile-value font-semibold tracking-tight ${valueSizeClass(rendered)} ${
+            className={`tile-value font-semibold tracking-tight ${sizeClass} ${
               under ? "text-negative" : green ? "text-positive" : ""
             }`}
+            // 0.62em a character: a semibold figure is wider than fitText's usual.
+            style={fitText("tile", figureUnits(rendered), size, { min: "0.75rem", em: 0.62 * textScale })}
           >
             <AnimatedNumber
               value={value}

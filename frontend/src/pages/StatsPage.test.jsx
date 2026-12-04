@@ -338,6 +338,28 @@ describe("stat tiles", () => {
     expect(sizeOf({ value: 1482055.5, money: true })).toBe("text-base");
   });
 
+  // ADR 0035: past its step, a figure also shrinks to the tile's own width,
+  // never under 12px, so $2,800.00 stays inside the padding at 320px.
+  it("shrinks a figure to the tile's width, from its step down to 12px", () => {
+    const { container } = render(<StatTile label="x" value={2800} money />);
+    const value = container.querySelector(".tile-value");
+    // $2,800.00: nine characters, the comma and point counting half.
+    expect(value.style.getPropertyValue("--tile-chars")).toBe("8");
+    expect(value.style.fontSize).toBe("clamp(0.75rem, calc(100cqi / (var(--tile-chars) * 0.62)), 1.5rem)");
+    expect(value.parentElement.style.containerType).toBe("inline-size");
+  });
+
+  it("never grows a long figure past its step", () => {
+    const { container } = render(<StatTile label="x" value={1482055.5} money />);
+    expect(container.querySelector(".tile-value").style.fontSize).toMatch(/, 1rem\)$/);
+  });
+
+  // Text drawn twice as big as asked takes twice the room, so the fit asks for half.
+  it("allows for larger text when it shrinks a figure", () => {
+    const { container } = render(<StatTile label="x" value={2800} money textScale={2} />);
+    expect(container.querySelector(".tile-value").style.fontSize).toContain("* 1.24))");
+  });
+
   it("counts the suffix, not just the digits", () => {
     expect(sizeOf({ value: 25, suffix: "%" })).toBe("text-2xl");
   });
