@@ -12,7 +12,8 @@ import { useAccounts } from "@/hooks/useAccounts";
 import { useToast } from "@/hooks/useToast";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
-import { cn, figureUnits, fitText, formatMoney, groupThousands, localToday } from "@/lib/utils";
+import { cn, formatMoney, groupThousands, localToday } from "@/lib/utils";
+import { figureUnits, fitText } from "@/lib/fit";
 
 /**
  * Move money between two of the user's own accounts.

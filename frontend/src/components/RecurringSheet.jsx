@@ -30,6 +30,7 @@ import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { SHAKE } from "@/animations/variants";
 import { CONTAINER, fitCss } from "@/lib/fit";
 import { cn, formatMoney, localToday, ordinal } from "@/lib/utils";
+import StateTag from "@/components/StateTag";
 
 // Short for the picker, long for the sentence describing a saved rule.
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -528,9 +529,9 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                             <>
                               {/* Read aloud as before: "… · Paused". */}
                               <span className="sr-only"> · </span>
-                              <span className="ml-1.5 inline-block rounded-xs bg-surface-2 px-1.5 py-[3px] align-baseline text-[12px] font-medium leading-none text-ink-2">
+                              <StateTag className="ml-1.5 inline-block align-baseline leading-none">
                                 Paused
-                              </span>
+                              </StateTag>
                             </>
                           )}
                         </span>

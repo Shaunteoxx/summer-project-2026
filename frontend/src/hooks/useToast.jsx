@@ -1,5 +1,6 @@
 import { createContext, useContext, useCallback, useMemo, useRef, useState } from "react";
 import ToastViewport from "@/components/ToastViewport";
+import { pausableTimer } from "@/lib/pausableTimer";
 
 const ToastContext = createContext(null);
 const MAX_VISIBLE = 3;
@@ -8,9 +9,9 @@ let idCounter = 0;
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
-  // Each toast's clock: id -> { timer, remaining, startedAt, holds, onPause,
-  // onResume }. `holds` is who is keeping it open (the pointer, focus); while
-  // there is any, the clock is stopped and `remaining` is what is left.
+  // Each toast's clock: id -> { timer, holds, onPause, onResume }. `holds` is
+  // who is keeping it open (the pointer, focus); while there is any, the timer
+  // is paused.
   const clocks = useRef(new Map());
 
   // The ids on screen, oldest first, so one pushed out by a newer toast is
@@ -22,22 +23,13 @@ export function ToastProvider({ children }) {
     live.current = live.current.filter((x) => x !== id);
     const clock = clocks.current.get(id);
     if (clock) {
-      clearTimeout(clock.timer);
+      clock.timer.cancel();
       clocks.current.delete(id);
       // Gone while held: nothing is left to send the pointer-leave or blur
       // that would let the owner's clock go on, so say so now.
       if (clock.holds.size > 0) clock.onResume?.();
     }
   }, []);
-
-  const arm = useCallback(
-    (id, clock, ms) => {
-      clock.remaining = ms;
-      clock.startedAt = Date.now();
-      clock.timer = setTimeout(() => dismiss(id), ms);
-    },
-    [dismiss]
-  );
 
   /**
    * Hover and focus each stop a toast's clock, and it carries on with what was
@@ -54,16 +46,15 @@ export function ToastProvider({ children }) {
       else clock.holds.delete(source);
       const held = clock.holds.size > 0;
       if (held && !wasHeld) {
-        clearTimeout(clock.timer);
-        clock.remaining = Math.max(0, clock.remaining - (Date.now() - clock.startedAt));
+        clock.timer.pause();
         clock.onPause?.();
       } else if (!held && wasHeld) {
         // The owner first, so its clock is the one that runs out first.
         clock.onResume?.();
-        arm(id, clock, clock.remaining);
+        clock.timer.resume();
       }
     },
-    [arm]
+    []
   );
 
   /**
@@ -88,15 +79,15 @@ export function ToastProvider({ children }) {
       live.current.push(id);
 
       if (duration > 0) {
-        const clock = { holds: new Set(), onPause, onResume };
-        arm(id, clock, duration);
+        const clock = { timer: pausableTimer(() => dismiss(id)), holds: new Set(), onPause, onResume };
+        clock.timer.start(duration);
         clocks.current.set(id, clock);
       }
       // The list shows the newest few: the oldest is dismissed, not just hidden.
       while (live.current.length > MAX_VISIBLE) dismiss(live.current[0]);
       return id;
     },
-    [arm, dismiss]
+    [dismiss]
   );
 
   const success = useCallback((message, opts) => show({ message, variant: "success", ...opts }), [show]);

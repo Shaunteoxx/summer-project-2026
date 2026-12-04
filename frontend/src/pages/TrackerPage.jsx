@@ -26,6 +26,7 @@ import { useChartColors } from "@/hooks/useChartColors";
 import { useToast } from "@/hooks/useToast";
 import { useTour } from "@/tour/TourProvider";
 import { fadeUp } from "@/animations/variants";
+import { roundMoney } from "@/lib/calc";
 
 export default function TrackerPage() {
   const navigate = useNavigate();
@@ -98,7 +99,7 @@ export default function TrackerPage() {
   // ADR 0038: dollars spent past what was available, which is the income less
   // any reserve (the reserve counts as unavailable). Cents-rounded so a
   // sub-cent excess is not an overspend and the ring never shows "-0%".
-  const overBy = Math.max(Math.round((spent - spendable) * 100) / 100, 0);
+  const overBy = Math.max(roundMoney(spent - spendable), 0);
   const percentageLeft =
     spendable > 0 ? Math.round(((spendable - spent) / spendable) * 100) : 0;
 

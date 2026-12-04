@@ -145,14 +145,13 @@ export async function seedHistoryFor(
   const window = Array.from({ length: months }, (_, i) => months - 1 - i).map(
     (back) => {
       const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1));
-      return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
+      return { year: d.getUTCFullYear(), month: d.getUTCMonth(), isCurrent: back === 0 };
     }
   );
 
   const docs = [];
   const savings = {};
-  for (const { year, month } of window) {
-    const isCurrent = year === now.getUTCFullYear() && month === now.getUTCMonth();
+  for (const { year, month, isCurrent } of window) {
     const lastDay = isCurrent
       ? now.getUTCDate()
       : new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
@@ -167,19 +166,13 @@ export async function seedHistoryFor(
   let transfers = 0;
   if (accounts) {
     // The 2nd, except in the current month on the 1st, when the 2nd is tomorrow.
-    const rows = window.map(({ year, month }) => ({
+    const rows = window.map(({ year, month, isCurrent }) => ({
       userId: user._id,
       from: accounts.income,
       to: accounts.spending,
       amount: 400,
       date: new Date(
-        Date.UTC(
-          year,
-          month,
-          year === now.getUTCFullYear() && month === now.getUTCMonth()
-            ? Math.min(2, now.getUTCDate())
-            : 2
-        )
+        Date.UTC(year, month, isCurrent ? Math.min(2, now.getUTCDate()) : 2)
       ),
     }));
     await Transfer.insertMany(rows);

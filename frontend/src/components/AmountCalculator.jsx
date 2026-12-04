@@ -4,7 +4,8 @@ import { Delete } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { haptic } from "@/lib/haptics";
-import { cn, figureUnits, fitText, formatMoney, LABEL_EM } from "@/lib/utils";
+import { cn, formatMoney } from "@/lib/utils";
+import { figureUnits, fitText, LABEL_EM } from "@/lib/fit";
 import {
   applyKey,
   evaluate,

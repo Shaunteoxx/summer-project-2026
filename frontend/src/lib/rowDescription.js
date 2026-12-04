@@ -17,16 +17,21 @@ const figure = (entry) => {
 
 const joined = (parts) => parts.filter(Boolean).join(", ");
 
+/**
+ * What came back on a shared bill, as the row's meta line says it: "$20.00
+ * back on $50.00", "$50.00 paid back in full" or "$20.00 of $50.00 paid back".
+ * Null when nothing came back.
+ */
+export function paidBackText(t) {
+  if (!(t.paidBack > 0)) return null;
+  if (t.paidBack > t.amount) return `${formatMoney(t.paidBack)} back on ${formatMoney(t.amount)}`;
+  if (t.paidBack === t.amount) return `${formatMoney(t.amount)} paid back in full`;
+  return `${formatMoney(t.paidBack)} of ${formatMoney(t.amount)} paid back`;
+}
+
 /** A ledger row: amount, category, account, what came back, and the day. */
 export function ledgerRowDescription(t, account) {
-  const paidBack =
-    t.paidBack > 0
-      ? t.paidBack > t.amount
-        ? `${formatMoney(t.paidBack)} back on ${formatMoney(t.amount)}`
-        : t.paidBack === t.amount
-          ? `${formatMoney(t.amount)} paid back in full`
-          : `${formatMoney(t.paidBack)} of ${formatMoney(t.amount)} paid back`
-      : null;
+  const paidBack = paidBackText(t);
   // Days are keyed by their UTC date, as the day headers above the rows are.
   const day = t.date ? formatDay(String(t.date).slice(0, 10)) : null;
   return joined([figure(t), t.category, account?.name, paidBack, day]);

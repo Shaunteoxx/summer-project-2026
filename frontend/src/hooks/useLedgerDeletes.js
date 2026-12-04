@@ -7,6 +7,7 @@ import { useRecurring } from "@/hooks/useRecurring";
 import { useToast } from "@/hooks/useToast";
 import { rowKey } from "@/lib/ledger";
 import { focusRow, hopToUndo, neighbourKey } from "@/lib/ledgerFocus";
+import { pausableTimer } from "@/lib/pausableTimer";
 
 const DELETE_GRACE_MS = 10000;
 
@@ -46,7 +47,7 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
   const guard = useDemoGuard();
   const { rules } = useRecurring();
   // Deletes still in their 10s undo window:
-  // id -> { timer, remaining, startedAt, send, dismiss }.
+  // id -> { timer, send, dismiss }, the timer a pausableTimer.
   const pendingDeletes = useRef(new Map());
   // Where focus goes once the render after a delete or an Undo has landed:
   // { key, toastId? }. Held in a ref, with a counter to run the effect.
@@ -78,7 +79,7 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
       const leaving = [...pending];
       pending.clear();
       leaving.forEach(([id, { timer, send, dismiss }]) => {
-        clearTimeout(timer);
+        timer.cancel();
         send(id).catch(() => {});
         dismiss();
       });
@@ -109,8 +110,6 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
 
     let toastId;
     const pending = {
-      remaining: DELETE_GRACE_MS,
-      startedAt: Date.now(),
       send,
       dismiss: () => toast.dismiss(toastId),
     };
@@ -126,31 +125,24 @@ export function useLedgerDeletes({ transactions, setTransactions, transfers, set
         })
         .finally(() => onSettled?.());
     };
-    const run = (ms) => {
-      pending.remaining = ms;
-      pending.startedAt = Date.now();
-      pending.timer = setTimeout(commit, ms);
-    };
-    run(DELETE_GRACE_MS);
+    pending.timer = pausableTimer(commit);
+    pending.timer.start(DELETE_GRACE_MS);
     toastId = toast.show({
       message: message(removed),
       variant: "info",
       duration: DELETE_GRACE_MS,
       // The toast stops its own clock while hovered or focused; this one
       // stops and restarts with it.
-      onPause: () => {
-        clearTimeout(pending.timer);
-        pending.remaining = Math.max(0, pending.remaining - (Date.now() - pending.startedAt));
-      },
+      onPause: () => pending.timer.pause(),
       onResume: () => {
-        if (pendingDeletes.current.has(id)) run(pending.remaining);
+        if (pendingDeletes.current.has(id)) pending.timer.resume();
       },
       action: {
         label: "Undo",
         onClick: ({ keyboard = false } = {}) => {
           const live = pendingDeletes.current.get(id);
           if (live) {
-            clearTimeout(live.timer);
+            live.timer.cancel();
             pendingDeletes.current.delete(id);
           }
           restore();

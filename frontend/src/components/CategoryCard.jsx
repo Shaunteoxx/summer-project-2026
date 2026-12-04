@@ -1,5 +1,6 @@
 import DonutChart from "@/components/DonutChart";
 import AnimatedNumber from "@/components/AnimatedNumber";
+import LegendRow from "@/components/LegendRow";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatMoney } from "@/lib/utils";
 import { fitSize } from "@/lib/fit";
@@ -68,27 +69,17 @@ export default function CategoryCard({ byCategory, spent, emptyNoun }) {
                   amounts out or dropping the whole list under the ring. */}
               <dl className="flex min-w-[7.5em] flex-1 flex-col gap-y-[9px] text-[16px]">
                 {byCategory.map((c) => (
-                  <div
+                  // Names wrap to two lines before an ellipsis; the amount is
+                  // whole and drops to its own line if the name would be left
+                  // with less than a word (ADR 0035).
+                  <LegendRow
                     key={c.name}
-                    className="flex flex-wrap items-baseline justify-between gap-x-[8px] gap-y-[1px]"
-                  >
-                    {/* Names wrap to two lines before an ellipsis; the amount
-                        is whole and drops to its own line if the name would be
-                        left with less than a word (ADR 0035). */}
-                    <dt className="flex min-w-[max(4.25rem,4.25em)] flex-1 basis-[max(4.25rem,4.25em)] items-baseline gap-[6px]">
-                      <span
-                        className="h-[7px] w-[7px] shrink-0 self-center rounded-[20px]"
-                        style={{ background: c.color }}
-                        aria-hidden="true"
-                      />
-                      <span className="line-clamp-2 min-w-0 break-words text-[12px] leading-[1.25] text-ink-2">
-                        {c.name}
-                      </span>
-                    </dt>
-                    <dd className="num ml-auto max-w-full shrink-0 break-words text-right text-[12px] font-medium text-ink">
-                      {formatMoney(c.value)}
-                    </dd>
-                  </div>
+                    label={c.name}
+                    swatch={c.color}
+                    swatchClass="h-[7px] w-[7px] rounded-[20px]"
+                    amount={formatMoney(c.value)}
+                    className="text-[12px] font-medium text-ink"
+                  />
                 ))}
               </dl>
             </div>

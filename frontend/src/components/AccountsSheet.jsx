@@ -11,6 +11,7 @@ import { useAccounts } from "@/hooks/useAccounts";
 import { useToast } from "@/hooks/useToast";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { CUSTOM_COLOR_OPTIONS } from "@/lib/categories";
+import StateTag from "@/components/StateTag";
 
 /**
  * Manage the accounts money is tagged against.
@@ -121,9 +122,7 @@ export default function AccountsSheet({ open, onClose }) {
                   />
                   <span className="min-w-0 line-clamp-2 break-words text-sm font-medium">{a.name}</span>
                   {a.archived && (
-                    <span className="shrink-0 rounded-xs bg-surface-2 px-1.5 py-[3px] text-[12px] font-medium text-ink-2">
-                      Archived
-                    </span>
+                    <StateTag className="shrink-0">Archived</StateTag>
                   )}
                 </span>
 

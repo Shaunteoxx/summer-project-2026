@@ -11,7 +11,8 @@ import { useToast } from "@/hooks/useToast";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { useCategories } from "@/hooks/useCategories";
 import { useAccounts } from "@/hooks/useAccounts";
-import { cn, figureUnits, fitText, formatMoney } from "@/lib/utils";
+import { cn, formatMoney } from "@/lib/utils";
+import { figureUnits, fitText } from "@/lib/fit";
 import { CUSTOM_COLOR_OPTIONS, categoryCssColor } from "@/lib/categories";
 
 /**

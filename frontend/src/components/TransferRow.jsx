@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { ArrowLeftRight, ArrowRight, Trash2 } from "lucide-react";
 
 import { formatMoney } from "@/lib/utils";
+import LandTint from "@/components/LandTint";
 
 /**
  * A move between the user's own accounts, recorded but never budgeted.
@@ -54,13 +55,7 @@ export default function TransferRow({ transfer, from, to, landed, onDelete }) {
       >
         <Trash2 aria-hidden="true" className="h-4 w-4" />
       </button>
-      {landed && landed.key === transfer._id && (
-        <span
-          key={landed.n}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 animate-row-land bg-ink/[0.07]"
-        />
-      )}
+      <LandTint landed={landed} rowKey={transfer._id} />
     </motion.li>
   );
 }

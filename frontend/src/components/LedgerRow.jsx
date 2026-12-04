@@ -6,11 +6,11 @@ import CategoryIcon from "@/components/CategoryIcon";
 import EntryAmount from "@/components/EntryAmount";
 import RepeatBadge from "@/components/RepeatBadge";
 import SwipeToDelete from "@/components/SwipeToDelete";
-import { formatMoney } from "@/lib/utils";
 import { EASE } from "@/animations/variants";
 import { rowKey } from "@/lib/ledger";
 import { fromKeyboard } from "@/lib/ledgerFocus";
-import { ledgerRowDescription } from "@/lib/rowDescription";
+import { ledgerRowDescription, paidBackText } from "@/lib/rowDescription";
+import LandTint from "@/components/LandTint";
 
 // How a deleted row leaves. The trash button slides it right and fades it,
 // which is what says the delete can still be undone. A swipe has already
@@ -36,6 +36,7 @@ export default function LedgerRow({
   onDelete,
 }) {
   const describeId = useId();
+  const paidBack = paidBackText(t);
   // No entrance animation, and no `layout`. A row you just
   // added has to be readable the instant it lands — it
   // mounted mid-fade often enough that the ledger showed a
@@ -102,20 +103,7 @@ export default function LedgerRow({
                 it was a share of. */}
             <span className="mt-0.5 line-clamp-2 break-words text-meta text-ink-3">
               {t.category}
-              {t.paidBack > 0 &&
-                (t.paidBack > t.amount ? (
-                  <>
-                    {" "}· {formatMoney(t.paidBack)} back on{" "}
-                    {formatMoney(t.amount)}
-                  </>
-                ) : t.paidBack === t.amount ? (
-                  <> · {formatMoney(t.amount)} paid back in full</>
-                ) : (
-                  <>
-                    {" "}· {formatMoney(t.paidBack)} of {formatMoney(t.amount)} paid
-                    back
-                  </>
-                ))}
+              {paidBack && <> · {paidBack}</>}
               {account && <> · {account.name}</>}
               {/* Only if the save is slow enough to notice:
                   the fade holds back ~0.4s, so a normal
@@ -143,13 +131,7 @@ export default function LedgerRow({
           <Trash2 aria-hidden="true" className="h-4 w-4" />
         </button>
       </SwipeToDelete>
-      {landed?.key === rowKey(t) && (
-        <span
-          key={landed.n}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 animate-row-land bg-ink/[0.07]"
-        />
-      )}
+      <LandTint landed={landed} rowKey={rowKey(t)} />
     </motion.li>
   );
 }

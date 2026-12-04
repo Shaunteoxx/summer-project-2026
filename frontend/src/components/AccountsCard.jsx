@@ -7,8 +7,8 @@ import BottomSheet from "@/components/BottomSheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchAccountTotals } from "@/api/endpoints";
 import { useAccounts } from "@/hooks/useAccounts";
-import { cn, figureUnits, fitText, formatMoney, localToday } from "@/lib/utils";
-import { CONTAINER } from "@/lib/fit";
+import { cn, formatMoney, localToday } from "@/lib/utils";
+import { CONTAINER, figureUnits, fitText } from "@/lib/fit";
 import { roundMoney } from "@/lib/calc";
 import { formatPeriodLabel } from "@/lib/period";
 import { fadeUp } from "@/animations/variants";
@@ -136,13 +136,16 @@ export default function AccountsCard({ onTransfer = null, refreshKey = 0 }) {
   const totalOut = roundMoney(shown.reduce((n, a) => n + a.out, 0));
 
   const money = (amount) => (amount ? formatMoney(amount) : "—");
+  // Every figure a column prints, its total included.
+  const inFigures = [...shown.map((a) => money(a.in)), formatMoney(totalIn)];
+  const outFigures = [...shown.map((a) => money(a.out)), formatMoney(totalOut)];
   const columns = {
-    "--in-width": columnWidth(84, [...shown.map((a) => money(a.in)), formatMoney(totalIn)]),
-    "--out-width": columnWidth(80, [...shown.map((a) => money(a.out)), formatMoney(totalOut)]),
-    "--in-floor": floorWidth([...shown.map((a) => money(a.in)), formatMoney(totalIn)]),
-    "--out-floor": floorWidth([...shown.map((a) => money(a.out)), formatMoney(totalOut)]),
-    "--in-grown": floorEm(Math.max(...[...shown.map((a) => money(a.in)), formatMoney(totalIn)].map(figureUnits))),
-    "--out-grown": floorEm(Math.max(...[...shown.map((a) => money(a.out)), formatMoney(totalOut)].map(figureUnits))),
+    "--in-width": columnWidth(84, inFigures),
+    "--out-width": columnWidth(80, outFigures),
+    "--in-floor": floorWidth(inFigures),
+    "--out-floor": floorWidth(outFigures),
+    "--in-grown": floorEm(Math.max(...inFigures.map(figureUnits))),
+    "--out-grown": floorEm(Math.max(...outFigures.map(figureUnits))),
   };
 
   return (

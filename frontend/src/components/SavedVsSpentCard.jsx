@@ -1,8 +1,9 @@
 import DonutChart from "@/components/DonutChart";
 import AnimatedNumber from "@/components/AnimatedNumber";
+import LegendRow from "@/components/LegendRow";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatMoney } from "@/lib/utils";
-import { CONTAINER, fitCss, fitSize } from "@/lib/fit";
+import { CONTAINER, fitSize } from "@/lib/fit";
 
 /**
  * Saved vs spent — a 104px ring on the left, the figures written out in a
@@ -160,7 +161,7 @@ export default function SavedVsSpentCard({
               {/* Labels wrap to two lines; the amount beside them is never cut.
                   The period they cover is in the header. */}
               {legend.map(([label, value, swatch]) => (
-                <Row
+                <LegendRow
                   key={label}
                   label={label}
                   swatch={swatch}
@@ -197,7 +198,7 @@ export default function SavedVsSpentCard({
                     className="mt-[2px] border-t border-hairline"
                     aria-hidden="true"
                   />
-                  <Row
+                  <LegendRow
                     label={totalLabel}
                     measure="donut-total-label"
                     amount={
@@ -250,35 +251,3 @@ export default function SavedVsSpentCard({
   );
 }
 
-/**
- * One label and its amount. The label wraps to two lines before it gives up
- * anything; the amount steps down to 12px as the column narrows, and when even
- * that leaves the label less than a word the amount drops to its own line
- * (ADR 0035). `swatch` is the legend colour; the total row has none and keeps
- * the gap so the labels line up.
- */
-function Row({ label, swatch, amount, text, max, className, labelClass = "text-ink-2", measure }) {
-  return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-[8px] gap-y-[1px]">
-      <dt className="flex min-w-[max(4.25rem,4.25em)] flex-1 basis-[max(4.25rem,4.25em)] items-baseline gap-[6px]">
-        <span
-          className="h-[9px] w-[9px] shrink-0 self-center rounded-[3px]"
-          style={swatch ? { background: swatch } : undefined}
-          aria-hidden="true"
-        />
-        <span
-          data-measure={measure}
-          className={`line-clamp-2 min-w-0 break-words text-[12px] leading-[1.25] ${labelClass}`}
-        >
-          {label}
-        </span>
-      </dt>
-      <dd
-        className={`num ml-auto max-w-full shrink-0 break-words text-right ${className}`}
-        style={{ fontSize: fitCss(text, { max, reserve: 76 }) }}
-      >
-        {amount}
-      </dd>
-    </div>
-  );
-}
