@@ -12,7 +12,7 @@ import StreakRestoreSheet from "@/components/StreakRestoreSheet";
 import RollingNumber from "@/components/RollingNumber";
 import StreakPrompt from "@/components/StreakPrompt";
 import StreakRestores from "@/components/StreakRestores";
-import StreakSkeleton from "@/components/StreakSkeleton";
+import StreakSkeleton, { CARD_PART } from "@/components/StreakSkeleton";
 import LoadFailed from "@/components/LoadFailed";
 import { fetchStreak, restoreStreak } from "@/api/endpoints";
 import { takeEarly } from "@/lib/earlyLoad";
@@ -208,13 +208,14 @@ export default function StreakCard() {
                   five?" is the question worth answering on day one. */}
               <button
                 type="button"
+                data-line="badge"
                 onClick={() => setBadgesOpen(true)}
                 aria-label={
                   badge
                     ? `${badge.label} badge — see all streak badges`
                     : "See the streak badges"
                 }
-                className="shrink-0 rounded-full transition-transform duration-micro ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className={`${CARD_PART.badge} rounded-full transition-transform duration-micro ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
               >
                 <StreakBadgeSlot
                   days={shownStreak}
@@ -223,11 +224,12 @@ export default function StreakCard() {
                 />
               </button>
               <div className="min-w-0">
-                <p className="num text-[27px] font-medium leading-none tracking-[-0.025em]">
+                <p data-line="count" className={`${CARD_PART.count} font-medium tracking-[-0.025em]`}>
                   <RollingNumber value={shownStreak} />
                 </p>
                 <p
-                  className={cn("mt-1 whitespace-nowrap text-[13px]", upgradedTo ? "font-medium" : "text-ink-3")}
+                  data-line="caption"
+                  className={cn(CARD_PART.caption, "whitespace-nowrap", upgradedTo ? "font-medium" : "text-ink-3")}
                   style={upgradedTo ? { color: `hsl(var(--badge-${upgradedTo.key}))` } : undefined}
                 >
                   {upgradedTo
@@ -256,7 +258,7 @@ export default function StreakCard() {
 
           {/* Today's budget progress */}
           <div className="mt-3" data-tour="home.today">
-            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 text-[13px]">
+            <div data-line="today" className={`${CARD_PART.today} flex flex-wrap items-baseline justify-between gap-x-3`}>
               <span className="font-medium text-ink-2">Today</span>
               <span className="num ml-auto max-w-full break-words text-right text-ink-3">
                 {overspent
@@ -264,7 +266,7 @@ export default function StreakCard() {
                   : `${formatMoney(today.spent)} of ${formatMoney(today.budget)}`}
               </span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-surface-3">
+            <div data-line="meter" className={`${CARD_PART.meter} overflow-hidden rounded-full bg-surface-3`}>
               <motion.div
                 className={`h-full rounded-full ${
                   overspent || !today.within ? "bg-negative" : "bg-positive"
@@ -275,7 +277,8 @@ export default function StreakCard() {
               />
             </div>
             <p
-              className={`mt-1.5 text-[12px] font-medium ${
+              data-line="remaining"
+              className={`${CARD_PART.remaining} font-medium ${
                 overspent || !today.within ? "text-negative" : "text-positive"
               }`}
             >

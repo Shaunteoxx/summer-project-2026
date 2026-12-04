@@ -1232,6 +1232,19 @@ describe("figures requested before the page mounted", () => {
     expect(fetchHomeStats).not.toHaveBeenCalled();
   });
 
+  it("takes the recent list for the window it knows, instead of asking again", async () => {
+    mockPeriod = { current: stats.period, mode: "month", noun: "month", status: "active", term: null };
+    takeEarly.mockImplementation((name) => (name === "transactions" ? Promise.resolve([entry]) : null));
+    fetchHomeStats.mockResolvedValue(stats);
+    mount();
+    expect(await screen.findByText("Chicken rice")).toBeInTheDocument();
+    expect(takeEarly).toHaveBeenCalledWith("transactions", {
+      range: { start: "2026-08-01", end: "2026-08-31" },
+      pending: undefined,
+    });
+    expect(fetchTransactions).not.toHaveBeenCalled();
+  });
+
   it.each([
     [429, "The server is busy. Try again in a moment."],
     [500, "Check your connection and try again."],
@@ -1246,5 +1259,55 @@ describe("figures requested before the page mounted", () => {
     await user.click(screen.getByRole("button", { name: "Try Again" }));
     expect(await screen.findByText(/Welcome back/)).toBeInTheDocument();
     expect(fetchHomeStats).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Ticket 94: Home shifted when its data landed, because the loading screen's
+// bars were shorter than the lines that replaced them.
+describe("space held while loading", () => {
+  // What gives a line its height and place; colour and alignment don't.
+  const SIZING = /^(m[tb]-|h-|min-h-|text-(title|overline|display|\[\d)|num-display$)/;
+  const lines = () =>
+    [...document.querySelectorAll("[data-line]")].map(
+      (el) =>
+        `${el.dataset.line}: ${el.className.split(/\s+/).filter((c) => SIZING.test(c)).sort().join(" ")}`
+    );
+  const draw = () =>
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+  const whileLoading = () => {
+    fetchHomeStats.mockResolvedValue(stats);
+    fetchTransactions.mockReturnValue(new Promise(() => {}));
+    const { unmount } = draw();
+    const held = lines();
+    unmount();
+    return held;
+  };
+  const loaded = async () => {
+    await show();
+    await screen.findByText(entry.description);
+    return lines();
+  };
+
+  it("holds a line of the same size for each line it will show in month mode", async () => {
+    mockPeriod = { current: stats.period, mode: "month", noun: "month", status: "active", term: null };
+    const held = whileLoading();
+    const shown = await loaded();
+    expect(held).toEqual(shown);
+    expect(shown.map((l) => l.split(":")[0])).toEqual([
+      "greeting", "date", "overline", "figure", "spent", "bar", "elapsed",
+      "strip", "strip", "strip",
+    ]);
+  });
+
+  it("also holds the line that names the window in days mode", async () => {
+    mockPeriod = { current: stats.period, mode: "days", noun: "period", status: "active", term: null };
+    const held = whileLoading();
+    fetchHomeStats.mockReset();
+    expect(held).toEqual(await loaded());
+    expect(held.map((l) => l.split(":")[0])).toContain("window");
   });
 });

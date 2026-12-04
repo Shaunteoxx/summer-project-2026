@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback } from "rea
 import { fetchMe, refreshSession, endSession } from "@/api/endpoints";
 import { getToken, setToken, clearToken, tokenIsStale } from "@/api/client";
 import { dropSubscription } from "@/lib/push";
+import { takeEarly } from "@/lib/earlyLoad";
 import { failureReason } from "@/lib/failure";
 
 const AuthContext = createContext(null);
@@ -21,7 +22,8 @@ export function AuthProvider({ children }) {
       return;
     }
     try {
-      const me = await fetchMe();
+      // The page asked as it loaded, if it could (ADR 0041).
+      const me = await (takeEarly("me") ?? fetchMe());
       setUser(me);
       setLoadError(null);
     } catch (err) {

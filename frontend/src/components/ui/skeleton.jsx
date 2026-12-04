@@ -16,3 +16,22 @@ export function Skeleton({ className }) {
     />
   );
 }
+
+/**
+ * The space a line of text will take, with a skeleton bar in it. `className` is
+ * the line's own type and spacing, so its height follows the font and the text
+ * size; the zero-width character is what gives it that height.
+ */
+export function HeldLine({ as: Box = "div", name, className, bar, center, style }) {
+  return (
+    <Box
+      data-line={name}
+      className={`${className} flex items-center ${center ? "justify-center" : ""}`}
+      style={style}
+      aria-hidden="true"
+    >
+      <span className="w-0">&#8203;</span>
+      <Skeleton className={bar} />
+    </Box>
+  );
+}

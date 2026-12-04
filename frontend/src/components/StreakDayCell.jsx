@@ -1,5 +1,6 @@
 import { formatDay } from "@/lib/period";
 import { Flame, Shield, Check, X, Minus } from "lucide-react";
+import { CARD_PART } from "@/components/StreakSkeleton";
 
 const DOW = ["S", "M", "T", "W", "T", "F", "S"];
 const dowOf = (ymd) => DOW[new Date(`${ymd}T00:00:00Z`).getUTCDay()];
@@ -42,12 +43,13 @@ export default function StreakDayCell({ day }) {
   return (
     <div className="flex flex-1 flex-col items-center gap-1">
       <span
-        className={`flex h-9 w-full items-center justify-center rounded-[8px] ${cls}`}
+        data-line="cell"
+        className={`${CARD_PART.cell} flex w-full items-center justify-center rounded-[8px] ${cls}`}
         aria-hidden="true"
       >
         <Icon aria-hidden="true" className="h-4 w-4" strokeWidth={2.5} />
       </span>
-      <span className="text-overline text-ink-3">
+      <span data-line="weekday" className={`${CARD_PART.weekday} text-ink-3`}>
         {dowOf(day.date)}
       </span>
     </div>

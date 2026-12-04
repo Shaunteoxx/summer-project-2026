@@ -73,6 +73,14 @@ export function tokenUserId() {
 }
 
 /**
+ * Whose a token is: the account when it names one (a refreshed token is still
+ * the same account), else the token itself.
+ */
+export function tokenOwner(token) {
+  return token ? (tokenClaims(token)?.id ?? token) : null;
+}
+
+/**
  * True once the stored token is past the halfway point of its lifetime, which
  * is when it is worth swapping for a fresh one. Keeps the refresh to roughly
  * one request every few days instead of one per app switch.
@@ -158,7 +166,14 @@ async function request(method, url, { params, data } = {}) {
   } finally {
     clearTimeout(timer);
   }
+  return receive(res.status, text);
+}
 
+/**
+ * What an answer means: `{ status, data }` for a 2xx, otherwise it throws, and
+ * a 401 signs out. Also reads the answers index.html asked for (lib/earlyLoad).
+ */
+export function receive(status, text) {
   // Parsed when it's JSON, kept as text when it isn't, as axios did.
   let parsed = text;
   if (text) {
@@ -168,11 +183,11 @@ async function request(method, url, { params, data } = {}) {
       // Not JSON: an error page from a proxy, say.
     }
   }
-  const response = { status: res.status, data: parsed };
-  if (res.ok) return response;
+  const response = { status, data: parsed };
+  if (status >= 200 && status < 300) return response;
 
   // Signed out on the server: drop the token and go to the login page.
-  if (res.status === 401) {
+  if (status === 401) {
     clearToken();
     const to = signedOutPath(parsed);
     // Already there with nothing new to say: nowhere to send you. A visitor
@@ -182,7 +197,7 @@ async function request(method, url, { params, data } = {}) {
       window.location.href = to;
     }
   }
-  throw failure(`Request failed with status code ${res.status}`, response);
+  throw failure(`Request failed with status code ${status}`, response);
 }
 
 /** The calls endpoints.js makes, shaped as axios's were. */

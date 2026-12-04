@@ -2,6 +2,7 @@ import { Shield } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { CARD_PART } from "@/components/StreakSkeleton";
 
 /**
  * The foot of the streak card: restores left this period as a row of shields,
@@ -18,7 +19,8 @@ export default function StreakRestores({ left, total, onRestore }) {
 
   return (
     <div
-      className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-hairline pt-3"
+      data-line="restores"
+      className={`${CARD_PART.restores} flex flex-wrap items-center justify-between gap-x-3 gap-y-2`}
       data-tour="streak.restores"
     >
       <div className="flex flex-wrap items-center gap-x-1.5">
@@ -59,15 +61,17 @@ export default function StreakRestores({ left, total, onRestore }) {
         </span>
       </div>
       {onRestore && (
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-11 gap-1 px-2.5"
-          data-tour="streak.restore"
-          onClick={onRestore}
-        >
-          <Shield aria-hidden="true" className="h-3.5 w-3.5" /> Restore
-        </Button>
+        <div data-line="restore-row" className={CARD_PART.restoreRow}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-full gap-1 px-2.5"
+            data-tour="streak.restore"
+            onClick={onRestore}
+          >
+            <Shield aria-hidden="true" className="h-3.5 w-3.5" /> Restore
+          </Button>
+        </div>
       )}
     </div>
   );
