@@ -618,6 +618,18 @@ describe("a month funded by an allowance", () => {
     expect(screen.getByText("−$403.46")).toBeInTheDocument();
   });
 
+  it("reddens Average Month when the months average below zero (ADR 0041)", async () => {
+    const user = userEvent.setup();
+    mockPeriod = { mode: "term", history: [cycle("2026-02-01", "2026-02-28", 852.68)] };
+    fetchAllSummaries.mockResolvedValue([summary(2026, 1, 0, 1256.14)]);
+    await show();
+    await user.click(await screen.findByRole("button", { name: /Per Month/ }));
+    const average = screen.getByText("Average Month").previousSibling;
+    expect(average).toHaveTextContent("-47%");
+    expect(average).toHaveClass("text-negative");
+    expect(average).not.toHaveClass("text-positive");
+  });
+
   it("says what it knows about a month whose share was never priced", async () => {
     // Cycles of a finished term come back unpriced — only the term containing
     // today gets costed — so the share is unknown, not zero.

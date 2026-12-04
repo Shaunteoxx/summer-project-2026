@@ -1310,4 +1310,15 @@ describe("space held while loading", () => {
     expect(held).toEqual(await loaded());
     expect(held.map((l) => l.split(":")[0])).toContain("window");
   });
+
+  it("holds the allowance line in term mode", async () => {
+    mockPeriod = {
+      current: stats.period, mode: "term", noun: "month", status: "active",
+      term: { start: "2026-07-01", end: "2026-12-31", months: 6 },
+    };
+    const held = whileLoading();
+    fetchHomeStats.mockReset();
+    expect(held).toEqual(await loaded());
+    expect(held.map((l) => l.split(":")[0])).toContain("window");
+  });
 });

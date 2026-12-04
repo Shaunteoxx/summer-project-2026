@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { startEarlyLoad, takeEarly } from "@/lib/earlyLoad";
+import { recentRange } from "@/lib/period";
 import api, { clearToken, getToken, setToken } from "@/api/client";
 import { fetchHomeStats, fetchMe, fetchPeriod, fetchStreak, fetchTransactions } from "@/api/endpoints";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
@@ -49,8 +50,11 @@ beforeEach(() => {
 afterEach(() => {
   startEarlyLoad("/login"); // forget whatever a test started
   delete window.__bnmEarly;
+  // Here rather than at a test's end, where a failed expectation would skip it.
+  window.history.pushState({}, "", "/");
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("the app takes over what the page started", () => {
@@ -138,7 +142,6 @@ describe("an early request that failed", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(getToken()).toBeNull();
     expect(asked()).toEqual(AT_ONCE);
-    window.history.pushState({}, "", "/");
   });
 
   it("a 401 for a token since replaced leaves the new one alone", async () => {
@@ -224,6 +227,23 @@ describe("the recent list", () => {
     await start(reply(200, { current: null, term: null }));
     expect(listUrls()).toEqual(["/api/transactions"]);
     expect(await takeEarly("transactions", { range: undefined })).toEqual({ from: "transactions" });
+  });
+
+  // index.html can't import Home's rule, so it repeats it: this keeps the two
+  // the same. A mismatch would only cost a second request (takeEarly hands
+  // over a list for the window asked about, nothing else), but would undo 91.
+  it.each([
+    ["a month", MONTH],
+    ["a term", { ...MONTH, term: { start: "2026-10-01" } }],
+    ["a term before it loads", { ...MONTH, term: { start: null } }],
+    ["no window", { current: null, term: null }],
+    ["a window with no end", { term: null, current: { start: "2026-12-01" } }],
+  ])("asks for the window Home asks for, with %s", async (_, period) => {
+    await start(reply(200, period));
+    const range = recentRange(period);
+    expect(listUrls()).toEqual([
+      range ? `/api/transactions?start=${range.start}&end=${range.end}` : "/api/transactions",
+    ]);
   });
 
   it("asks for no list when the period failed (ADR 0011)", async () => {
@@ -332,7 +352,6 @@ describe("the copies in index.html match the client", () => {
     runInline({ base: attribute });
     await settle();
     expect(sent().sort(byUrl)).toEqual(app);
-    vi.unstubAllEnvs();
   });
 
   it("takes its API base from the build's setting", () => {

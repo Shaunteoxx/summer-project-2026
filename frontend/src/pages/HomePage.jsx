@@ -30,6 +30,7 @@ import {
   formatDayRange,
   formatMonthName,
   noWindowCopy,
+  recentRange,
 } from "@/lib/period";
 import { SETUP } from "@/lib/setup";
 import { SetupCard, useSetupQuest } from "@/tour/SetupQuest";
@@ -104,8 +105,11 @@ export default function HomePage() {
   // Term mode is the exception (ADR 0002): a term is one sum spread over its
   // months, so the list reaches back to the term's start, and a new cycle
   // still shows the entries before it.
-  const listStart = period.term?.start ?? period.current?.start;
-  const listEnd = period.current?.end;
+  // Its two days, not the object, so the request below reruns only when they
+  // change.
+  const recentWindow = recentRange(period);
+  const listStart = recentWindow?.start;
+  const listEnd = recentWindow?.end;
   useEffect(() => {
     // A failed period leaves no window to ask about (ADR 0011). Back to
     // waiting, so a retry that works doesn't flash an empty list before its
@@ -119,7 +123,7 @@ export default function HomePage() {
     let superseded = false;
     // The list endpoint sorts newest-first and takes no limit, so slice
     // client-side. A failure here costs the Recent block, not the page.
-    const range = listStart && listEnd ? { start: listStart, end: listEnd } : undefined;
+    const range = listStart ? { start: listStart, end: listEnd } : undefined;
     // The page may have asked already (ADR 0041).
     (takeEarly("transactions", { range, pending: period.pending }) ?? fetchTransactions(range))
       .catch(() => [])

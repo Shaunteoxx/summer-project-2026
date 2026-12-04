@@ -46,6 +46,18 @@ export const daysBetween = (a, b) =>
 
 export const periodEnd = (start, length) => addDaysYmd(start, length - 1);
 
+/**
+ * The window Home's Recent lists, or undefined for none (the API then answers
+ * for this calendar month). It is the period's window, except in term mode,
+ * where it reaches back to the term's start (ADR 0002). index.html repeats
+ * this rule for its early request; lib/earlyInline.test.js keeps them alike.
+ */
+export function recentRange(period) {
+  const start = period?.term?.start || period?.current?.start;
+  const end = period?.current?.end;
+  return start && end ? { start, end } : undefined;
+}
+
 export const MIN_TERM_MONTHS = 1;
 export const MAX_TERM_MONTHS = 12;
 
