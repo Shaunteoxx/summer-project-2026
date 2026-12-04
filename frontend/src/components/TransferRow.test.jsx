@@ -37,4 +37,38 @@ describe("transfer row", () => {
     expect(title).toHaveClass("flex-wrap");
     expect(title).not.toHaveClass("truncate");
   });
+
+  // Ticket 93 (ADR 0035): the names keep their room and the amount gives way,
+  // whole, to its own line. The measured widths are in the ticket's report.
+  const renderBig = (from, to) =>
+    render(
+      <ul>
+        <TransferRow
+          transfer={{ _id: "t1", amount: 1e9 }}
+          from={{ name: from }}
+          to={{ name: to }}
+          onDelete={vi.fn()}
+        />
+      </ul>
+    );
+
+  it("lets a huge amount drop to its own line, whole, at the right", () => {
+    renderBig("Bartholomew Joint Saving", "Trust");
+    const amount = screen.getByText("$1,000,000,000.00");
+    expect(amount.parentElement).toHaveClass("flex-wrap");
+    expect(amount).toHaveClass("ml-auto");
+    expect(amount).not.toHaveClass("truncate");
+  });
+
+  // A 24-character name (the longest an account can have) needs this much
+  // room to stay within two lines.
+  it.each([
+    ["a long source", "Bartholomew Joint Saving", "Trust", "11rem"],
+    ["a long destination", "DBS", "Bartholomew Joint Saving", "11rem"],
+    ["two short names", "DBS", "Trust", "5rem"],
+  ])("keeps room for %s before the amount moves", (_, from, to, room) => {
+    renderBig(from, to);
+    const title = screen.getByText(`${from}${to}`);
+    expect(title.parentElement).toHaveStyle({ minWidth: room });
+  });
 });
