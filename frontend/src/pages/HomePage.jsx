@@ -41,6 +41,21 @@ import { greetingName } from "@/lib/displayName";
 import { CONTAINER, fitCss, stepBy } from "@/lib/fit";
 import { usePaceLayout } from "@/hooks/usePaceLayout";
 
+// A line's size and place, shared with the space held for it while loading, so
+// nothing moves when the figures land (ticket 94). Colour and alignment aren't
+// part of it.
+const LINE = {
+  greeting: "text-title",
+  date: "mt-1 text-[13px]",
+  overline: "text-overline",
+  figure: "num-display mt-2 text-display",
+  spent: "h-4",
+  bar: "mt-1 h-1",
+  elapsed: "mt-1.5 h-4",
+  window: "mt-3 text-[12px]",
+  strip: "num mt-1 text-[17px] font-medium",
+};
+
 /** How many recent entries the home list shows. */
 const RECENT_COUNT = 4;
 
@@ -315,13 +330,13 @@ export default function HomePage() {
           are two zones on purpose, not one broken column. */}
       <motion.div variants={fadeUp} initial="initial" animate="animate">
         {loading ? (
-          <Skeleton className="h-[17px] w-[56%]" />
+          <HeldLine name="greeting" bar="h-[17px] w-[56%]" />
         ) : (
           // A username is one unbroken word, up to 20 characters, and a display
           // name can be 20 wide characters with no spaces. Left whole, a wide
           // one widens the page, and a phone then lays the fixed dock out to
           // that width, with the + off the screen.
-          <h1 className="break-words text-title">
+          <h1 data-line="greeting" className={`break-words ${LINE.greeting}`}>
             {/* "Welcome back" is wrong for someone who has never logged
                 anything — there is no back to come to yet. An empty period
                 is not that: they have been here before. */}
@@ -330,9 +345,9 @@ export default function HomePage() {
           </h1>
         )}
         {loading ? (
-          <Skeleton className="mt-2.5 h-[11px] w-[42%]" />
+          <HeldLine name="date" bar="h-[11px] w-[42%]" />
         ) : (
-          <p className="mt-1 text-[13px] text-ink-3">
+          <p data-line="date" className={`${LINE.date} text-ink-3`}>
             {formatDay(localToday())}
             {activePeriod && !newUser
               ? ` · ${daysLeft} ${daysLeft === 1 ? "day" : "days"} left in ${windowName}`
@@ -457,19 +472,20 @@ export default function HomePage() {
               {/* Even the overline waits. It names a figure, and a label over a
                   blank is a claim the screen can't back up yet. */}
               {loading ? (
-                <Skeleton className="h-[9px] w-[82px]" />
+                <HeldLine name="overline" bar="h-[9px] w-[82px]" />
               ) : (
-                <p className="text-overline text-ink-3">
+                <p data-line="overline" className={`${LINE.overline} text-ink-3`}>
                   {overspent
                     ? "Over Budget"
                     : `Left to Spend This ${noun === "period" ? "Period" : "Month"}`}
                 </p>
               )}
               {loading ? (
-                <Skeleton className="mt-3 h-10 w-[172px] rounded-md" />
+                <HeldLine name="figure" bar="h-10 w-[172px] rounded-md" style={{ fontSize: heroFontSize() }} />
               ) : (
                 <p
-                  className={`num-display mt-2 max-w-full whitespace-nowrap text-display ${
+                  data-line="figure"
+                  className={`${LINE.figure} max-w-full whitespace-nowrap ${
                     overspent ? "text-negative" : "text-ink"
                   }`}
                   style={{ fontSize: heroFontSize(stats?.leftToSpend) }}
@@ -498,8 +514,10 @@ export default function HomePage() {
                 label's clamp is told how much of the right-hand end the
                 verdict is occupying and stops before it. */}
             <div ref={paceRef} className="mt-[18px]" data-tour={loading ? undefined : "home.pace"}>
-              {!loading && (
-                <div className="relative h-4">
+              {loading ? (
+                <div data-line="spent" className={LINE.spent} />
+              ) : (
+                <div data-line="spent" className={`relative ${LINE.spent}`}>
                   <TrackingLabel
                     pct={fillPct / 2}
                     rightInset={verdictWidth && !verdictCrowded ? verdictWidth + 8 : 0}
@@ -521,10 +539,13 @@ export default function HomePage() {
                   you've spent nothing, so while loading it's a skeleton at the
                   bar's own height rather than the bar itself. */}
               {loading ? (
-                <Skeleton className="mt-1 h-1 w-full rounded-full" />
+                <div data-line="bar" className={LINE.bar}>
+                  <Skeleton className="h-full w-full rounded-full" />
+                </div>
               ) : (
                 <div
-                  className="relative mt-1 h-1 rounded-full bg-surface-3"
+                  data-line="bar"
+                  className={`relative ${LINE.bar} rounded-full bg-surface-3`}
                   role="img"
                   aria-label={
                     totalDays > 0 && budget > 0
@@ -549,18 +570,18 @@ export default function HomePage() {
               )}
 
               {loading ? (
-                <div className="mt-3 flex justify-between">
+                <div data-line="elapsed" className={`${LINE.elapsed} flex items-center justify-between`}>
                   <Skeleton className="h-[10px] w-[44%]" />
                   <Skeleton className="h-[10px] w-[26%]" />
                 </div>
               ) : (
                 totalDays > 0 && (
                   elapsedWide ? (
-                    <p data-pace-label className="mt-1.5 text-center text-[12px] leading-4 text-ink-3">
+                    <p data-pace-label data-line="elapsed" className="mt-1.5 text-center text-[12px] leading-4 text-ink-3">
                       {elapsedText}
                     </p>
                   ) : (
-                    <div className="relative mt-1.5 h-4">
+                    <div data-line="elapsed" className={`relative ${LINE.elapsed}`}>
                       <TrackingLabel pct={elapsedPct} className="text-[12px] leading-4 text-ink-3">
                         {elapsedText}
                       </TrackingLabel>
@@ -574,9 +595,16 @@ export default function HomePage() {
                 the amount, this qualifies it. In term mode it also carries the
                 cycle, which is the only place on Home the whole allowance's
                 shape shows. */}
-            {!loading && windowLine && (
-              <p className="mt-3 text-center text-[12px] text-ink-3">{windowLine}</p>
-            )}
+            {/* Known before the figures are, from the period: month mode has
+                none, and holds nothing. */}
+            {windowLine &&
+              (loading ? (
+                <HeldLine name="window" bar="h-[10px] w-[58%]" center />
+              ) : (
+                <p data-line="window" className={`${LINE.window} text-center text-ink-3`}>
+                  {windowLine}
+                </p>
+              ))}
 
             {overspent && (
               <div
@@ -849,15 +877,35 @@ function TrackingLabel({ pct, rightInset = 0, className = "", children }) {
   );
 }
 
+/**
+ * The space a line of Home will take, with a skeleton bar in it. It takes the
+ * line's own type, so its height follows the font and the text size; the
+ * zero-width character is what gives it that height.
+ */
+function HeldLine({ as: Box = "div", name, bar, center, style }) {
+  return (
+    <Box
+      data-line={name}
+      className={`${LINE[name]} flex items-center ${center ? "justify-center" : ""}`}
+      style={style}
+      aria-hidden="true"
+    >
+      <span className="w-0">&#8203;</span>
+      <Skeleton className={bar} />
+    </Box>
+  );
+}
+
 function StripCell({ label, value, loading, accent }) {
   return (
     <span className="relative block max-w-full flex-1 px-1.5 py-2 before:absolute before:inset-y-3 before:left-0 before:w-px before:bg-hairline">
       <span className="block text-overline uppercase text-ink-3">{label}</span>
       {loading ? (
-        <Skeleton className="mx-auto mt-2 h-3.5 w-16" />
+        <HeldLine as="span" name="strip" bar="h-3.5 w-16" center />
       ) : (
         <span
-          className={`num mt-1 block text-[17px] font-medium break-words ${
+          data-line="strip"
+          className={`${LINE.strip} block break-words ${
             accent ? "text-positive" : "text-ink"
           }`}
         >
