@@ -384,6 +384,14 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+    /* Except the tint over a row that just landed: opacity only, and it says
+       where the row is. Cut to 0.01ms it was a 0.3s flash (its delay stays).
+       Here in base, not with the utility: an !important in an earlier layer
+       beats one in a later layer, so only this layer can override the rule
+       above. */
+    .animate-row-land {
+      animation-duration: 2.2s !important;
+    }
   }
 }
 
