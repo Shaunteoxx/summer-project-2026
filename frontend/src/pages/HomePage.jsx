@@ -18,7 +18,7 @@ import RepeatBadge from "@/components/RepeatBadge";
 import EntryAmount from "@/components/EntryAmount";
 import LoadFailed from "@/components/LoadFailed";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { HeldLine, Skeleton } from "@/components/ui/skeleton";
 import { fetchHomeStats, fetchTransactions } from "@/api/endpoints";
 import { useAuth } from "@/hooks/useAuth";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
@@ -330,7 +330,7 @@ export default function HomePage() {
           are two zones on purpose, not one broken column. */}
       <motion.div variants={fadeUp} initial="initial" animate="animate">
         {loading ? (
-          <HeldLine name="greeting" bar="h-[17px] w-[56%]" />
+          <HeldLine name="greeting" className={LINE.greeting} bar="h-[17px] w-[56%]" />
         ) : (
           // A username is one unbroken word, up to 20 characters, and a display
           // name can be 20 wide characters with no spaces. Left whole, a wide
@@ -345,7 +345,7 @@ export default function HomePage() {
           </h1>
         )}
         {loading ? (
-          <HeldLine name="date" bar="h-[11px] w-[42%]" />
+          <HeldLine name="date" className={LINE.date} bar="h-[11px] w-[42%]" />
         ) : (
           <p data-line="date" className={`${LINE.date} text-ink-3`}>
             {formatDay(localToday())}
@@ -472,7 +472,7 @@ export default function HomePage() {
               {/* Even the overline waits. It names a figure, and a label over a
                   blank is a claim the screen can't back up yet. */}
               {loading ? (
-                <HeldLine name="overline" bar="h-[9px] w-[82px]" />
+                <HeldLine name="overline" className={LINE.overline} bar="h-[9px] w-[82px]" />
               ) : (
                 <p data-line="overline" className={`${LINE.overline} text-ink-3`}>
                   {overspent
@@ -481,7 +481,7 @@ export default function HomePage() {
                 </p>
               )}
               {loading ? (
-                <HeldLine name="figure" bar="h-10 w-[172px] rounded-md" style={{ fontSize: heroFontSize() }} />
+                <HeldLine name="figure" className={LINE.figure} bar="h-10 w-[172px] rounded-md" style={{ fontSize: heroFontSize() }} />
               ) : (
                 <p
                   data-line="figure"
@@ -599,7 +599,7 @@ export default function HomePage() {
                 none, and holds nothing. */}
             {windowLine &&
               (loading ? (
-                <HeldLine name="window" bar="h-[10px] w-[58%]" center />
+                <HeldLine name="window" className={LINE.window} bar="h-[10px] w-[58%]" center />
               ) : (
                 <p data-line="window" className={`${LINE.window} text-center text-ink-3`}>
                   {windowLine}
@@ -877,31 +877,12 @@ function TrackingLabel({ pct, rightInset = 0, className = "", children }) {
   );
 }
 
-/**
- * The space a line of Home will take, with a skeleton bar in it. It takes the
- * line's own type, so its height follows the font and the text size; the
- * zero-width character is what gives it that height.
- */
-function HeldLine({ as: Box = "div", name, bar, center, style }) {
-  return (
-    <Box
-      data-line={name}
-      className={`${LINE[name]} flex items-center ${center ? "justify-center" : ""}`}
-      style={style}
-      aria-hidden="true"
-    >
-      <span className="w-0">&#8203;</span>
-      <Skeleton className={bar} />
-    </Box>
-  );
-}
-
 function StripCell({ label, value, loading, accent }) {
   return (
     <span className="relative block max-w-full flex-1 px-1.5 py-2 before:absolute before:inset-y-3 before:left-0 before:w-px before:bg-hairline">
       <span className="block text-overline uppercase text-ink-3">{label}</span>
       {loading ? (
-        <HeldLine as="span" name="strip" bar="h-3.5 w-16" center />
+        <HeldLine as="span" name="strip" className={LINE.strip} bar="h-3.5 w-16" center />
       ) : (
         <span
           data-line="strip"

@@ -613,3 +613,39 @@ describe("a streak requested before the card mounted", () => {
     expect(fetchStreak).toHaveBeenCalledTimes(1);
   });
 });
+
+// Ticket 94: the placeholder was about 136px shorter than the card, so Recent
+// jumped when the card drew after the rest of Home had.
+describe("space held while loading", () => {
+  // What gives a part its height and place; colour and alignment don't.
+  const SIZING = /^(m[tb]-|p[ty]-|gap-1$|h-|w-\[50px\]|leading-|border-t$|text-(overline|\[\d))/;
+  const parts = () =>
+    [...document.querySelectorAll("[data-line]")].map(
+      (el) =>
+        `${el.dataset.line}: ${(el.getAttribute("class") ?? "").split(/\s+/).filter((c) => SIZING.test(c)).sort().join(" ")}`
+    );
+  const week = ["09", "10", "11", "12", "13", "14"].map((d) => ({ date: `2026-09-${d}`, status: "win" }));
+
+  it("holds each part of the card at the size it will be", async () => {
+    fetchStreak.mockReturnValue(new Promise(() => {}));
+    const { unmount } = render(<StreakCard />);
+    const held = parts();
+    unmount();
+
+    fetchStreak.mockResolvedValue(
+      streak({
+        last7: [...week, { date: "2026-09-15", status: "today", within: true }],
+        restore: { date: "2026-09-13" },
+      })
+    );
+    render(<StreakCard />);
+    await screen.findByText("days on budget");
+
+    expect(held).toEqual(parts());
+    expect(held.map((p) => p.split(":")[0])).toEqual([
+      "badge", "count", "caption", "today", "meter", "remaining",
+      ...Array(7).fill(["cell", "weekday"]).flat(),
+      "restores", "restore-row",
+    ]);
+  });
+});
