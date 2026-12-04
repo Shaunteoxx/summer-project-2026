@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fitSize, fitCss, shortMoney, textWidth, axisWidth, tickLabels, AMOUNT_FLOOR, stepBy } from "@/lib/fit";
+import { fitSize, fitBesideCss, fitCss, shortMoney, textWidth, axisWidth, tickLabels, AMOUNT_FLOOR, stepBy } from "@/lib/fit";
 
 describe("fitSize", () => {
   it("keeps the full size when the amount fits", () => {
@@ -104,5 +104,43 @@ describe("stepBy", () => {
   it("takes the longest step the text is longer than", () => {
     expect(stepBy("$1,000,000.00", steps, 46)).toBe(34);
     expect(stepBy("$100,000,000.00", steps, 46)).toBe(28);
+  });
+});
+
+// Ticket 93: beside its neighbours an amount may step down to 12px; once it has
+// a line to itself it is full size again unless the whole line can't hold it.
+describe("fitBesideCss", () => {
+  // The font size a browser would take, in a container `width` px wide.
+  const sizeAt = (text, width, scale) => {
+    const css = fitBesideCss(text, { max: 15, reserve: 100, scale })
+      .replaceAll("100cqw", String(width))
+      .replaceAll("px", "")
+      .replace(/calc|max|min/g, (name) => (name === "calc" ? "" : `Math.${name}`));
+    return Function(`return ${css}`)();
+  };
+  const amount = "$1,000,000.00"; // 13 characters, 7.8em
+
+  it("is full size where it fits beside", () => {
+    expect(sizeAt(amount, 100 + 7.8 * 15)).toBeCloseTo(15);
+  });
+
+  it("steps down to stay beside", () => {
+    expect(sizeAt(amount, 100 + 7.8 * 13)).toBeCloseTo(13);
+  });
+
+  it("is full size on its own line once 12px won't fit beside", () => {
+    expect(sizeAt(amount, 100 + 7.8 * 11)).toBeCloseTo(15);
+  });
+
+  it("allows for text drawn bigger than normal", () => {
+    // Twice the size: 7.8em takes the room 15.6em did, and the browser
+    // doubles what this answers.
+    expect(sizeAt(amount, 100 + 15.6 * 13, 2)).toBeCloseTo(13);
+    expect(sizeAt(amount, 15.6 * 13, 2)).toBeCloseTo(13);
+  });
+
+  it("shrinks on its own line only when the whole width can't hold it", () => {
+    expect(sizeAt(amount, 7.8 * 13)).toBeCloseTo(13);
+    expect(sizeAt(amount, 7.8 * 5)).toBeCloseTo(12);
   });
 });

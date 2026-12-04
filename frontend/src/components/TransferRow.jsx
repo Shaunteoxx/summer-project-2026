@@ -1,9 +1,14 @@
+import { useRef } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeftRight, ArrowRight, Trash2 } from "lucide-react";
 
 import { formatMoney } from "@/lib/utils";
-import { CONTAINER, fitCss, stepBy } from "@/lib/fit";
+import { useTextScale } from "@/hooks/useTextScale";
+import { CONTAINER, fitBesideCss } from "@/lib/fit";
 import LandTint from "@/components/LandTint";
+
+// A name's length with its wide letters counted twice.
+const nameWidth = (name) => name.length + (name.match(/[MWmw]/g)?.length ?? 0);
 
 /**
  * A move between the user's own accounts, recorded but never budgeted.
@@ -14,11 +19,14 @@ export default function TransferRow({ transfer, from, to, landed, onDelete }) {
   const fromName = from?.name ?? "Removed Account";
   const toName = to?.name ?? "Removed Account";
   const amount = formatMoney(transfer.amount);
-  // The room the names keep before the amount gives way (ADR 0035). Past 16
-  // characters it is what a 24-character name, the longest an account can
-  // have, needs to stay within two lines.
-  const longest = fromName.length > toName.length ? fromName : toName;
-  const room = stepBy(longest, [[16, "11rem"]], "5rem");
+  const body = useRef(null);
+  const scale = useTextScale(body);
+  // The room the names keep before the amount gives way (ADR 0035). Each name
+  // can take lines of its own, so it is what the longest one needs to stay
+  // within two: more past 16 characters, and most for a long name of wide
+  // letters (24 characters is the longest an account can have).
+  const width = Math.max(nameWidth(fromName), nameWidth(toName));
+  const nameRoom = width > 30 ? "11rem" : width > 16 ? "7rem" : "5rem";
   return (
     <motion.li
       data-entry-key={transfer._id}
@@ -30,7 +38,9 @@ export default function TransferRow({ transfer, from, to, landed, onDelete }) {
       className="relative flex items-center gap-1 overflow-hidden px-4 py-[13px] scroll-mt-[72px] scroll-mb-[var(--dock-clear)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       <div
-        className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5"
+        ref={body}
+        // text-[16px] is what useTextScale reads; each child sets its own size.
+        className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 text-[16px]"
         style={CONTAINER}
       >
         {/* Neutral tile, not a category colour: a transfer has no category,
@@ -38,7 +48,7 @@ export default function TransferRow({ transfer, from, to, landed, onDelete }) {
         <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-sm bg-surface-2 text-ink-3">
           <ArrowLeftRight aria-hidden="true" className="h-4 w-4" />
         </span>
-        <div className="flex-1" style={{ minWidth: room }}>
+        <div className="flex-1" style={{ minWidth: nameRoom }}>
           {/* Wraps, so a long account name never pushes the arrow and the
               destination out of the row. */}
           <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[15px] font-medium tracking-[-0.01em] [overflow-wrap:anywhere]">
@@ -54,10 +64,10 @@ export default function TransferRow({ transfer, from, to, landed, onDelete }) {
             spending, and signing it either way would suggest it moved the
             budget, which it never does. It is never cut: it steps down to
             12px beside the names (58px is the tile and the two gaps), then
-            takes its own line. */}
+            takes its own line, full size again. */}
         <span
           className="num ml-auto max-w-full shrink-0 break-words font-medium text-ink-3"
-          style={{ fontSize: fitCss(amount, { max: 15, reserve: `(58px + ${room})` }) }}
+          style={{ fontSize: fitBesideCss(amount, { max: 15, reserve: `(58px + ${nameRoom})`, scale }) }}
         >
           {amount}
         </span>

@@ -63,9 +63,10 @@ describe("transfer row", () => {
   // A 24-character name (the longest an account can have) needs this much
   // room to stay within two lines.
   it.each([
-    ["a long source", "Bartholomew Joint Saving", "Trust", "11rem"],
-    ["a long destination", "DBS", "Bartholomew Joint Saving", "11rem"],
+    ["a long source", "Bartholomew Joint Saving", "Trust", "7rem"],
+    ["a long destination", "DBS", "Bartholomew Joint Saving", "7rem"],
     ["two short names", "DBS", "Trust", "5rem"],
+    ["a long name of wide letters", "WWWWWWWWWWWWWWWWWWWWWWWW", "DBS", "11rem"],
   ])("keeps room for %s before the amount moves", (_, from, to, room) => {
     renderBig(from, to);
     const title = screen.getByText(`${from}${to}`);

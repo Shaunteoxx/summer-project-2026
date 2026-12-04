@@ -32,6 +32,23 @@ export const fitCss = (text, { max, min = AMOUNT_FLOOR, reserve = 0 }) =>
   `clamp(${min}px, calc((100cqw - ${typeof reserve === "number" ? `${reserve}px` : reserve}) / ${(String(text).length * EM).toFixed(2)}), ${max}px)`;
 
 /**
+ * fitCss for an amount that shares a wrapping row, with `reserve` px (or a CSS
+ * length) kept for its neighbours. Beside them it steps down as fitCss does;
+ * once even `min` can't sit beside them the row wraps, and with a line to
+ * itself it is `max` again unless the whole width can't hold it. CSS has no
+ * "if", so the second case is picked by a term that is below zero while the
+ * amount fits beside and huge as soon as it doesn't.
+ */
+export function fitBesideCss(text, { max, min = AMOUNT_FLOOR, reserve, scale = 1 }) {
+  // `scale` is how much bigger than asked the text is drawn (useTextScale).
+  const ems = (String(text).length * EM * scale).toFixed(2);
+  const kept = typeof reserve === "number" ? `${reserve}px` : reserve;
+  const beside = `calc((100cqw - ${kept}) / ${ems})`;
+  const alone = `max(${beside}, calc((${min}px - ${beside}) * 1000))`;
+  return `max(${min}px, min(${max}px, calc(100cqw / ${ems}), ${alone}))`;
+}
+
+/**
  * A value picked by how long `text` is: `steps` are [longerThan, value] pairs,
  * longest first, and the first one `text` is longer than wins; `otherwise`
  * when it is shorter than all of them. For figures that step down a size at a
