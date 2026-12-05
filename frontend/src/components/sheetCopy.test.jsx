@@ -26,7 +26,7 @@ describe("Delete Account", () => {
   it("says what goes, with the warning in bold", () => {
     render(<DeleteAccountSheet open onClose={() => {}} />);
     expect(sentence().textContent).toBe(
-      "Your account, transactions and savings history will be deleted. This can't be undone."
+      "Your account and all its data will be deleted. This can't be undone."
     );
     expect(sentence().querySelector("strong").textContent).toBe("This can't be undone.");
   });
