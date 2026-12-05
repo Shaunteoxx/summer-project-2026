@@ -39,7 +39,8 @@ import { fadeUp } from "@/animations/variants";
 import { failureReason } from "@/lib/failure";
 import { takeEarly } from "@/lib/earlyLoad";
 import { greetingName } from "@/lib/displayName";
-import { CONTAINER, fitCss, stepBy } from "@/lib/fit";
+import { useTextScale } from "@/hooks/useTextScale";
+import { CONTAINER, fitBesideCss, fitCss, stepBy } from "@/lib/fit";
 import { usePaceLayout } from "@/hooks/usePaceLayout";
 
 // A line's size and place, shared with the space held for it while loading, so
@@ -688,7 +689,7 @@ export default function HomePage() {
               wrap rather than run together or push the page sideways. Each
               cell rules its own left edge, and the one starting a row has
               its rule clipped off. */}
-          <span className="min-w-0 flex-1 overflow-hidden">
+          <span className="min-w-0 flex-1 overflow-hidden" style={CONTAINER}>
             <span className="-ml-px flex flex-wrap">
               <StripCell
                 label={stats?.periodFunding == null ? "In" : "Allowance"}
@@ -883,9 +884,18 @@ function TrackingLabel({ pct, rightInset = 0, className = "", children }) {
   );
 }
 
+/**
+ * One figure of Home's strip. It is never broken (ADR 0035): one too wide even
+ * for a line of the strip to itself steps down to fit it, at whatever size the
+ * text is drawn. Sized from the final amount, so a count-up doesn't resize it.
+ */
 function StripCell({ label, value, loading, accent }) {
+  const probe = useRef(null);
+  const scale = useTextScale(probe);
   return (
     <span className="relative block max-w-full flex-1 px-1.5 py-2 before:absolute before:inset-y-3 before:left-0 before:w-px before:bg-hairline">
+      {/* What useTextScale reads. Out of flow, so it takes no room. */}
+      <span ref={probe} aria-hidden="true" className="invisible absolute text-[16px]" />
       <span className="block text-overline uppercase text-ink-3">{label}</span>
       {loading ? (
         <HeldLine as="span" name="strip" className={LINE.strip} bar="h-3.5 w-16" center />
@@ -895,6 +905,8 @@ function StripCell({ label, value, loading, accent }) {
           className={`${LINE.strip} block break-words ${
             accent ? "text-positive" : "text-ink"
           }`}
+          // reserve: the cell's px-1.5.
+          style={{ fontSize: fitBesideCss(formatMoney(value ?? 0), { max: 17, reserve: 12, scale }) }}
         >
           <AnimatedNumber
             value={value ?? 0}
