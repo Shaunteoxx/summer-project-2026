@@ -363,7 +363,6 @@ export default function StreakCard() {
         onConfirm={handleRestore}
         offer={offer}
         restoring={restoring}
-        noun={noun}
         mode={mode}
       />
     </motion.div>

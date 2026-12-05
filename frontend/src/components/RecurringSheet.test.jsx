@@ -433,3 +433,33 @@ describe("the How often control", () => {
     expect(pill().style.transform).toMatch(/translateX/);
   });
 });
+
+describe("a rule's details line with long names (ADR 0035, ticket 103)", () => {
+  const category = "Quarterly Insurance Premiums And Excess1";
+  const long = { ...rent, category, accountId: "a1" };
+  const meta = () => document.getElementById("rule-r1-meta");
+
+  beforeEach(() => {
+    mockAccounts = [{ id: "a1", name: "Bartholomew Joint Saving" }];
+  });
+
+  const clamped = () => meta().querySelector(".line-clamp-2");
+  const names = `Monthly on the 1st · ${category} · Bartholomew Joint Saving`;
+
+  it("stops at two lines, with the repeat day first so it is never what gets cut", () => {
+    show([long]);
+
+    expect(clamped().textContent).toBe(names);
+    expect(clamped()).toHaveClass("break-words");
+    // `block` would override line-clamp's own display and the clamp would do nothing.
+    expect(clamped()).not.toHaveClass("block");
+  });
+
+  it("keeps the Paused tag outside what the clamp can cut", () => {
+    show([{ ...long, paused: true }]);
+
+    expect(clamped().textContent).toBe(names);
+    expect(clamped()).not.toContainElement(screen.getByText("Paused"));
+    expect(meta().textContent).toBe(`${names} · Paused`);
+  });
+});

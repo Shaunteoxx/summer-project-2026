@@ -302,24 +302,44 @@ describe("restore confirmation", () => {
     fetchStreak.mockResolvedValue(streak({ restore, ...over }));
     render(<StreakCard />);
     await user.click(await screen.findByRole("button", { name: /Restore/ }));
+    await screen.findByRole("dialog");
   };
-
-  it("quotes the same count as the card when the day is in this period", async () => {
-    await openSheet(
-      { date: "2026-09-12", savesLeft: 3, savesTotal: 15, fromPeriod: null, streakAfter: 9 },
-      { savesLeftThisPeriod: 3 }
-    );
-    expect(await screen.findByText("1 of your 3 restores left")).toBeInTheDocument();
-    expect(screen.getByText(/this period and brings your streak back to 9 days/)).toBeInTheDocument();
+  const sentence = () => screen.getByRole("dialog").querySelector("p");
+  const offer = (over) => ({
+    date: "2026-09-12", savesLeft: 3, savesTotal: 15, fromPeriod: null, streakAfter: 9, ...over,
   });
+  const ended = { start: "2026-08-02", end: "2026-09-05" };
 
-  it("says when it's the last restore", async () => {
-    await openSheet(
-      { date: "2026-09-12", savesLeft: 1, savesTotal: 15, fromPeriod: null, streakAfter: 2 },
-      { savesLeftThisPeriod: 1 }
-    );
-    expect(await screen.findByText("your last restore")).toBeInTheDocument();
-    expect(screen.getByText(/this period and brings your streak back to 2 days/)).toBeInTheDocument();
+  // ADR 0041's wording, whole.
+  it.each([
+    [
+      "several restores left",
+      {},
+      "Restoring 12 Sep uses 1 of 3 restores left and brings your streak back to 9 days.",
+      "1 of 3 restores left",
+    ],
+    [
+      "one restore left, a streak of 1 day",
+      { savesLeft: 1, streakAfter: 1 },
+      "Restoring 12 Sep uses your last restore and brings your streak back to 1 day.",
+      "your last restore",
+    ],
+    [
+      "the grace day",
+      { date: "2026-09-05", savesLeft: 2, fromPeriod: ended, streakAfter: 12 },
+      "Restoring 5 Sep uses 1 of 2 restores left from 2 Aug – 5 Sep, and brings your streak back to 12 days.",
+      "1 of 2 restores left",
+    ],
+    [
+      "the grace day with one left",
+      { date: "2026-09-05", savesLeft: 1, fromPeriod: ended, streakAfter: 12 },
+      "Restoring 5 Sep uses your last restore from 2 Aug – 5 Sep, and brings your streak back to 12 days.",
+      "your last restore",
+    ],
+  ])("says what it costs: %s", async (_, over, text, bold) => {
+    await openSheet(offer(over), { savesLeftThisPeriod: 3 });
+    expect(sentence().textContent).toBe(text);
+    expect(sentence().querySelector("strong").textContent).toBe(bold);
   });
 });
 
@@ -363,10 +383,9 @@ describe("explaining where the streak stops", () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Restore/ }));
-    expect(await screen.findByText("1 of the 2 restores left")).toBeInTheDocument();
-    expect(
-      screen.getByText(/from 2 Aug – 5 Sep, not this period's, and brings your streak back to 12 days/)
-    ).toBeInTheDocument();
+    expect((await screen.findByRole("dialog")).querySelector("p").textContent).toBe(
+      "Restoring 5 Sep uses 1 of 2 restores left from 2 Aug – 5 Sep, and brings your streak back to 12 days."
+    );
   });
 
   it("says nothing extra when the break can be restored", async () => {

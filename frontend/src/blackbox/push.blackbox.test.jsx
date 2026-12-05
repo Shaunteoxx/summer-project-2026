@@ -96,7 +96,9 @@ describe("whether the setting is offered", () => {
     await openMore({ push: null });
     expect(row()).toHaveTextContent("Add to Home Screen to turn on");
     const sheet = await openSheet();
-    expect(sheet).toHaveTextContent("iPhone only sends notifications to apps on your Home Screen.");
+    expect(sheet.querySelector("p").textContent).toBe(
+      "iPhone only notifies Home Screen apps. Add Broke No More there, open it, and turn these on in More."
+    );
     expect(within(sheet).queryByRole("switch")).not.toBeInTheDocument();
   });
 });

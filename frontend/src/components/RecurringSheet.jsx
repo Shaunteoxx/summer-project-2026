@@ -521,16 +521,26 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                             {formatMoney(rule.amount)}
                           </span>
                         </span>
-                        <span id={`rule-${rule.id}-meta`} className="mt-0.5 block break-words text-meta text-ink-3">
-                          {describeSchedule(rule)} · {rule.category}
-                          {account && <> · {account.name}</>}
+                        {/* Two lines, then an ellipsis (ADR 0035). The repeat day leads,
+                            so the clamp only ever takes names. A paused rule's tag is
+                            drawn ahead of it, where the clamp can't reach, but stays
+                            last in the markup so it reads "… · Paused". An unseen copy
+                            of the word (::before) holds its place in the first line. */}
+                        <span id={`rule-${rule.id}-meta`} className="relative mt-0.5 block text-meta text-ink-3">
+                          <span
+                            className={cn(
+                              "line-clamp-2 break-words",
+                              rule.paused &&
+                                "before:invisible before:mr-1.5 before:inline-block before:px-1.5 before:text-[12px] before:font-medium before:content-['Paused']"
+                            )}
+                          >
+                            {describeSchedule(rule)} · {rule.category}
+                            {account && <> · {account.name}</>}
+                          </span>
                           {rule.paused && (
                             <>
-                              {/* Read aloud as before: "… · Paused". */}
                               <span className="sr-only"> · </span>
-                              <StateTag className="ml-1.5 inline-block align-baseline leading-none">
-                                Paused
-                              </StateTag>
+                              <StateTag className="absolute left-0 top-0 leading-none">Paused</StateTag>
                             </>
                           )}
                         </span>
