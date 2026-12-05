@@ -22,13 +22,25 @@
          arrived (ADR 0041). src/lib/earlyLoad.js takes the answers over. It
          repeats a little of src/api (base URL, token key, paths, headers,
          timeout, today's date): earlyInline.test.js fails if a copy drifts.
-         Any edit here changes the script's hash in vercel.json's CSP. -->
+         Any edit here changes the script's hash in vercel.json's CSP.
+         It also preloads Home's page chunk and its imports (ticket 101), whose
+         names the build writes into the meta tag (homePreload.js). -->
+    <meta name="home-chunks" content="" />
     <script data-early="%VITE_API_URL%">
       (function () {
         try {
           if (location.pathname !== "/") return;
           var token = localStorage.getItem("bnm_token");
           if (!token) return;
+          var chunks = document.querySelector('meta[name="home-chunks"]').content;
+          chunks.split(" ").forEach(function (href) {
+            if (!href) return;
+            var link = document.createElement("link");
+            link.rel = "modulepreload";
+            link.crossOrigin = "";
+            link.href = href;
+            document.head.appendChild(link);
+          });
           var base = document.currentScript.getAttribute("data-early");
           if (base.charAt(0) === "%") base = ""; // the build set no API URL
           var api = (base + "/api").replace(/\/?\/$/, "");
