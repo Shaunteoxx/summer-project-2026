@@ -54,7 +54,11 @@ vi.mock("@/hooks/useCountUp", () => ({ useCountUp: (value) => value }));
 // figure's size is asked for.
 vi.mock("@/lib/fit", async (importOriginal) => {
   const real = await importOriginal();
-  return { ...real, fitBesideCss: vi.fn(real.fitBesideCss) };
+  return {
+    ...real,
+    fitBesideCss: vi.fn(real.fitBesideCss),
+    fitScaledCss: vi.fn(real.fitScaledCss),
+  };
 });
 let mockScale = 1;
 vi.mock("@/hooks/useTextScale", () => ({ useTextScale: () => mockScale }));
@@ -261,6 +265,35 @@ describe("the pace bar", () => {
     expect(hero.className).toMatch(/whitespace-nowrap/);
     expect(hero.className).not.toMatch(/break-words/);
     // (jsdom drops the clamp()/cqw size itself; the real app shows it.)
+  });
+
+  // Ticket 118: the hero's size is asked for at whatever size the text is
+  // drawn, so at large text it still steps down to its line.
+  it("sizes the hero figure to its line at the text's own scale", async () => {
+    mockScale = 2;
+    await show();
+    await screen.findByText(/left to spend this/i);
+    mockScale = 1;
+    expect(fit.fitScaledCss).toHaveBeenLastCalledWith("$652.60", { max: 46, scale: 2 });
+  });
+
+  // The figure steps down as it grows, but at large text its line keeps one
+  // height, so what is held while loading is what lands (ticket 94).
+  it("holds the hero's line at large text, whatever size the figure lands at", async () => {
+    mockScale = 2;
+    fetchHomeStats.mockResolvedValue(stats);
+    fetchTransactions.mockResolvedValue([entry]);
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+    const held = document.querySelector('[data-line="figure"]').style.minHeight;
+    await screen.findByText(/left to spend this/i);
+    const shown = document.querySelector('[data-line="figure"]').style.minHeight;
+    mockScale = 1;
+    expect(held).toBe("95.68px");
+    expect(shown).toBe("95.68px");
   });
 
   it("lets the strip's figures break rather than leave the screen", async () => {

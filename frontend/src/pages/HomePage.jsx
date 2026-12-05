@@ -40,7 +40,7 @@ import { failureReason } from "@/lib/failure";
 import { takeEarly } from "@/lib/earlyLoad";
 import { greetingName } from "@/lib/displayName";
 import { useTextScale } from "@/hooks/useTextScale";
-import { CONTAINER, fitBesideCss, fitCss, stepBy } from "@/lib/fit";
+import { CONTAINER, fitBesideCss, fitScaledCss, stepBy } from "@/lib/fit";
 import { usePaceLayout } from "@/hooks/usePaceLayout";
 
 // A line's size and place, shared with the space held for it while loading, so
@@ -486,26 +486,11 @@ export default function HomePage() {
                     : `Left to Spend This ${noun === "period" ? "Period" : "Month"}`}
                 </p>
               )}
-              {loading ? (
-                <HeldLine name="figure" className={LINE.figure} bar="h-10 w-[172px] rounded-md" style={{ fontSize: heroFontSize() }} />
-              ) : (
-                <p
-                  data-line="figure"
-                  className={`${LINE.figure} max-w-full whitespace-nowrap ${
-                    overspent ? "text-negative" : "text-ink"
-                  }`}
-                  style={{ fontSize: heroFontSize(stats?.leftToSpend) }}
-                >
-                  <AnimatedNumber
-                    value={Math.abs(stats?.leftToSpend ?? 0)}
-                    prefix={overspent ? "−$" : "$"}
-                    decimals={2}
-                    // Remembered across visits: after logging a coffee, this
-                    // is the figure that ticks down by exactly that much.
-                    memoryKey="home.leftToSpend"
-                  />
-                </p>
-              )}
+              <HeroFigure
+                loading={loading}
+                amount={stats?.leftToSpend}
+                overspent={overspent}
+              />
             </div>
 
             {/* Pace bar. Each label rides the thing it names — the spent
@@ -834,9 +819,50 @@ export default function HomePage() {
  * a size, and past what its line holds at that size (a 320px screen, or 200%
  * text) it shrinks to fit, down to ADR 0035's 12px.
  */
-function heroFontSize(amount) {
+function heroFontSize(amount, scale) {
   const text = formatMoney(amount ?? 0);
-  return fitCss(text, { max: stepBy(text, [[14, 28], [11, 34]], 46) });
+  return fitScaledCss(text, { max: stepBy(text, [[14, 28], [11, 34]], 46), scale });
+}
+
+// The hero's line at its full size: text-display's 46px at 1.04.
+const HERO_LINE = 47.84;
+
+/** The hero's figure, and the space held for it while loading. */
+function HeroFigure({ loading, amount, overspent }) {
+  const probe = useRef(null);
+  const scale = useTextScale(probe);
+  const style = {
+    fontSize: heroFontSize(loading ? 0 : amount, scale),
+    // At large text the figure's size follows its length, which isn't known
+    // while loading: the line keeps one height so nothing moves (ticket 94).
+    minHeight: scale > 1 ? `${(HERO_LINE * scale).toFixed(2)}px` : undefined,
+  };
+  return (
+    <>
+      {loading ? (
+        <HeldLine name="figure" className={LINE.figure} bar="h-10 w-[172px] rounded-md" style={style} />
+      ) : (
+        <p
+          data-line="figure"
+          className={`${LINE.figure} max-w-full whitespace-nowrap ${
+            overspent ? "text-negative" : "text-ink"
+          }`}
+          style={style}
+        >
+          <AnimatedNumber
+            value={Math.abs(amount ?? 0)}
+            prefix={overspent ? "−$" : "$"}
+            decimals={2}
+            // Remembered across visits: after logging a coffee, this is the
+            // figure that ticks down by exactly that much.
+            memoryKey="home.leftToSpend"
+          />
+        </p>
+      )}
+      {/* What useTextScale reads. Out of flow, so it takes no room. */}
+      <span ref={probe} aria-hidden="true" className="invisible absolute text-[16px]" />
+    </>
+  );
 }
 
 /**

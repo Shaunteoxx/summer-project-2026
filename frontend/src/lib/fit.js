@@ -75,6 +75,13 @@ export function fitPairCss(text, { other, label, otherLabel, max, gap, min = AMO
 }
 
 /**
+ * fitCss for an amount with its line to itself, drawn `scale` times bigger than
+ * asked (useTextScale): it steps down to its line at any text size.
+ */
+export const fitScaledCss = (text, { max, min = AMOUNT_FLOOR, scale = 1 }) =>
+  `clamp(${min}px, ${besideCss(text, 0, scale)}, ${max}px)`;
+
+/**
  * A value picked by how long `text` is: `steps` are [longerThan, value] pairs,
  * longest first, and the first one `text` is longer than wins; `otherwise`
  * when it is shorter than all of them. For figures that step down a size at a

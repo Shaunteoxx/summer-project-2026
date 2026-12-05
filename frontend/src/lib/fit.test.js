@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fitSize, fitBesideCss, fitPairCss, fitCss, shortMoney, textWidth, axisWidth, tickLabels, AMOUNT_FLOOR, stepBy } from "@/lib/fit";
+import { fitSize, fitBesideCss, fitPairCss, fitCss, shortMoney, textWidth, axisWidth, tickLabels, AMOUNT_FLOOR, stepBy, fitScaledCss } from "@/lib/fit";
 
 describe("fitSize", () => {
   it("keeps the full size when the amount fits", () => {
@@ -175,5 +175,18 @@ describe("fitPairCss", () => {
 
   it("is full size when the labels alone don't fit side by side", () => {
     expect(sizeAt(250, { text: "$20.00", other: "$0.00", label: 90, otherLabel: 200 })).toBeCloseTo(19);
+  });
+});
+
+describe("fitScaledCss", () => {
+  it("is fitCss at the normal text size", () => {
+    expect(fitScaledCss("$652.60", { max: 46 })).toBe(fitCss("$652.60", { max: 46 }));
+  });
+
+  // Seven characters at twice the size take 8.4em of the line, not 4.2.
+  it("fits the text as it is drawn at a larger size", () => {
+    expect(fitScaledCss("$652.60", { max: 46, scale: 2 })).toBe(
+      "clamp(12px, calc((100cqw - 0px) / 8.40), 46px)"
+    );
   });
 });
