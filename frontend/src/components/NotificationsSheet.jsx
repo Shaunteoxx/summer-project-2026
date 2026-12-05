@@ -115,8 +115,8 @@ export default function NotificationsSheet({ open, onClose, notifications, user,
       {status === "ios-install" ? (
         <div className="space-y-4">
           <p className="text-[14px] leading-relaxed text-ink-2">
-            iPhone only sends notifications to apps on your Home Screen. Add Broke
-            No More there, open it from the new icon, and turn these on from More.
+            iPhone only notifies Home Screen apps. Add Broke No More there, open it,
+            and turn these on in More.
           </p>
           <ol className="space-y-2.5 text-[14px] text-ink-2">
             <li className="flex items-center gap-3">

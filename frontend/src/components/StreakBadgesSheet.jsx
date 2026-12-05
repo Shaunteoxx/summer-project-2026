@@ -19,8 +19,8 @@ export default function StreakBadgesSheet({ open, onClose, currentStreak, longes
     <BottomSheet open={open} onClose={onClose} title="Streak Badges">
       <div className="space-y-3 pb-2">
         <p className="text-[13px] leading-relaxed text-ink-3">
-          Every 5 days on budget earns the next badge. Go over and the streak
-          starts again from Bronze, unless a restore saves the day.
+          Every 5 days on budget earns a badge. Go over and you&apos;re back to
+          Bronze, unless you restore the day.
         </p>
         <ul className="divide-y divide-hairline">
           {BADGES.map((b, i) => {
