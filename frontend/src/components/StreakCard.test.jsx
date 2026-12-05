@@ -676,3 +676,34 @@ describe("space held while loading", () => {
     expect(names).toEqual([...CARD, "restore-row"]);
   });
 });
+
+// Ticket 105: at 320px "Best · Bronze in" wraps under the badge and count, so
+// the space held needs that line too, free to wrap where the card's does.
+describe("space held for the best line", () => {
+  const SIZING = /^(flex|flex-wrap|items-|justify-|gap-|ml-auto|max-w-|text-meta|min-w-0|flex-1)/;
+  const sizing = (el) =>
+    el.className.split(/\s+/).filter((c) => SIZING.test(c)).sort().join(" ");
+  // The line, the row it wraps in, and the block it wraps beneath.
+  const header = () => {
+    const best = document.querySelector("[data-best]");
+    return best && [sizing(best.parentElement), sizing(best.previousElementSibling), sizing(best)];
+  };
+
+  it("is laid out as the card's, so it wraps at the same widths", async () => {
+    fetchStreak.mockReturnValue(new Promise(() => {}));
+    const { unmount } = render(<StreakCard />);
+    const held = header();
+    const best = document.querySelector("[data-best]");
+    expect(held).not.toBeNull();
+    // Sized by words as long as an ordinary day's, which nobody sees or hears.
+    expect(best).toHaveAttribute("aria-hidden", "true");
+    expect(best.textContent).toBe("Best 58 · Bronze in 4");
+    expect(best.firstElementChild.firstElementChild).toHaveClass("invisible");
+    unmount();
+
+    fetchStreak.mockResolvedValue(streak());
+    render(<StreakCard />);
+    await screen.findByText("days on budget");
+    expect(held).toEqual(header());
+  });
+});

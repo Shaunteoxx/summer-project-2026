@@ -6,18 +6,29 @@ import { CARD_PART } from "@/components/streakCardParts";
  * The streak card while it loads, in the shape of the ordinary one: the count,
  * today's bar, the week and the restores left. Most days offer no restore, so
  * no space is held for the Restore button.
+ *
+ * "Best · Bronze in" sits beside the count or under it, whichever fits, so words
+ * of an ordinary length hold its place, unseen, and wrap where the card's do.
  */
 export default function StreakSkeleton() {
   return (
     <Card>
       <CardContent>
-        <div className="flex items-center gap-3">
-          <div data-line="badge" className={CARD_PART.badge}>
-            <Skeleton className="h-full w-full rounded-full" />
+        <div className={CARD_PART.header}>
+          <div className={CARD_PART.identity}>
+            <div data-line="badge" className={CARD_PART.badge}>
+              <Skeleton className="h-full w-full rounded-full" />
+            </div>
+            <div className="min-w-0">
+              <HeldLine name="count" className={CARD_PART.count} bar="h-5 w-8" />
+              <HeldLine name="caption" className={CARD_PART.caption} bar="h-[10px] w-24" />
+            </div>
           </div>
-          <div className="flex-1">
-            <HeldLine name="count" className={CARD_PART.count} bar="h-5 w-8" />
-            <HeldLine name="caption" className={CARD_PART.caption} bar="h-[10px] w-24" />
+          <div data-best className={CARD_PART.best} aria-hidden="true">
+            <span className="relative">
+              <span className="invisible">Best 58 · Bronze in 4</span>
+              <Skeleton className="absolute inset-x-0 top-1/2 h-[10px] -translate-y-1/2" />
+            </span>
           </div>
         </div>
         <div className="mt-3">
