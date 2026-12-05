@@ -375,7 +375,7 @@ export default function DailySpendingCard({
               </p>
             )}
 
-            <div className="mt-3 max-h-64 space-y-2 overflow-y-auto">
+            <div className="mt-3 max-h-64 space-y-2 overflow-y-auto overscroll-contain">
               {sheetDay.txns.length > 0 ? (
                 sheetDay.txns.map((t) => (
                   <DayEntry key={t._id} entry={t} category={getCategory(t.category)} />

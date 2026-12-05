@@ -598,3 +598,18 @@ describe("the day strip's amount", () => {
     expect(fit.fitBesideCss).toHaveBeenCalledWith(text, expect.objectContaining({ max: 15, reserve: 102 }));
   });
 });
+
+// Ticket 117: scrolling the entry list past either end scrolls nothing else.
+describe("the day sheet's entry list", () => {
+  it("keeps its scroll to itself", async () => {
+    render(
+      <DailySpendingCard
+        transactions={[{ _id: "a", type: "expense", amount: 6, date: "2026-09-15T00:00:00.000Z", description: "Lunch", category: "Food" }]}
+        period={makePeriod("2026-09-01", 30)}
+      />
+    );
+    await userEvent.click(screen.getByTestId("day-strip"));
+    const list = within(screen.getByRole("dialog")).getByText("Lunch").closest(".overflow-y-auto");
+    expect(list).toHaveClass("max-h-64", "overscroll-contain");
+  });
+});
