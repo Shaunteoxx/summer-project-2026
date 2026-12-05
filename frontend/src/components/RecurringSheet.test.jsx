@@ -433,3 +433,33 @@ describe("the How often control", () => {
     expect(pill().style.transform).toMatch(/translateX/);
   });
 });
+
+describe("a rule's details line with long names (ADR 0035, ticket 103)", () => {
+  const category = "Quarterly Insurance Premiums And Excess1";
+  const long = { ...rent, category, accountId: "a1" };
+  const meta = () => document.getElementById("rule-r1-meta");
+
+  beforeEach(() => {
+    mockAccounts = [{ id: "a1", name: "Bartholomew Joint Saving" }];
+  });
+
+  it("stops at two lines, with the repeat day first so it is never what gets cut", () => {
+    show([long]);
+
+    expect(meta().textContent).toBe(
+      `Monthly on the 1st · ${category} · Bartholomew Joint Saving`
+    );
+    expect(meta()).toHaveClass("line-clamp-2", "break-words");
+    // `block` would override line-clamp's own display and the clamp would do nothing.
+    expect(meta()).not.toHaveClass("block");
+  });
+
+  it("puts the Paused tag ahead of the names, where the clamp can't reach it", () => {
+    show([{ ...long, paused: true }]);
+
+    expect(meta().textContent).toBe(
+      `Paused · Monthly on the 1st · ${category} · Bartholomew Joint Saving`
+    );
+    expect(meta().firstElementChild).toHaveTextContent("Paused");
+  });
+});

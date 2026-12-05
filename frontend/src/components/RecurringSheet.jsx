@@ -521,18 +521,21 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                             {formatMoney(rule.amount)}
                           </span>
                         </span>
-                        <span id={`rule-${rule.id}-meta`} className="mt-0.5 block break-words text-meta text-ink-3">
-                          {describeSchedule(rule)} · {rule.category}
-                          {account && <> · {account.name}</>}
+                        {/* Two lines, then an ellipsis (ADR 0035). The repeat day leads,
+                            and the Paused tag goes ahead of it, so the clamp only ever
+                            takes names. */}
+                        <span id={`rule-${rule.id}-meta`} className="mt-0.5 line-clamp-2 break-words text-meta text-ink-3">
                           {rule.paused && (
                             <>
-                              {/* Read aloud as before: "… · Paused". */}
-                              <span className="sr-only"> · </span>
-                              <StateTag className="ml-1.5 inline-block align-baseline leading-none">
+                              <StateTag className="mr-1.5 inline-block align-baseline leading-none">
                                 Paused
                               </StateTag>
+                              {/* Read aloud as "Paused · …". */}
+                              <span className="sr-only"> · </span>
                             </>
                           )}
+                          {describeSchedule(rule)} · {rule.category}
+                          {account && <> · {account.name}</>}
                         </span>
                       </button>
                       <div className="flex shrink-0 items-center gap-1">
