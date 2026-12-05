@@ -40,7 +40,7 @@ export default function DeleteAccountSheet({ open, onClose }) {
         <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
           <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-negative" />
           <p className="text-[13px] leading-relaxed text-ink-3">
-            Your account, transactions and savings history will be deleted.{" "}
+            Your account and all its data will be deleted.{" "}
             <strong>This can&apos;t be undone.</strong>
           </p>
         </div>
