@@ -569,3 +569,32 @@ describe("the day sheet's category line", () => {
     expect(within(screen.getByRole("dialog")).getByText(category)).toHaveClass("line-clamp-2", "break-words");
   });
 });
+
+// Ticket 114 (ADR 0035): the day strip's amount is never broken. It steps down
+// beside the date, then takes its own line.
+describe("the day strip's amount", () => {
+  it.each([
+    [0, "$0.00"],
+    [123456, "$123,456.00"],
+    [1e9, "$1,000,000,000.00"],
+  ])("is sized beside the date, never broken (%s)", (spent, text) => {
+    vi.clearAllMocks();
+    const period = makePeriod("2026-09-01", 30);
+    render(
+      <DailySpendingCard
+        transactions={[{ _id: "a", type: "expense", amount: 1, date: "2026-09-15T00:00:00.000Z", description: "Kopi", category: "Food" }]}
+        income={3000}
+        period={period}
+        periodDays={makePeriodDays(period, { "2026-09-02": 5, "2026-09-15": spent })}
+        todayBudget={20}
+      />
+    );
+    const amount = within(screen.getByTestId("day-strip")).getByText(text);
+    expect(amount).not.toHaveClass("break-all");
+    expect(amount).not.toHaveClass("break-words");
+    expect(amount.parentElement).toHaveClass("flex-wrap");
+    expect(amount.parentElement).toHaveStyle({ containerType: "inline-size" });
+    // "Tue 15 Sep" at 15px, plus the row's 12px gap.
+    expect(fit.fitBesideCss).toHaveBeenCalledWith(text, expect.objectContaining({ max: 15, reserve: 102 }));
+  });
+});

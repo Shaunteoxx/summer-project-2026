@@ -484,6 +484,10 @@ function DayStrip({ day, budgetsKnown, withYear, onOpen }) {
         ? `${day.restored ? "Restored · " : ""}${formatMoney(day.amount - day.budget)} over that day's ${formatMoney(day.budget)} budget`
         : `Within that day's ${formatMoney(day.budget)} budget`;
   const weekday = WEEKDAYS[new Date(`${day.ymd}T00:00:00.000Z`).getUTCDay()];
+  const date = `${weekday} ${formatDay(day.ymd, { withYear })}`;
+  const amount = formatMoney(day.amount);
+  const probe = useRef(null);
+  const scale = useTextScale(probe);
 
   return (
     <button
@@ -492,11 +496,27 @@ function DayStrip({ day, budgetsKnown, withYear, onOpen }) {
       data-testid="day-strip"
       className="mt-3 flex min-h-[44px] w-full items-center gap-2 rounded-md border border-hairline bg-surface px-3.5 py-3 text-left transition-colors duration-base ease-out hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-surface-3"
     >
+      {/* What useTextScale reads. Out of flow, so it takes no room. */}
+      <span ref={probe} aria-hidden="true" className="invisible absolute text-[16px]" />
       <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-[15px] font-semibold tracking-[-0.01em]">
-          <span>{`${weekday} ${formatDay(day.ymd, { withYear })}`}</span>
-          <span className={cn("num break-all", day.over && !day.restored && "text-negative")}>
-            {formatMoney(day.amount)}
+        <span
+          style={CONTAINER}
+          className="flex flex-wrap items-baseline justify-between gap-x-3 text-[15px] font-semibold tracking-[-0.01em]"
+        >
+          <span>{date}</span>
+          {/* Never broken (ADR 0035): it steps down beside the date, then
+              takes its own line, full size again. */}
+          <span
+            className={cn("num", day.over && !day.restored && "text-negative")}
+            style={{
+              fontSize: fitBesideCss(amount, {
+                max: 15,
+                reserve: Math.ceil(textWidth(date, 15) * scale) + 12,
+                scale,
+              }),
+            }}
+          >
+            {amount}
           </span>
         </span>
         <span className="num mt-1 block text-[13px] leading-snug text-ink-2">
