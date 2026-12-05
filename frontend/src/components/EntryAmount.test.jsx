@@ -86,3 +86,36 @@ describe("every list of entry rows", () => {
     expectRoomToWrap(within(screen.getByRole("dialog")).getByText(TEXT));
   });
 });
+
+// Ticket 116 (ADR 0041): as on Home's Recent, a name keeps at least 5em and the
+// amount moves down instead.
+describe("the room a name keeps", () => {
+  const kept = (name) => {
+    const column = screen.getByText(name).closest('[class*="flex-1"]');
+    expect(column.style.minWidth).toBe("max(5rem, 5em)");
+    asked("(58px + max(5rem, 5em))");
+  };
+
+  it("is 5em in the ledger", () => {
+    render(
+      <ul>
+        <LedgerRow t={huge} category={{ color: "#888", icon: () => null }} onEdit={vi.fn()} onDelete={vi.fn()} />
+      </ul>
+    );
+    kept(huge.description);
+  });
+
+  it("is 5em in the calendar's day sheet", async () => {
+    render(
+      <DailySpendingCard
+        transactions={[huge, { ...huge, _id: "kopi", type: "expense", amount: 2, description: "Kopi" }]}
+        period={{ start: "2026-09-01", end: "2026-09-20", days: 20 }} />
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByLabelText(/^2 Sep:/));
+    await user.click(screen.getByTestId("day-strip"));
+    const sheet = within(screen.getByRole("dialog"));
+    expect(sheet.getByText("Kopi").closest('[class*="flex-1"]').style.minWidth).toBe("max(5rem, 5em)");
+    asked("(58px + max(5rem, 5em))");
+  });
+});

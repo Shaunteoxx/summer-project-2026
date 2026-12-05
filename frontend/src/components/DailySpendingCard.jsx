@@ -8,7 +8,7 @@ import SpendingCalendar from "@/components/SpendingCalendar";
 import { useChartColors } from "@/hooks/useChartColors";
 import { useCategories } from "@/hooks/useCategories";
 import CategoryIcon from "@/components/CategoryIcon";
-import EntryAmount from "@/components/EntryAmount";
+import EntryAmount, { NAME_ROOM } from "@/components/EntryAmount";
 import { useTextScale } from "@/hooks/useTextScale";
 import { CONTAINER, fitBesideCss, fitPairCss, textWidth } from "@/lib/fit";
 import { cn, countedAmount, formatMoney, localToday } from "@/lib/utils";
@@ -458,13 +458,13 @@ function DayEntry({ entry, category }) {
       className="flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-lg border border-hairline p-3"
     >
       <CategoryIcon category={category} />
-      <div className="min-w-[5rem] flex-1">
+      <div className="min-w-[5rem] flex-1" style={{ minWidth: NAME_ROOM }}>
         <p className="line-clamp-2 break-words text-[15px] font-medium tracking-[-0.01em]">
           {entry.description}
         </p>
         <p className="mt-0.5 line-clamp-2 break-words text-meta text-ink-3">{entry.category}</p>
       </div>
-      <EntryAmount entry={entry} />
+      <EntryAmount entry={entry} nameRoom={NAME_ROOM} />
     </div>
   );
 }
