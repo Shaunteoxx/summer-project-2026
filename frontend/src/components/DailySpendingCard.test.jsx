@@ -535,3 +535,21 @@ describe("the day sheet's header figures", () => {
     expect(fit.fitBesideCss).toHaveBeenCalledWith("$1,000,000,000.00", expect.objectContaining({ max: 19, reserve: 0 }));
   });
 });
+
+// Ticket 110 (ADR 0035): a name in the day sheet wraps to two lines, then ends
+// in an ellipsis, as the ledger's does.
+describe("the day sheet's entry names", () => {
+  it("wrap to two lines rather than cutting at one", async () => {
+    const description = "Chicken rice with extra egg and a large iced barley from the stall near block 512";
+    render(
+      <DailySpendingCard
+        transactions={[{ _id: "a", type: "expense", amount: 6, date: "2026-09-15T00:00:00.000Z", description, category: "Food" }]}
+        period={makePeriod("2026-09-01", 30)}
+      />
+    );
+    await userEvent.click(screen.getByTestId("day-strip"));
+    const name = within(screen.getByRole("dialog")).getByText(description);
+    expect(name).toHaveClass("line-clamp-2", "break-words");
+    expect(name).not.toHaveClass("truncate");
+  });
+});

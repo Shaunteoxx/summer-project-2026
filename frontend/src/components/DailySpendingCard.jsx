@@ -459,7 +459,7 @@ function DayEntry({ entry, category }) {
     >
       <CategoryIcon category={category} />
       <div className="min-w-[5rem] flex-1">
-        <p className="truncate text-[15px] font-medium tracking-[-0.01em]">
+        <p className="line-clamp-2 break-words text-[15px] font-medium tracking-[-0.01em]">
           {entry.description}
         </p>
         <p className="mt-0.5 text-meta text-ink-3">{entry.category}</p>
