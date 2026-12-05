@@ -319,6 +319,19 @@ describe("the pace bar", () => {
     expect(shown).toMatch(/^\$/);
   });
 
+  // Ticket 120: each label sits on a line over or under the bar. A line of a
+  // fixed 16px left bigger text printing through the bar, so each line's height
+  // is set in its label's own text size.
+  it("gives the labels' lines room that grows with their text", async () => {
+    await show();
+    await screen.findByText("31% spent");
+    for (const name of ["spent", "elapsed"]) {
+      const line = document.querySelector(`[data-line="${name}"]`);
+      expect(line).toHaveClass("text-[12px]", "h-[calc(4em/3)]");
+      expect(line).not.toHaveClass("h-4");
+    }
+  });
+
   // At a large text size the two labels need more room than the row has. The
   // row's width is what the browser reports; a 288px phone is simulated here by
   // answering for clientWidth, and the text size by how long the words are.

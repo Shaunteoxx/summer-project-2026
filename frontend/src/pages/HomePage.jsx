@@ -51,9 +51,11 @@ const LINE = {
   date: "mt-1 text-[13px]",
   overline: "text-overline",
   figure: "num-display mt-2 text-display",
-  spent: "h-4",
+  // 16px at the normal size, in ems of the 12px label so the line grows with
+  // it and the label never runs into the bar (ticket 120).
+  spent: "h-[calc(4em/3)] text-[12px]",
   bar: "mt-1 h-1",
-  elapsed: "mt-1.5 h-4",
+  elapsed: "mt-1.5 h-[calc(4em/3)] text-[12px]",
   window: "mt-3 text-[12px]",
   strip: "num mt-1 text-[17px] font-medium",
 };
