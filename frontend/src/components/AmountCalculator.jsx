@@ -5,7 +5,8 @@ import { Delete } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { haptic } from "@/lib/haptics";
 import { cn, formatMoney } from "@/lib/utils";
-import { figureUnits, fitText, LABEL_EM } from "@/lib/fit";
+import { CONTAINER, fitBesideCss, fitText, LABEL_EM } from "@/lib/fit";
+import { useTextScale } from "@/hooks/useTextScale";
 import {
   applyKey,
   evaluate,
@@ -84,9 +85,9 @@ const PHYSICAL_KEYS = {
 
 /** The result's type size when it fits; it steps down as the figure grows. */
 function resultSize(text) {
-  if (text.length > 14) return "26px";
-  if (text.length > 11) return "32px";
-  return "40px";
+  if (text.length > 14) return 26;
+  if (text.length > 11) return 32;
+  return 40;
 }
 
 /**
@@ -101,6 +102,8 @@ export default function AmountCalculator({ initialValue, tone, onApply }) {
   const [state, setState] = useState(() => stateFromValue(initialValue));
   const panelRef = useRef(null);
   const expressionRef = useRef(null);
+  const probe = useRef(null);
+  const scale = useTextScale(probe);
 
   const palette = TONES[tone] ?? TONES.destructive;
   const { value, error } = evaluate(state.tokens);
@@ -196,18 +199,23 @@ export default function AmountCalculator({ initialValue, tone, onApply }) {
           fills in the panel, so a background here would flatten them. The
           result leads, and the sum that makes it sits under it. */}
       <div className="pb-1">
-        {/* A size container, so a sum far over the cap shrinks to the sheet
-            instead of running off it, and past 14px breaks onto more lines.
-            Anything that already fits keeps its size. */}
-        <div className="[container-type:inline-size]">
+        {/* A size container, so the figure steps down to fit its line at
+            whatever size the text is drawn, never broken inside the number
+            (ADR 0035). Only a sum far over the cap, which can't be used, is
+            too long for 12px and wraps rather than run off the sheet. */}
+        <div style={CONTAINER}>
           <div
             role="status"
             aria-live="polite"
-            style={fitText("result", figureUnits(resultText), resultSize(resultText), {
-              min: "14px",
-            })}
+            style={{
+              fontSize: fitBesideCss(resultText, {
+                max: resultSize(resultText),
+                reserve: 0,
+                scale,
+              }),
+            }}
             className={cn(
-              "num-display break-all text-right",
+              "num-display break-words text-right",
               rounded === null || isPartialZero
                 ? "text-ink-3"
                 : blockedReason !== null || rounded < 0
@@ -225,6 +233,9 @@ export default function AmountCalculator({ initialValue, tone, onApply }) {
         >
           {expression || " "}
         </div>
+        {/* What useTextScale reads. Out of flow, so it takes no room. Last,
+            so the expression line stays the panel's first hidden element. */}
+        <span ref={probe} aria-hidden="true" className="invisible absolute text-[16px]" />
       </div>
 
       {blockedReason !== null && (
@@ -270,7 +281,7 @@ export default function AmountCalculator({ initialValue, tone, onApply }) {
         <span className="-mx-3 min-w-0 flex-1 [container-type:inline-size]">
           <span
             className="block"
-            style={fitText("label", applyLabel.length, "15px", { em: LABEL_EM })}
+            style={fitText("label", applyLabel.length * scale, "15px", { em: LABEL_EM })}
           >
             {applyLabel}
           </span>

@@ -53,6 +53,28 @@ export function fitBesideCss(text, { max, min = AMOUNT_FLOOR, reserve, scale = 1
 }
 
 /**
+ * A font-size for one of two labelled amounts that share a wrapping row `gap`
+ * px apart. Side by side they step down together, to the one size at which both
+ * columns fit; a column is as wide as its amount or its label, whichever is
+ * more. Once 12px won't do that the row wraps, and each amount is `max` again
+ * unless the whole width can't hold it. `label` and `otherLabel` are the
+ * labels' widths in px as drawn (textWidth).
+ */
+export function fitPairCss(text, { other, label, otherLabel, max, gap, min = AMOUNT_FLOOR, scale = 1 }) {
+  const px = (n) => `${Math.ceil(n)}px`;
+  const beside = `min(${[
+    // Both amounts wider than their labels, then one label wider than its amount.
+    besideCss(`${text}${other}`, gap, scale),
+    besideCss(text, px(gap + otherLabel), scale),
+    besideCss(other, px(gap + label), scale),
+    // The labels alone don't fit side by side: far below zero.
+    `calc((100cqw - ${px(gap + label + otherLabel)}) * 1000)`,
+  ].join(", ")})`;
+  const alone = `max(${beside}, calc((${min}px - ${beside}) * 1000))`;
+  return `max(${min}px, min(${max}px, calc(100cqw / ${emsOf(text, scale)}), ${alone}))`;
+}
+
+/**
  * A value picked by how long `text` is: `steps` are [longerThan, value] pairs,
  * longest first, and the first one `text` is longer than wins; `otherwise`
  * when it is shorter than all of them. For figures that step down a size at a

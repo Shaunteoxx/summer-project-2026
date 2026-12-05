@@ -50,7 +50,17 @@ let mockRules = [];
 vi.mock("@/hooks/useRecurring", () => ({ useRecurring: () => ({ rules: mockRules }) }));
 vi.mock("@/hooks/useCountUp", () => ({ useCountUp: (value) => value }));
 
+// jsdom has no layout and drops clamp()/cqw sizes, so what's pinned is what a
+// figure's size is asked for.
+vi.mock("@/lib/fit", async (importOriginal) => {
+  const real = await importOriginal();
+  return { ...real, fitBesideCss: vi.fn(real.fitBesideCss) };
+});
+let mockScale = 1;
+vi.mock("@/hooks/useTextScale", () => ({ useTextScale: () => mockScale }));
+
 import HomePage from "@/pages/HomePage";
+import * as fit from "@/lib/fit";
 
 // $1,240 in, $300 reserved => $940 to spend. $287.40 out on day 12 of 31.
 const stats = {
@@ -258,6 +268,22 @@ describe("the pace bar", () => {
     const strip = screen.getByText("Out").nextElementSibling;
     expect(strip.className).not.toMatch(/whitespace-nowrap/);
     expect(strip.className).toMatch(/break-words/);
+  });
+
+  // Ticket 109: each figure steps down to fit a full line of the strip at
+  // whatever size the text is drawn, rather than break inside the number.
+  it("sizes the strip's figures to the strip's line", async () => {
+    mockScale = 2;
+    await show();
+    const strip = screen.getByText("Out").nextElementSibling;
+    const shown = strip.textContent;
+    mockScale = 1;
+    expect(fit.fitBesideCss).toHaveBeenCalledWith(expect.stringMatching(/^\$/), {
+      max: 17,
+      reserve: 12,
+      scale: 2,
+    });
+    expect(shown).toMatch(/^\$/);
   });
 
   // At a large text size the two labels need more room than the row has. The

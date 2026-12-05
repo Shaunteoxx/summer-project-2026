@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fitSize, fitBesideCss, fitCss, shortMoney, textWidth, axisWidth, tickLabels, AMOUNT_FLOOR, stepBy } from "@/lib/fit";
+import { fitSize, fitBesideCss, fitPairCss, fitCss, shortMoney, textWidth, axisWidth, tickLabels, AMOUNT_FLOOR, stepBy } from "@/lib/fit";
 
 describe("fitSize", () => {
   it("keeps the full size when the amount fits", () => {
@@ -142,5 +142,38 @@ describe("fitBesideCss", () => {
   it("shrinks on its own line only when the whole width can't hold it", () => {
     expect(sizeAt(amount, 7.8 * 13)).toBeCloseTo(13);
     expect(sizeAt(amount, 7.8 * 5)).toBeCloseTo(12);
+  });
+});
+
+// Ticket 107: two labelled figures that share a line step down together, and
+// each is full size again once they stack.
+describe("fitPairCss", () => {
+  const sizeAt = (width, { text, other, label = 40, otherLabel = 90 }) => {
+    const css = fitPairCss(text, { other, label, otherLabel, max: 19, gap: 12 })
+      .replaceAll("100cqw", String(width))
+      .replaceAll("px", "")
+      .replace(/calc|max|min/g, (name) => (name === "calc" ? "" : `Math.${name}`));
+    return Function(`return ${css}`)();
+  };
+  const spent = "$123,456.00"; // 11 characters, 6.6em
+  const budget = "$100,000.00"; // the same
+
+  it("gives both the one size at which they fit side by side", () => {
+    const width = 12 + 13.2 * 15;
+    expect(sizeAt(width, { text: spent, other: budget })).toBeCloseTo(15);
+    expect(sizeAt(width, { text: budget, other: spent, label: 90, otherLabel: 40 })).toBeCloseTo(15);
+  });
+
+  it("leaves room for a label wider than its amount", () => {
+    // "$20.00" is 3.6em: at 19px narrower than its 90px label.
+    expect(sizeAt(12 + 90 + 6.6 * 16, { text: spent, other: "$20.00" })).toBeCloseTo(16);
+  });
+
+  it("is full size once even 12px won't fit them side by side", () => {
+    expect(sizeAt(12 + 13.2 * 11, { text: spent, other: budget })).toBeCloseTo(19);
+  });
+
+  it("is full size when the labels alone don't fit side by side", () => {
+    expect(sizeAt(250, { text: "$20.00", other: "$0.00", label: 90, otherLabel: 200 })).toBeCloseTo(19);
   });
 });

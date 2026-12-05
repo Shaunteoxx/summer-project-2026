@@ -4,6 +4,16 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
 import AmountCalculator from "@/components/AmountCalculator";
+import * as fit from "@/lib/fit";
+
+// jsdom has no layout and drops clamp()/cqw sizes, so what's pinned is what
+// the result's size is asked for. The real app shows it fitting.
+vi.mock("@/lib/fit", async (importOriginal) => {
+  const real = await importOriginal();
+  return { ...real, fitBesideCss: vi.fn(real.fitBesideCss) };
+});
+let mockScale = 1;
+vi.mock("@/hooks/useTextScale", () => ({ useTextScale: () => mockScale }));
 
 const open = (initialValue = "") => {
   const onApply = vi.fn();
@@ -94,23 +104,53 @@ describe("a comma typed on a hardware keyboard", () => {
   });
 });
 
-// jsdom has no layout, so what's pinned is what the sizing depends on: the
-// result line is told how long it is and may break rather than run off the
-// sheet. Whether it fits at 320px is checked in a real browser.
+// ADR 0035 (ticket 106): the figure steps down, at whatever size the text is
+// drawn, and is never broken inside the number.
+describe("the result figure", () => {
+  it.each([1, 2])("is sized for its line at text scale %i, never broken", (scale) => {
+    mockScale = scale;
+    open("123456");
+    mockScale = 1;
+
+    expect(fit.fitBesideCss).toHaveBeenLastCalledWith("−$123,456.00", {
+      max: 32,
+      reserve: 0,
+      scale,
+    });
+    expect(screen.getByRole("status")).not.toHaveClass("break-all");
+  });
+});
+
+// The Use button carries the figure too, so it steps down the same way.
+describe("the Use button's label", () => {
+  it("is sized as if it were as long as it is drawn", () => {
+    mockScale = 2;
+    open("1000000000");
+    mockScale = 1;
+
+    // "Use $1,000,000,000.00" is 21 characters, drawn twice the size.
+    const label = screen.getByText("Use $1,000,000,000.00");
+    expect(label.style.getPropertyValue("--label-chars")).toBe("42");
+  });
+});
+
 describe("a result far over the cap", () => {
   const huge = [..."999999999999*999999999999"];
   const shown = "−$999,999,999,998,000,000,000,000.00";
 
-  it("is sized for its width and may break onto another line", () => {
+  it("is sized for its width and may wrap once even 12px won't fit it", () => {
     const { press } = open();
 
     press(...huge);
 
     const result = screen.getByRole("status");
     expect(result).toHaveTextContent(shown);
-    // 36 characters, with each comma or point counting as half.
-    expect(result.style.getPropertyValue("--result-chars")).toBe("32");
-    expect(result).toHaveClass("break-all");
+    expect(fit.fitBesideCss).toHaveBeenLastCalledWith(shown, {
+      max: 26,
+      reserve: 0,
+      scale: 1,
+    });
+    expect(result).toHaveClass("break-words");
   });
 
   it("still can't be used", () => {

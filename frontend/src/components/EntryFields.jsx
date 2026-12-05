@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Plus, Wallet, ChevronDown, Check, Tag } from "lucide-react";
 
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/useToast";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { useCategories } from "@/hooks/useCategories";
+import { useTextScale } from "@/hooks/useTextScale";
 import { useAccounts } from "@/hooks/useAccounts";
 import { cn, formatMoney } from "@/lib/utils";
 import { figureUnits, fitText } from "@/lib/fit";
@@ -84,6 +85,8 @@ export function AmountHero({ id, amount, type, error, shake, onOpen }) {
   const amountSign = amountSet ? (type === "income" ? "+" : "−") : "";
   const errorId = `${id}-error`;
   const figure = `${amountSign}${money}`;
+  const probe = useRef(null);
+  const scale = useTextScale(probe);
 
   return (
     <motion.div animate={shake} className="space-y-1.5">
@@ -103,7 +106,7 @@ export function AmountHero({ id, amount, type, error, shake, onOpen }) {
         aria-describedby={error ? errorId : undefined}
         className={cn(
           FIELD,
-          "block h-16 w-full px-3 text-center transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "block h-auto min-h-16 w-full px-3 py-1 text-center transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           error && "border-negative",
           !amountSet && "text-ink-3",
           amountSet && type === "income" && "text-positive"
@@ -112,9 +115,12 @@ export function AmountHero({ id, amount, type, error, shake, onOpen }) {
         {/* A size container, so the figure can shrink to the field's width:
             the largest amount at 32px is wider than a 320px phone's. */}
         <span className="block [container-type:inline-size]">
-          {/* 32px until the line would outgrow the field. */}
+          {/* What useTextScale reads. Out of flow, so it takes no room. */}
+          <span ref={probe} aria-hidden="true" className="invisible absolute text-[16px]" />
+          {/* 32px until the line would outgrow the field, at whatever size
+              the text is drawn (ADR 0035). */}
           <span
-            style={fitText("amount", figureUnits(figure), "32px")}
+            style={fitText("amount", figureUnits(figure) * scale, "32px", { min: "12px" })}
             className="num-display block whitespace-nowrap leading-[1.1]"
           >
             {figure}
