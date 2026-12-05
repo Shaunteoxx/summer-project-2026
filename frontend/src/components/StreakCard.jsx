@@ -202,8 +202,8 @@ export default function StreakCard() {
       <Card className="overflow-hidden">
         <CardContent>
           {/* Header: current + best */}
-          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-            <div className="flex min-w-0 items-center gap-3" data-tour="streak.count">
+          <div className={CARD_PART.header}>
+            <div className={CARD_PART.identity} data-tour="streak.count">
               {/* The badge is the way into the whole ladder, so it's a button
                   even before the first one is earned — "what do I get at
                   five?" is the question worth answering on day one. */}
@@ -241,7 +241,7 @@ export default function StreakCard() {
             </div>
             {/* Best, and what the next five days are for. Beside the count
                 where there's room, on a line of its own where there isn't. */}
-            <p className="ml-auto max-w-full text-meta text-ink-3">
+            <p data-best className={`${CARD_PART.best} text-ink-3`}>
               <span
                 className={cn(
                   "transition-colors duration-enter ease-out",
