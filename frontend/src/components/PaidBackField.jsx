@@ -1,9 +1,12 @@
+import { useRef } from "react";
 import { motion } from "framer-motion";
 import { HandCoins, X } from "lucide-react";
 
 import FieldError from "@/components/FieldError";
 import { AccountOptions, AccountSelect } from "@/components/EntryFields";
 import { FIELD_BUTTON } from "@/components/ui/field";
+import { useTextScale } from "@/hooks/useTextScale";
+import { CONTAINER, fitBesideCss, textWidth } from "@/lib/fit";
 import { cn, countedAmount, extraPaidBack, formatMoney } from "@/lib/utils";
 
 /**
@@ -28,6 +31,9 @@ export default function PaidBackField({
   onOpenCalculator,
   onChange,
 }) {
+  const text = `+${formatMoney(paidBack)}`;
+  const figure = useRef(null);
+  const scale = useTextScale(figure, paidBack > 0);
   return (
     <div className="space-y-2.5" data-tour="entry.paid-back">
       <motion.div
@@ -45,16 +51,37 @@ export default function PaidBackField({
           }
           aria-invalid={Boolean(error)}
           aria-describedby={error ? "tx-paid-back-error" : undefined}
+          // Asks for the room the figure needs at full size (55px is the
+          // padding, border, icon and gap; the em is the button's own, so it
+          // grows with the text), and takes the row when half of it isn't enough.
+          style={
+            paidBack > 0
+              ? { flexBasis: `max(9rem, calc(55px + ${textWidth(text, 1)}em))` }
+              : undefined
+          }
           className={cn(
             FIELD_BUTTON,
-            "flex-1 basis-[9rem]",
+            "h-auto min-h-12 flex-1 basis-[9rem] py-1",
             error && "border-negative"
           )}
         >
           <HandCoins aria-hidden="true" className="h-[15px] w-[15px] shrink-0 text-ink-3" />
           {paidBack > 0 ? (
-            <span className="num min-w-0 flex-1 truncate text-left font-medium text-positive">
-              +{formatMoney(paidBack)} paid back
+            // Never cut (ADR 0035): the figure steps down to 12px beside "paid
+            // back", then those words drop and it is full size again.
+            // text-[16px] is what useTextScale reads.
+            <span
+              ref={figure}
+              style={CONTAINER}
+              className="num flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1 text-left text-[16px] font-medium leading-tight text-positive"
+            >
+              <span
+                className="max-w-full break-words"
+                style={{ fontSize: fitBesideCss(text, { max: 15, reserve: "4.5em", scale }) }}
+              >
+                {text}
+              </span>
+              <span className="text-[15px]">paid back</span>
             </span>
           ) : (
             <span className="min-w-0 flex-1 truncate text-left text-ink-3">

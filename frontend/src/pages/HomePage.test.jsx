@@ -771,6 +771,14 @@ describe("no summary tiles", () => {
     expect(button.querySelector("span.min-w-\\[5rem\\]")).not.toBeNull();
   });
 
+  // Ticket 100: the amount steps down or moves whole, never breaks mid-number.
+  it("gives a Recent amount a width to be measured against", async () => {
+    await show({}, [{ ...entry, _id: "big", amount: 1000000000 }]);
+    expect(screen.getByText("−$1,000,000,000.00").closest("button")).toHaveStyle({
+      containerType: "inline-size",
+    });
+  });
+
   it("ends on the streak card and what you just spent", async () => {
     await show();
     expect(screen.getByText("Recent")).toBeInTheDocument();

@@ -9,6 +9,7 @@ import { useChartColors } from "@/hooks/useChartColors";
 import { useCategories } from "@/hooks/useCategories";
 import CategoryIcon from "@/components/CategoryIcon";
 import EntryAmount from "@/components/EntryAmount";
+import { CONTAINER } from "@/lib/fit";
 import { cn, countedAmount, formatMoney, localToday } from "@/lib/utils";
 import {
   formatDay,
@@ -419,15 +420,16 @@ export default function DailySpendingCard({
 /** One entry in the day sheet. Income is signed and green, as everywhere else. */
 function DayEntry({ entry, category }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-hairline p-3">
-      <div className="flex min-w-0 items-center gap-3">
-        <CategoryIcon category={category} />
-        <div className="min-w-0">
-          <p className="truncate text-[15px] font-medium tracking-[-0.01em]">
-            {entry.description}
-          </p>
-          <p className="mt-0.5 text-meta text-ink-3">{entry.category}</p>
-        </div>
+    <div
+      style={CONTAINER}
+      className="flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-lg border border-hairline p-3"
+    >
+      <CategoryIcon category={category} />
+      <div className="min-w-[5rem] flex-1">
+        <p className="truncate text-[15px] font-medium tracking-[-0.01em]">
+          {entry.description}
+        </p>
+        <p className="mt-0.5 text-meta text-ink-3">{entry.category}</p>
       </div>
       <EntryAmount entry={entry} />
     </div>

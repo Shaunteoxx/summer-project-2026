@@ -1,4 +1,8 @@
+import { useRef } from "react";
+
 import { cn, formatMoney, rowAmount } from "@/lib/utils";
+import { useTextScale } from "@/hooks/useTextScale";
+import { fitBesideCss } from "@/lib/fit";
 
 /**
  * An entry's figure at the end of a list row: a green plus for income, and for
@@ -10,18 +14,30 @@ import { cn, formatMoney, rowAmount } from "@/lib/utils";
  *
  * Used by Transactions, Home's Recent list and the calendar's day sheet, so an
  * entry reads the same in all three.
+ *
+ * It is never broken or cut (ADR 0035): it steps down to 12px beside the row's
+ * text, then takes its own line, full size again. The row it sits in has to
+ * wrap, be the size container (CONTAINER) and hold a 34px tile, two 12px gaps
+ * and text that keeps `nameRoom`.
  */
-export default function EntryAmount({ entry }) {
+export default function EntryAmount({ entry, nameRoom = "5rem" }) {
   const { gain, value } = rowAmount(entry);
+  const text = `${gain ? "+" : "−"}${formatMoney(value)}`;
+  const probe = useRef(null);
+  const scale = useTextScale(probe);
   return (
-    <span
-      className={cn(
-        "num ml-auto max-w-full shrink-0 break-words text-[15px] font-medium",
-        gain ? "text-positive" : "text-ink"
-      )}
-    >
-      {gain ? "+" : "−"}
-      {formatMoney(value)}
-    </span>
+    <>
+      {/* What useTextScale reads. Out of flow, so it takes no room. */}
+      <span ref={probe} aria-hidden="true" className="invisible absolute text-[16px]" />
+      <span
+        className={cn(
+          "num ml-auto max-w-full shrink-0 break-words font-medium",
+          gain ? "text-positive" : "text-ink"
+        )}
+        style={{ fontSize: fitBesideCss(text, { max: 15, reserve: `(58px + ${nameRoom})`, scale }) }}
+      >
+        {text}
+      </span>
+    </>
   );
 }

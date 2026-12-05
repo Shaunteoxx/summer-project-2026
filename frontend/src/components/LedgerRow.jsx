@@ -7,6 +7,8 @@ import EntryAmount from "@/components/EntryAmount";
 import RepeatBadge from "@/components/RepeatBadge";
 import SwipeToDelete from "@/components/SwipeToDelete";
 import { EASE } from "@/animations/variants";
+import { CONTAINER, textWidth } from "@/lib/fit";
+import { formatMoney } from "@/lib/utils";
 import { rowKey } from "@/lib/ledger";
 import { fromKeyboard } from "@/lib/ledgerFocus";
 import { ledgerRowDescription, paidBackText } from "@/lib/rowDescription";
@@ -37,6 +39,11 @@ export default function LedgerRow({
 }) {
   const describeId = useId();
   const paidBack = paidBackText(t);
+  // A shared bill's text column asks for its widest amount at the meta line's
+  // 12.5px (in em of the column's 16px, so it grows with the text), up to the
+  // whole row: then it moves under the icon, and the row's figure below it.
+  const widest = paidBack && formatMoney(Math.max(t.amount, t.paidBack));
+  const room = widest ? `min(100%, max(5rem, ${textWidth(widest, 12.5) / 16}em))` : undefined;
   // No entrance animation, and no `layout`. A row you just
   // added has to be readable the instant it lands — it
   // mounted mid-fade often enough that the ledger showed a
@@ -80,6 +87,8 @@ export default function LedgerRow({
           disabled={t.pending}
           aria-label={`Edit ${t.description}`}
           aria-describedby={describeId}
+          // What the amount measures itself against (EntryAmount).
+          style={CONTAINER}
           className="-my-1 flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 rounded-sm py-1 text-left transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span id={describeId} className="sr-only">
@@ -88,7 +97,7 @@ export default function LedgerRow({
           <CategoryIcon category={category} />
           {/* Room for the name comes first: past this floor the amount moves to
               its own line (ADR 0035) instead of squeezing the name away. */}
-          <span className="min-w-[5rem] flex-1">
+          <span className="min-w-[5rem] flex-1" style={{ minWidth: room }}>
             <span className="flex items-center gap-1.5 text-[15px] font-medium tracking-[-0.01em]">
               <span className="min-w-0 line-clamp-2 break-words">{t.description}</span>
               {/* Rows written by a repeating entry say so.
@@ -97,13 +106,9 @@ export default function LedgerRow({
               <RepeatBadge transaction={t} />
             </span>
             {/* The date has moved to the day header, so the
-                meta line is category and account — plus, on a
-                shared bill, what came back. The figure on the
-                right is then your share, so the line says what
-                it was a share of. */}
+                meta line is category and account. */}
             <span className="mt-0.5 line-clamp-2 break-words text-meta text-ink-3">
               {t.category}
-              {paidBack && <> · {paidBack}</>}
               {account && <> · {account.name}</>}
               {/* Only if the save is slow enough to notice:
                   the fade holds back ~0.4s, so a normal
@@ -114,6 +119,10 @@ export default function LedgerRow({
                 </span>
               )}
             </span>
+            {/* On a shared bill, what came back: the figure on the right is
+                your share, so this says what it was a share of. Its own line,
+                because amounts are never clamped away (ADR 0035). */}
+            {paidBack && <span className="block text-meta text-ink-3">{paidBack}</span>}
           </span>
           <EntryAmount entry={t} />
         </button>
