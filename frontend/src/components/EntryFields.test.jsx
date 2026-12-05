@@ -27,6 +27,9 @@ vi.mock("@/hooks/useCategories", () => ({
   }),
 }));
 
+let mockScale = 1;
+vi.mock("@/hooks/useTextScale", () => ({ useTextScale: () => mockScale }));
+
 const show = (amount, type = "expense") =>
   render(<AmountHero id="amount" amount={amount} type={type} onOpen={vi.fn()} />);
 
@@ -44,6 +47,17 @@ describe("the amount hero", () => {
     const figure = screen.getByText(shown);
     expect(figure).toHaveClass("whitespace-nowrap");
     expect(figure.style.getPropertyValue("--amount-chars")).toBe(units);
+  });
+
+  // ADR 0035 (ticket 108): at twice the text size the same digits take twice
+  // the room, so the figure is sized as if it were twice as long.
+  it("steps down for text drawn bigger, so it is never cut", () => {
+    mockScale = 2;
+    show("1000000000");
+    mockScale = 1;
+
+    const figure = screen.getByText("−$1,000,000,000.00");
+    expect(figure.style.getPropertyValue("--amount-chars")).toBe("32");
   });
 
   // ADR 0010: thousands are grouped, as in every list and total.
