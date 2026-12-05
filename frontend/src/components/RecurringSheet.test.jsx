@@ -443,23 +443,23 @@ describe("a rule's details line with long names (ADR 0035, ticket 103)", () => {
     mockAccounts = [{ id: "a1", name: "Bartholomew Joint Saving" }];
   });
 
+  const clamped = () => meta().querySelector(".line-clamp-2");
+  const names = `Monthly on the 1st · ${category} · Bartholomew Joint Saving`;
+
   it("stops at two lines, with the repeat day first so it is never what gets cut", () => {
     show([long]);
 
-    expect(meta().textContent).toBe(
-      `Monthly on the 1st · ${category} · Bartholomew Joint Saving`
-    );
-    expect(meta()).toHaveClass("line-clamp-2", "break-words");
+    expect(clamped().textContent).toBe(names);
+    expect(clamped()).toHaveClass("break-words");
     // `block` would override line-clamp's own display and the clamp would do nothing.
-    expect(meta()).not.toHaveClass("block");
+    expect(clamped()).not.toHaveClass("block");
   });
 
-  it("puts the Paused tag ahead of the names, where the clamp can't reach it", () => {
+  it("keeps the Paused tag outside what the clamp can cut", () => {
     show([{ ...long, paused: true }]);
 
-    expect(meta().textContent).toBe(
-      `Paused · Monthly on the 1st · ${category} · Bartholomew Joint Saving`
-    );
-    expect(meta().firstElementChild).toHaveTextContent("Paused");
+    expect(clamped().textContent).toBe(names);
+    expect(clamped()).not.toContainElement(screen.getByText("Paused"));
+    expect(meta().textContent).toBe(`${names} · Paused`);
   });
 });
