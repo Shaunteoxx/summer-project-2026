@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { BarChart3, CalendarDays, ChevronLeft, ChevronRight, Shield } from "lucide-react";
 
@@ -9,7 +9,8 @@ import { useChartColors } from "@/hooks/useChartColors";
 import { useCategories } from "@/hooks/useCategories";
 import CategoryIcon from "@/components/CategoryIcon";
 import EntryAmount from "@/components/EntryAmount";
-import { CONTAINER } from "@/lib/fit";
+import { useTextScale } from "@/hooks/useTextScale";
+import { CONTAINER, fitBesideCss, fitPairCss, textWidth } from "@/lib/fit";
 import { cn, countedAmount, formatMoney, localToday } from "@/lib/utils";
 import {
   formatDay,
@@ -353,22 +354,7 @@ export default function DailySpendingCard({
       >
         {sheetDay && (
           <div className="pb-2">
-            <div className="flex items-center justify-between rounded-md bg-surface-2 p-3.5">
-              <div>
-                <p className="text-[12px] text-ink-3">Spent</p>
-                <p className="num mt-1 text-[19px] font-medium">
-                  {formatMoney(sheetDay.amount)}
-                </p>
-              </div>
-              {sheetDay.budget !== null && (
-                <div className="text-right">
-                  <p className="text-[12px] text-ink-3">Budget That Day</p>
-                  <p className="num mt-1 text-[19px] font-medium">
-                    {formatMoney(sheetDay.budget)}
-                  </p>
-                </div>
-              )}
-            </div>
+            <DayFigures spent={sheetDay.amount} budget={sheetDay.budget} />
 
             {sheetDay.budget !== null && (
               <p
@@ -414,6 +400,53 @@ export default function DailySpendingCard({
         )}
       </BottomSheet>
     </motion.div>
+  );
+}
+
+/**
+ * The day sheet's two header figures. They are never cut or run into each
+ * other (ADR 0035): they step down together to stay side by side, and once
+ * 12px won't do that they stack, full size again.
+ */
+function DayFigures({ spent, budget }) {
+  const probe = useRef(null);
+  const scale = useTextScale(probe);
+  const figures = [{ label: "Spent", text: formatMoney(spent) }];
+  if (budget !== null) figures.push({ label: "Budget That Day", text: formatMoney(budget) });
+  const labelWidth = (f) => textWidth(f.label, 12) * scale;
+  return (
+    <div className="rounded-md bg-surface-2 p-3.5">
+      {/* What useTextScale reads. Out of flow, so it takes no room. */}
+      <span ref={probe} aria-hidden="true" className="invisible absolute text-[16px]" />
+      <div style={CONTAINER} className="flex flex-wrap justify-between gap-x-3 gap-y-3">
+        {figures.map((f, i) => {
+          const other = figures[1 - i];
+          return (
+            <div key={f.label} className={cn("max-w-full", i === 1 && "ml-auto text-right")}>
+              <p className="text-[12px] text-ink-3">{f.label}</p>
+              <p
+                className="num mt-1 break-words font-medium"
+                style={{
+                  fontSize: other
+                    ? fitPairCss(f.text, {
+                        other: other.text,
+                        label: labelWidth(f),
+                        otherLabel: labelWidth(other),
+                        max: 19,
+                        gap: 12, // the row's gap-x-3
+                        scale,
+                      })
+                    : // Alone (no budget that day), it has the whole line.
+                      fitBesideCss(f.text, { max: 19, reserve: 0, scale }),
+                }}
+              >
+                {f.text}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

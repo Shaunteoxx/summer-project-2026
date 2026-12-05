@@ -7,6 +7,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import * as fit from "@/lib/fit";
+
+vi.mock("@/lib/fit", async (importOriginal) => {
+  const real = await importOriginal();
+  return { ...real, fitPairCss: vi.fn(real.fitPairCss), fitBesideCss: vi.fn(real.fitBesideCss) };
+});
 // Deterministic "today" — the component reads it to decide which page opens
 // and which days are still in the future.
 vi.mock("@/lib/utils", async (importOriginal) => ({
@@ -477,5 +483,55 @@ describe("the selected-day strip", () => {
     renderStrip({ transactions: [], periodDays: makePeriodDays(period) });
     expect(screen.getByText(/^No spending logged yet this period\./)).toBeInTheDocument();
     expect(screen.queryByTestId("day-strip")).not.toBeInTheDocument();
+  });
+});
+
+// Ticket 107 (ADR 0035): the day sheet's two header figures step down, then
+// stack; they never collide. jsdom has no layout, so these pin the structure
+// and the sizing rule; the measured sizes are in the ticket's report.
+describe("the day sheet's header figures", () => {
+  const period = makePeriod("2026-09-01", 30);
+  const open = async (spent) => {
+    render(
+      <DailySpendingCard
+        transactions={[]}
+        income={3000}
+        period={period}
+        periodDays={makePeriodDays(period, { "2026-09-15": spent })}
+        todayBudget={20}
+      />
+    );
+    await userEvent.click(screen.getByTestId("day-strip"));
+    return within(screen.getByRole("dialog"));
+  };
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it("wrap, and are each sized to share the line with the other", async () => {
+    const sheet = await open(1e9);
+    const spent = sheet.getByText("$1,000,000,000.00");
+    const budget = sheet.getByText("$20.00");
+    const row = spent.parentElement.parentElement;
+
+    expect(budget.parentElement.parentElement).toBe(row);
+    expect(row).toHaveClass("flex-wrap", "gap-x-3");
+    expect(row).toHaveStyle({ containerType: "inline-size" });
+    expect(fit.fitPairCss).toHaveBeenCalledWith(
+      "$1,000,000,000.00",
+      expect.objectContaining({ max: 19, gap: 12, other: "$20.00" })
+    );
+    expect(fit.fitPairCss).toHaveBeenCalledWith(
+      "$20.00",
+      expect.objectContaining({ max: 19, gap: 12, other: "$1,000,000,000.00" })
+    );
+  });
+
+  it("sizes a lone figure on a day with no budget", async () => {
+    render(<DailySpendingCard transactions={[{ _id: "a", type: "expense", amount: 1e9, date: "2026-09-15T00:00:00.000Z", description: "Rent", category: "Home" }]} period={period} />);
+    await userEvent.click(screen.getByTestId("day-strip"));
+    const sheet = within(screen.getByRole("dialog"));
+    expect(sheet.queryByText("Budget That Day")).not.toBeInTheDocument();
+    expect(fit.fitPairCss).not.toHaveBeenCalled();
+    expect(fit.fitBesideCss).toHaveBeenCalledWith("$1,000,000,000.00", expect.objectContaining({ max: 19, reserve: 0 }));
   });
 });
