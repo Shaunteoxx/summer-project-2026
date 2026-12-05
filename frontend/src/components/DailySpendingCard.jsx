@@ -462,7 +462,7 @@ function DayEntry({ entry, category }) {
         <p className="line-clamp-2 break-words text-[15px] font-medium tracking-[-0.01em]">
           {entry.description}
         </p>
-        <p className="mt-0.5 text-meta text-ink-3">{entry.category}</p>
+        <p className="mt-0.5 line-clamp-2 break-words text-meta text-ink-3">{entry.category}</p>
       </div>
       <EntryAmount entry={entry} />
     </div>

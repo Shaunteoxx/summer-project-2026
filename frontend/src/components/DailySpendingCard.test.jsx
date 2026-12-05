@@ -553,3 +553,19 @@ describe("the day sheet's entry names", () => {
     expect(name).not.toHaveClass("truncate");
   });
 });
+
+// Ticket 115 (ADR 0035): a category wraps to two lines, then ends in an
+// ellipsis, as the ledger's meta line does, so it can't run out of the card.
+describe("the day sheet's category line", () => {
+  it("wraps to two lines, even with no space to break at", async () => {
+    const category = "Supercalifragilisticexpialidocious1234ab";
+    render(
+      <DailySpendingCard
+        transactions={[{ _id: "a", type: "expense", amount: 6, date: "2026-09-15T00:00:00.000Z", description: "Lunch", category }]}
+        period={makePeriod("2026-09-01", 30)}
+      />
+    );
+    await userEvent.click(screen.getByTestId("day-strip"));
+    expect(within(screen.getByRole("dialog")).getByText(category)).toHaveClass("line-clamp-2", "break-words");
+  });
+});
