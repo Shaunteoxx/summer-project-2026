@@ -1,10 +1,18 @@
 // Move Money on a phone, where the amount is a button that opens the keypad.
 // ADR 0010: thousands are grouped, and what is saved is the plain number.
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 import TransferSheet from "@/components/TransferSheet";
 import { addTransfer } from "@/api/endpoints";
+import * as fit from "@/lib/fit";
+
+vi.mock("@/lib/fit", async (importOriginal) => {
+  const real = await importOriginal();
+  return { ...real, fitText: vi.fn(real.fitText) };
+});
+let mockScale = 1;
+vi.mock("@/hooks/useTextScale", () => ({ useTextScale: () => mockScale }));
 
 vi.mock("@/api/endpoints", () => ({ addTransfer: vi.fn() }));
 vi.mock("@/hooks/useCoarsePointer", () => ({ useCoarsePointer: () => true }));
@@ -68,6 +76,44 @@ describe("the Move Money amount", () => {
     expect(figure).toHaveTextContent("1,000,000,000.00");
     expect(figure.style.getPropertyValue("--amount-chars")).toBe("14");
     expect(figure).toHaveClass("whitespace-nowrap");
+  });
+});
+
+// Ticket 121 (ADR 0035): the amount steps down with the text scale, then takes
+// its own line. 0.62em a figure is what this font measures (0.63 is used): $1,000,000,000.00
+// is 266px wide at 32px. jsdom has no layout, so these pin what the sizing and
+// the wrap are told; the sizes are measured in the ticket's report.
+describe("the Move Money amount at large text", () => {
+  afterEach(() => {
+    mockScale = 1;
+  });
+
+  /** The column the amount shares a wrapping row with the date in. */
+  const column = (button) => button.parentElement;
+
+  it.each([
+    // 14 figures' worth at the 12px floor, plus 26px of padding and border.
+    [1, 14, "132px"],
+    [2, 28, "238px"],
+  ])("is sized and given room for text drawn %i times as big", (scale, chars, room) => {
+    mockScale = scale;
+
+    const col = column(enter("1000000000"));
+
+    expect(fit.fitText).toHaveBeenLastCalledWith("amount", chars, "16px", {
+      min: "12px",
+      em: 0.63,
+    });
+    expect(col.style.getPropertyValue("--amount-room")).toBe(room);
+    expect(col).toHaveClass("basis-[max(calc(50%_-_6px),var(--amount-room))]");
+    expect(col.parentElement).toHaveClass("flex", "flex-wrap");
+  });
+
+  it("lets its button grow taller than 44px with the text", () => {
+    const button = enter("5");
+
+    expect(button).toHaveClass("min-h-11");
+    expect(button).not.toHaveClass("h-11");
   });
 });
 

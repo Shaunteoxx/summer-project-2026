@@ -108,3 +108,29 @@ describe("CategoryPicker full name under the grid", () => {
     expect(nameLine()).toBeNull();
   });
 });
+
+// Ticket 119, ADR 0035: at 200% text five columns and a fixed 28px name box
+// cut the names to a few letters. jsdom has no layout, so the rules are pinned
+// as classes; the columns and lines themselves are measured in the real app.
+describe("CategoryPicker grid at large text", () => {
+  const grid = () => screen.getByRole("button", { name: "Transport" }).parentElement;
+
+  it("has at most five columns, and fewer once the text outgrows them", () => {
+    mockCategories = EXPENSE_CATEGORIES;
+    show("");
+    // em is the tile's own 12px, so the narrowest column grows with the text:
+    // 52px at normal size (under a fifth of a 320px phone's grid), 124px at 200%.
+    expect(grid()).toHaveClass(
+      "text-[12px]",
+      "grid-cols-[repeat(auto-fill,minmax(max(calc((100%_-_16px)/5),calc(6em_-_20px)),1fr))]"
+    );
+  });
+
+  it("lets a name's box grow to two lines of whatever size is drawn", () => {
+    mockCategories = EXPENSE_CATEGORIES;
+    show("");
+    const name = screen.getByRole("button", { name: "Transport" }).lastElementChild;
+    expect(name).toHaveClass("line-clamp-2", "min-h-7");
+    expect(name).not.toHaveClass("h-7");
+  });
+});
