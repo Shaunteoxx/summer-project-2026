@@ -20,6 +20,13 @@ import { fitBesideCss } from "@/lib/fit";
  * wrap, be the size container (CONTAINER) and hold a 34px tile, two 12px gaps
  * and text that keeps `nameRoom`.
  */
+/**
+ * What a name keeps in the app's entry lists (ADR 0041): 5em of its own text,
+ * so words stay whole at large text sizes. Pass it as `nameRoom` and give the
+ * text column the same min-width.
+ */
+export const NAME_ROOM = "max(5rem, 5em)";
+
 export default function EntryAmount({ entry, nameRoom = "5rem" }) {
   const { gain, value } = rowAmount(entry);
   const text = `${gain ? "+" : "−"}${formatMoney(value)}`;

@@ -553,3 +553,63 @@ describe("the day sheet's entry names", () => {
     expect(name).not.toHaveClass("truncate");
   });
 });
+
+// Ticket 115 (ADR 0035): a category wraps to two lines, then ends in an
+// ellipsis, as the ledger's meta line does, so it can't run out of the card.
+describe("the day sheet's category line", () => {
+  it("wraps to two lines, even with no space to break at", async () => {
+    const category = "Supercalifragilisticexpialidocious1234ab";
+    render(
+      <DailySpendingCard
+        transactions={[{ _id: "a", type: "expense", amount: 6, date: "2026-09-15T00:00:00.000Z", description: "Lunch", category }]}
+        period={makePeriod("2026-09-01", 30)}
+      />
+    );
+    await userEvent.click(screen.getByTestId("day-strip"));
+    expect(within(screen.getByRole("dialog")).getByText(category)).toHaveClass("line-clamp-2", "break-words");
+  });
+});
+
+// Ticket 114 (ADR 0035): the day strip's amount is never broken. It steps down
+// beside the date, then takes its own line.
+describe("the day strip's amount", () => {
+  it.each([
+    [0, "$0.00"],
+    [123456, "$123,456.00"],
+    [1e9, "$1,000,000,000.00"],
+  ])("is sized beside the date, never broken (%s)", (spent, text) => {
+    vi.clearAllMocks();
+    const period = makePeriod("2026-09-01", 30);
+    render(
+      <DailySpendingCard
+        transactions={[{ _id: "a", type: "expense", amount: 1, date: "2026-09-15T00:00:00.000Z", description: "Kopi", category: "Food" }]}
+        income={3000}
+        period={period}
+        periodDays={makePeriodDays(period, { "2026-09-02": 5, "2026-09-15": spent })}
+        todayBudget={20}
+      />
+    );
+    const amount = within(screen.getByTestId("day-strip")).getByText(text);
+    expect(amount).not.toHaveClass("break-all");
+    expect(amount).not.toHaveClass("break-words");
+    expect(amount.parentElement).toHaveClass("flex-wrap");
+    expect(amount.parentElement).toHaveStyle({ containerType: "inline-size" });
+    // "Tue 15 Sep" at 15px, plus the row's 12px gap.
+    expect(fit.fitBesideCss).toHaveBeenCalledWith(text, expect.objectContaining({ max: 15, reserve: 102 }));
+  });
+});
+
+// Ticket 117: scrolling the entry list past either end scrolls nothing else.
+describe("the day sheet's entry list", () => {
+  it("keeps its scroll to itself", async () => {
+    render(
+      <DailySpendingCard
+        transactions={[{ _id: "a", type: "expense", amount: 6, date: "2026-09-15T00:00:00.000Z", description: "Lunch", category: "Food" }]}
+        period={makePeriod("2026-09-01", 30)}
+      />
+    );
+    await userEvent.click(screen.getByTestId("day-strip"));
+    const list = within(screen.getByRole("dialog")).getByText("Lunch").closest(".overflow-y-auto");
+    expect(list).toHaveClass("max-h-64", "overscroll-contain");
+  });
+});
