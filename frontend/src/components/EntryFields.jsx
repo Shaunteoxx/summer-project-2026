@@ -201,8 +201,10 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
   const { categoriesByType, getCategory, addCategory } = useCategories();
 
   // Five across, so each tile is at least 44px wide on a 320px phone and its
-  // name fits at 12px. Past twelve it becomes a field and a list, which costs one tap and a fixed 44px
-  // however many categories you have.
+  // name fits at 12px. Larger text gets fewer columns so ordinary names aren't
+  // cut: the narrowest column is 6em - 20px of the tile's own text, 52px at
+  // the normal size and 124px at twice it. Past twelve it becomes a field and
+  // a list, which costs one tap and a fixed 44px however many you have.
   //
   // An entry can be filed under a category that has since been deleted. Show
   // it alongside the live ones so the tag reads as it is rather than as
@@ -269,7 +271,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
         {useGrid ? (
           <>
           <div
-            className={`grid grid-cols-5 gap-x-1 gap-y-2 ${
+            className={`grid grid-cols-[repeat(auto-fill,minmax(max(calc((100%_-_16px)/5),calc(6em_-_20px)),1fr))] gap-x-1 gap-y-2 text-[12px] ${
               error ? "rounded-sm ring-2 ring-negative ring-offset-4 ring-offset-surface" : ""
             }`}
           >
@@ -305,12 +307,14 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
                   >
                     <Icon aria-hidden="true" className="h-[17px] w-[17px]" strokeWidth={selected ? 2.2 : 2} />
                   </span>
-                  {/* Fixed height and full width: the names here are the real
+                  {/* Two lines' room and full width: the names here are the real
                       ones ("Entertainment", not "Fun"), so they wrap to two
                       lines and would otherwise both overflow their column and
-                      leave the tiles beside them sitting at different heights. */}
+                      leave the tiles beside them sitting at different heights.
+                      A minimum, not a height, so larger text gets its two lines
+                      too (ADR 0035). */}
                   <span
-                    className={`-mx-0.5 line-clamp-2 h-7 self-stretch hyphens-auto break-words text-center text-[12px] leading-[14px] tracking-[-0.01em] ${
+                    className={`-mx-0.5 line-clamp-2 min-h-7 self-stretch hyphens-auto break-words text-center text-[12px] leading-[14px] tracking-[-0.01em] ${
                       selected ? "font-semibold text-ink" : "font-medium text-ink-3"
                     }`}
                   >
