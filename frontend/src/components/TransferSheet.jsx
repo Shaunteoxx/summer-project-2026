@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 
 import AmountCalculator from "@/components/AmountCalculator";
@@ -12,6 +12,7 @@ import { useAccounts } from "@/hooks/useAccounts";
 import { useToast } from "@/hooks/useToast";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
+import { useTextScale } from "@/hooks/useTextScale";
 import { cn, formatMoney, groupThousands, localToday } from "@/lib/utils";
 import { figureUnits, fitText } from "@/lib/fit";
 
@@ -119,37 +120,18 @@ export default function TransferSheet({ open, onClose, onTransferred }) {
 
           <AccountRow label="To" value={to} onChange={pickTo} accounts={accounts} />
 
-          <div className="grid grid-cols-2 items-start gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="transfer-amount">Amount</Label>
-              {touchFirst ? (
-                <button
-                  type="button"
-                  id="transfer-amount"
-                  onClick={() => setCalcOpen(true)}
-                  aria-label={
-                    amountDisplay
-                      ? `Amount, ${amountDisplay} dollars. Opens calculator.`
-                      : "Amount, not set. Opens calculator."
-                  }
-                  className="flex h-11 w-full items-center justify-between gap-2 rounded-md border border-hairline-strong bg-surface px-3 py-2 text-base transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  {/* A size container, so the largest amount shrinks to this
-                      half-width button on a 320px screen instead of being cut
-                      off. Anything that fits stays at 16px. */}
-                  <span className="min-w-0 flex-1 text-left [container-type:inline-size]">
-                    <span
-                      style={fitText("amount", figureUnits(amountShown), "16px")}
-                      className={cn(
-                        "block whitespace-nowrap tabular-nums",
-                        !amountDisplay && "text-ink-3"
-                      )}
-                    >
-                      {amountShown}
-                    </span>
-                  </span>
-                </button>
-              ) : (
+          {/* Half each, until the amount can't fit its half: then it and the
+              date take a line each. */}
+          <div className="flex flex-wrap items-start gap-3">
+            {touchFirst ? (
+              <AmountButton
+                shown={amountShown}
+                value={amountDisplay}
+                onOpen={() => setCalcOpen(true)}
+              />
+            ) : (
+              <div className={cn("space-y-2", HALF)}>
+                <Label htmlFor="transfer-amount">Amount</Label>
                 <Input
                   id="transfer-amount"
                   type="number"
@@ -163,9 +145,9 @@ export default function TransferSheet({ open, onClose, onTransferred }) {
                     setError("");
                   }}
                 />
-              )}
-            </div>
-            <div className="space-y-2">
+              </div>
+            )}
+            <div className={cn("space-y-2", HALF)}>
               <Label htmlFor="transfer-date">Date</Label>
               <Input
                 id="transfer-date"
@@ -188,6 +170,60 @@ export default function TransferSheet({ open, onClose, onTransferred }) {
         </form>
       )}
     </BottomSheet>
+  );
+}
+
+/** Half of the amount-and-date row, less half its 12px gap. */
+const HALF = "min-w-0 grow basis-[calc(50%_-_6px)]";
+
+// A figure's width in ems in the field's font (0.62 measured, a little over for safety)
+// (fitText's own default is the narrower display face).
+const AMOUNT_EM = 0.63;
+
+/**
+ * The amount as a button that opens the keypad. It is 16px while that fits and
+ * steps down to 12px, at whatever size the text is drawn; when even 12px won't
+ * fit half the row, the column asks for more and the date moves below
+ * (ADR 0035).
+ */
+function AmountButton({ shown, value, onOpen }) {
+  const probe = useRef(null);
+  const scale = useTextScale(probe);
+  const units = figureUnits(shown) * scale;
+  // The figure at the 12px floor, plus the button's padding and border.
+  const room = Math.ceil(units * AMOUNT_EM * 12) + 26;
+
+  return (
+    <div
+      className="min-w-0 grow basis-[max(calc(50%_-_6px),var(--amount-room))] space-y-2"
+      style={{ "--amount-room": `${room}px` }}
+    >
+      {/* What useTextScale reads. Out of flow, so it takes no room. */}
+      <span ref={probe} aria-hidden="true" className="invisible absolute text-[16px]" />
+      <Label htmlFor="transfer-amount">Amount</Label>
+      <button
+        type="button"
+        id="transfer-amount"
+        onClick={onOpen}
+        aria-label={
+          value
+            ? `Amount, ${value} dollars. Opens calculator.`
+            : "Amount, not set. Opens calculator."
+        }
+        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-hairline-strong bg-surface px-3 py-2 text-base transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
+        {/* A size container, so the largest amount shrinks to this button
+            instead of being cut off. */}
+        <span className="min-w-0 flex-1 text-left [container-type:inline-size]">
+          <span
+            style={fitText("amount", units, "16px", { min: "12px", em: AMOUNT_EM })}
+            className={cn("block whitespace-nowrap tabular-nums", !value && "text-ink-3")}
+          >
+            {shown}
+          </span>
+        </span>
+      </button>
+    </div>
   );
 }
 
