@@ -8,6 +8,7 @@ import StreakBadgeSlot from "@/components/StreakBadgeSlot";
 import StreakBadgesSheet from "@/components/StreakBadgesSheet";
 import StreakBreakNote from "@/components/StreakBreakNote";
 import StreakDayCell, { dayVerdict } from "@/components/StreakDayCell";
+import StreakHeightMemory from "@/components/StreakHeightMemory";
 import StreakRestoreSheet from "@/components/StreakRestoreSheet";
 import RollingNumber from "@/components/RollingNumber";
 import StreakPrompt from "@/components/StreakPrompt";
@@ -138,29 +139,33 @@ export default function StreakCard() {
     if (periodLoading || periodPending) return <StreakSkeleton />;
     const copy = noWindowCopy(mode, data.periodStatus);
     return (
-      <StreakPrompt
-        title={copy.title}
-        action={copy.action}
-        onAction={() => navigate("/more", { state: { open: "period" } })}
-      >
-        {copy.body}
-        {data.periodStatus === "lapsed" &&
-          " Days in between aren't counted for or against you."}
-      </StreakPrompt>
+      <StreakHeightMemory>
+        <StreakPrompt
+          title={copy.title}
+          action={copy.action}
+          onAction={() => navigate("/more", { state: { open: "period" } })}
+        >
+          {copy.body}
+          {data.periodStatus === "lapsed" &&
+            " Days in between aren't counted for or against you."}
+        </StreakPrompt>
+      </StreakHeightMemory>
     );
   }
 
   // Needs income logged this period for a daily budget to exist.
   if (!data?.hasIncome) {
     return (
-      <StreakPrompt
-        title="Start a Spending Streak"
-        action="Add Income"
-        onAction={() => navigate("/transactions")}
-      >
-        Add your income for this {noun} to unlock your daily budget and
-        start a streak.
-      </StreakPrompt>
+      <StreakHeightMemory>
+        <StreakPrompt
+          title="Start a Spending Streak"
+          action="Add Income"
+          onAction={() => navigate("/transactions")}
+        >
+          Add your income for this {noun} to unlock your daily budget and
+          start a streak.
+        </StreakPrompt>
+      </StreakHeightMemory>
     );
   }
 
@@ -199,154 +204,156 @@ export default function StreakCard() {
 
   return (
     <motion.div variants={fadeUp} initial="initial" animate="animate">
-      <Card className="overflow-hidden">
-        <CardContent>
-          {/* Header: current + best */}
-          <div className={CARD_PART.header}>
-            <div className={CARD_PART.identity} data-tour="streak.count">
-              {/* The badge is the way into the whole ladder, so it's a button
-                  even before the first one is earned — "what do I get at
-                  five?" is the question worth answering on day one. */}
-              <button
-                type="button"
-                data-line="badge"
-                onClick={() => setBadgesOpen(true)}
-                aria-label={
-                  badge
-                    ? `${badge.label} badge — see all streak badges`
-                    : "See the streak badges"
-                }
-                className={`${CARD_PART.badge} rounded-full transition-transform duration-micro ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
-              >
-                <StreakBadgeSlot
-                  days={shownStreak}
-                  lit={celebrating}
-                  burst={celebrating && (moment.upgraded || moment.newBest)}
-                />
-              </button>
-              <div className="min-w-0">
-                <p data-line="count" className={`${CARD_PART.count} font-medium tracking-[-0.025em]`}>
-                  <RollingNumber value={shownStreak} />
-                </p>
-                <p
-                  data-line="caption"
-                  className={cn(CARD_PART.caption, "whitespace-nowrap", upgradedTo ? "font-medium" : "text-ink-3")}
-                  style={upgradedTo ? { color: `hsl(var(--badge-${upgradedTo.key}))` } : undefined}
-                >
-                  {upgradedTo
-                    ? `New badge: ${upgradedTo.label}`
-                    : `day${currentStreak === 1 ? "" : "s"} on budget`}
-                </p>
-              </div>
-            </div>
-            {/* Best, and what the next five days are for. Beside the count
-                where there's room, on a line of its own where there isn't. */}
-            <p data-best className={`${CARD_PART.best} text-ink-3`}>
-              <span
-                className={cn(
-                  "transition-colors duration-enter ease-out",
-                  celebrating && moment.newBest && "font-medium text-positive"
-                )}
-              >
-                {celebrating && moment.newBest ? "New best" : `Best ${longestStreak}`}
-              </span>
-              {" · "}
-              <span>
-                {next.label} in {next.daysToGo}
-              </span>
-            </p>
-          </div>
-
-          {/* Today's budget progress */}
-          <div className="mt-3" data-tour="home.today">
-            <div data-line="today" className={`${CARD_PART.today} flex flex-wrap items-baseline justify-between gap-x-3`}>
-              <span className="font-medium text-ink-2">Today</span>
-              <span className="num ml-auto max-w-full break-words text-right text-ink-3">
-                {overspent
-                  ? formatMoney(today.spent)
-                  : `${formatMoney(today.spent)} of ${formatMoney(today.budget)}`}
-              </span>
-            </div>
-            <div data-line="meter" className={`${CARD_PART.meter} overflow-hidden rounded-full bg-surface-3`}>
-              <motion.div
-                className={`h-full rounded-full ${
-                  overspent || !today.within ? "bg-negative" : "bg-positive"
-                }`}
-                initial={{ width: 0 }}
-                animate={{ width: `${pct * 100}%` }}
-                transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-              />
-            </div>
-            <p
-              data-line="remaining"
-              className={`${CARD_PART.remaining} font-medium ${
-                overspent || !today.within ? "text-negative" : "text-positive"
-              }`}
-            >
-              {overspent
-                ? `${formatMoney(overspentBy)} past this ${noun}'s budget`
-                : today.within
-                  ? `${formatMoney(Math.max(today.remaining, 0))} left to spend today`
-                  : `${formatMoney(Math.abs(today.remaining))} over today's budget`}
-            </p>
-            {overspent && (
-              <div className="mt-2.5 flex items-start gap-2 rounded-md bg-negative/[0.08] p-3">
-                <AlertTriangle aria-hidden="true" className="mt-px h-3.5 w-3.5 shrink-0 text-negative" />
-                <p className="text-[12px] leading-relaxed text-ink-2">
-                  You&apos;ve spent more than this {noun}&apos;s income minus your{" "}
-                  {formatMoney(periodSavings)} savings target, so there&apos;s no
-                  daily budget left. It won&apos;t reset until{" "}
-                  {activePeriod?.end ? formatDay(activePeriod.end) : "the period ends"}
-                  {daysLeft > 1 ? ` — ${daysLeft} days away` : ""}. Logging new
-                  income brings it back.
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Last 7 days — the mini version. The full period calendar lives on
-              Tracker, so the row doubles as the way there. A button's children
-              are presentational to a screen reader, so the cells are hidden and
-              the seven verdicts, with formatted dates, are its description. */}
-          <span id={weekId} hidden>
-            {last7.map(dayVerdict).join(". ")}
-            {last7.length > 0 && "."}
-          </span>
-          <button
-            type="button"
-            onClick={() => navigate("/tracker")}
-            data-tour="streak.week"
-            aria-label="Your last 7 days — see the full period calendar"
-            aria-describedby={weekId}
-            className="mt-3 flex w-full justify-between gap-1.5 rounded-sm transition-opacity duration-base ease-out hover:opacity-80 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {last7.map((d) => (
-              <StreakDayCell key={d.date} day={d} />
-            ))}
-          </button>
-
-          {/* Saves + restore */}
-          <StreakRestores
-            left={savesLeftThisPeriod}
-            total={activePeriod?.savesTotal ?? 3}
-            onRestore={
-              restore
-                ? () => {
-                    if (guard()) return;
-                    setOffer(restore);
-                    setConfirmOpen(true);
+      <StreakHeightMemory>
+        <Card className="overflow-hidden">
+          <CardContent>
+            {/* Header: current + best */}
+            <div className={CARD_PART.header}>
+              <div className={CARD_PART.identity} data-tour="streak.count">
+                {/* The badge is the way into the whole ladder, so it's a button
+                    even before the first one is earned — "what do I get at
+                    five?" is the question worth answering on day one. */}
+                <button
+                  type="button"
+                  data-line="badge"
+                  onClick={() => setBadgesOpen(true)}
+                  aria-label={
+                    badge
+                      ? `${badge.label} badge — see all streak badges`
+                      : "See the streak badges"
                   }
-                : null
-            }
-          />
-          <StreakBreakNote
-            breakDay={breakDay}
-            restore={restore}
-            noun={noun}
-            mode={mode}
-          />
-        </CardContent>
-      </Card>
+                  className={`${CARD_PART.badge} rounded-full transition-transform duration-micro ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+                >
+                  <StreakBadgeSlot
+                    days={shownStreak}
+                    lit={celebrating}
+                    burst={celebrating && (moment.upgraded || moment.newBest)}
+                  />
+                </button>
+                <div className="min-w-0">
+                  <p data-line="count" className={`${CARD_PART.count} font-medium tracking-[-0.025em]`}>
+                    <RollingNumber value={shownStreak} />
+                  </p>
+                  <p
+                    data-line="caption"
+                    className={cn(CARD_PART.caption, "whitespace-nowrap", upgradedTo ? "font-medium" : "text-ink-3")}
+                    style={upgradedTo ? { color: `hsl(var(--badge-${upgradedTo.key}))` } : undefined}
+                  >
+                    {upgradedTo
+                      ? `New badge: ${upgradedTo.label}`
+                      : `day${currentStreak === 1 ? "" : "s"} on budget`}
+                  </p>
+                </div>
+              </div>
+              {/* Best, and what the next five days are for. Beside the count
+                  where there's room, on a line of its own where there isn't. */}
+              <p data-best className={`${CARD_PART.best} text-ink-3`}>
+                <span
+                  className={cn(
+                    "transition-colors duration-enter ease-out",
+                    celebrating && moment.newBest && "font-medium text-positive"
+                  )}
+                >
+                  {celebrating && moment.newBest ? "New best" : `Best ${longestStreak}`}
+                </span>
+                {" · "}
+                <span>
+                  {next.label} in {next.daysToGo}
+                </span>
+              </p>
+            </div>
+
+            {/* Today's budget progress */}
+            <div className="mt-3" data-tour="home.today">
+              <div data-line="today" className={`${CARD_PART.today} flex flex-wrap items-baseline justify-between gap-x-3`}>
+                <span className="font-medium text-ink-2">Today</span>
+                <span className="num ml-auto max-w-full break-words text-right text-ink-3">
+                  {overspent
+                    ? formatMoney(today.spent)
+                    : `${formatMoney(today.spent)} of ${formatMoney(today.budget)}`}
+                </span>
+              </div>
+              <div data-line="meter" className={`${CARD_PART.meter} overflow-hidden rounded-full bg-surface-3`}>
+                <motion.div
+                  className={`h-full rounded-full ${
+                    overspent || !today.within ? "bg-negative" : "bg-positive"
+                  }`}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${pct * 100}%` }}
+                  transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+                />
+              </div>
+              <p
+                data-line="remaining"
+                className={`${CARD_PART.remaining} font-medium ${
+                  overspent || !today.within ? "text-negative" : "text-positive"
+                }`}
+              >
+                {overspent
+                  ? `${formatMoney(overspentBy)} past this ${noun}'s budget`
+                  : today.within
+                    ? `${formatMoney(Math.max(today.remaining, 0))} left to spend today`
+                    : `${formatMoney(Math.abs(today.remaining))} over today's budget`}
+              </p>
+              {overspent && (
+                <div className="mt-2.5 flex items-start gap-2 rounded-md bg-negative/[0.08] p-3">
+                  <AlertTriangle aria-hidden="true" className="mt-px h-3.5 w-3.5 shrink-0 text-negative" />
+                  <p className="text-[12px] leading-relaxed text-ink-2">
+                    You&apos;ve spent more than this {noun}&apos;s income minus your{" "}
+                    {formatMoney(periodSavings)} savings target, so there&apos;s no
+                    daily budget left. It won&apos;t reset until{" "}
+                    {activePeriod?.end ? formatDay(activePeriod.end) : "the period ends"}
+                    {daysLeft > 1 ? ` — ${daysLeft} days away` : ""}. Logging new
+                    income brings it back.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Last 7 days — the mini version. The full period calendar lives on
+                Tracker, so the row doubles as the way there. A button's children
+                are presentational to a screen reader, so the cells are hidden and
+                the seven verdicts, with formatted dates, are its description. */}
+            <span id={weekId} hidden>
+              {last7.map(dayVerdict).join(". ")}
+              {last7.length > 0 && "."}
+            </span>
+            <button
+              type="button"
+              onClick={() => navigate("/tracker")}
+              data-tour="streak.week"
+              aria-label="Your last 7 days — see the full period calendar"
+              aria-describedby={weekId}
+              className="mt-3 flex w-full justify-between gap-1.5 rounded-sm transition-opacity duration-base ease-out hover:opacity-80 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {last7.map((d) => (
+                <StreakDayCell key={d.date} day={d} />
+              ))}
+            </button>
+
+            {/* Saves + restore */}
+            <StreakRestores
+              left={savesLeftThisPeriod}
+              total={activePeriod?.savesTotal ?? 3}
+              onRestore={
+                restore
+                  ? () => {
+                      if (guard()) return;
+                      setOffer(restore);
+                      setConfirmOpen(true);
+                    }
+                  : null
+              }
+            />
+            <StreakBreakNote
+              breakDay={breakDay}
+              restore={restore}
+              noun={noun}
+              mode={mode}
+            />
+          </CardContent>
+        </Card>
+      </StreakHeightMemory>
 
       <StreakBadgesSheet
         open={badgesOpen}
