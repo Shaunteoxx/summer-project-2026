@@ -480,7 +480,20 @@ export default function HomePage() {
               {/* Even the overline waits. It names a figure, and a label over a
                   blank is a claim the screen can't back up yet. */}
               {loading ? (
-                <HeldLine name="overline" className={LINE.overline} bar="h-[9px] w-[82px]" />
+                // The room the loaded overline takes, unseen, so it wraps where
+                // that one does (ticket 123). The words come from an attribute
+                // through CSS, so nothing reads them and none can be found.
+                <div
+                  data-line="overline"
+                  className={`${LINE.overline} relative`}
+                  aria-hidden="true"
+                >
+                  <span
+                    data-hold={`Left to Spend This ${noun === "period" ? "Period" : "Month"}`}
+                    className="invisible block before:content-[attr(data-hold)]"
+                  />
+                  <Skeleton className="absolute inset-x-0 top-1/2 mx-auto h-[9px] w-[82px] -translate-y-1/2" />
+                </div>
               ) : (
                 <p data-line="overline" className={`${LINE.overline} text-ink-3`}>
                   {overspent
@@ -835,9 +848,10 @@ function HeroFigure({ loading, amount, overspent }) {
   const scale = useTextScale(probe);
   const style = {
     fontSize: heroFontSize(loading ? 0 : amount, scale),
-    // At large text the figure's size follows its length, which isn't known
-    // while loading: the line keeps one height so nothing moves (ticket 94).
-    minHeight: scale > 1 ? `${(HERO_LINE * scale).toFixed(2)}px` : undefined,
+    // The figure's size follows its length, which isn't known while loading:
+    // the line keeps its full height at every text size, so nothing moves
+    // (tickets 94, 124; ADR 0041).
+    minHeight: `${(HERO_LINE * scale).toFixed(2)}px`,
   };
   return (
     <>
