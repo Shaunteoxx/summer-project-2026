@@ -348,13 +348,13 @@ export default function FriendsPage() {
                   <span
                     className={cn(
                       armedId === p.id
-                        ? "mt-2 flex basis-full items-center justify-between gap-3"
+                        ? "mt-2 flex basis-full flex-wrap items-center justify-end gap-y-1"
                         : "flex"
                     )}
                   >
                     {armedId === p.id && (
-                      <span className="min-w-0 text-meta text-ink-3">
-                        You'll both leave each other's boards.
+                      <span className="line-clamp-2 basis-full text-meta text-ink-3">
+                        You'll leave each other's boards.
                       </span>
                     )}
                     <ConfirmRemove
