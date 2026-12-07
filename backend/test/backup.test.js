@@ -189,6 +189,34 @@ describe("backup round trip", () => {
     assert.deepEqual(await dump(dst), await dump(src));
   });
 
+  it("restores a backup taken while documents are being added and removed", async () => {
+    await seed();
+    // A live database: once the header has counted a collection, a document
+    // arrives in one and the whole of another is deleted, before either is read.
+    const live = {
+      listCollections: (...a) => src.listCollections(...a),
+      collection: (name) => {
+        const real = src.collection(name);
+        return {
+          find: (...a) => real.find(...a),
+          countDocuments: async (...a) => {
+            const n = await real.countDocuments(...a);
+            if (name === "transactions") await real.insertOne({ description: "late" });
+            if (name === "transfers") await real.deleteMany({});
+            return n;
+          },
+        };
+      },
+    };
+    const out = sink();
+    await exportDatabase(live, out.stream);
+    const report = await restoreDatabase(dst, source(out.bytes()));
+
+    assert.equal(report.collections.transactions, 2);
+    assert.equal(await dst.collection("transactions").countDocuments(), 2);
+    assert.equal(await dst.collection("transfers").countDocuments(), 0);
+  });
+
   it("writes real gzip, and reports what it exported", async () => {
     await seed();
     const out = sink();

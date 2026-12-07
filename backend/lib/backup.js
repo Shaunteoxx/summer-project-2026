@@ -7,11 +7,13 @@ import mongoose from "mongoose";
 // line, so neither side holds a collection in memory. Extended JSON (not plain
 // JSON) is what keeps ObjectIds and Dates as themselves.
 //
-//   {"backup":1,"exportedAt":"…","collections":{"users":12,…}}   header
+//   {"backup":1,"exportedAt":"…","collections":{"users":12,…}}   header (information only)
 //   {"c":"users","d":{…}}                                          one per document
-//   {"end":true,"documents":N}                                     footer
+//   {"end":true,"documents":N,"collections":{"users":12,…}}       footer
 //
-// The footer is how a file cut short is told from a finished one. Collections
+// The footer is how a file cut short is told from a finished one, and its counts
+// are what was actually streamed. The header's are taken before reading starts,
+// so on a live database they can differ by a document; they are never checked. Collections
 // are listed from the database at run time, so a new one is included without a
 // code change. Indexes are not stored: the app's models build theirs on start.
 //
@@ -54,7 +56,7 @@ export async function exportDatabase(db, dest, now = new Date()) {
         yield `${ejson({ c: name, d: doc })}\n`;
       }
     }
-    yield `${ejson({ end: true, documents })}\n`;
+    yield `${ejson({ end: true, documents, collections: counts })}\n`;
   }
 
   await pipeline(lines, createGzip(), dest);
@@ -98,7 +100,10 @@ async function* readExport(open) {
         }
         header = { ...row, collections: Object.fromEntries(Object.entries(row.collections).map(([k, v]) => [k, Number(v)])) };
       } else if (row?.end === true) {
-        footer = { documents: Number(row.documents) };
+        footer = {
+          documents: Number(row.documents),
+          collections: Object.fromEntries(Object.entries(row.collections ?? {}).map(([k, v]) => [k, Number(v)])),
+        };
       } else if (footer) {
         throw fail("Not a backup file: data after the end marker");
       } else if (typeof row?.c === "string" && row.d && typeof row.d === "object") {
@@ -135,16 +140,16 @@ async function verifyExport(open) {
       seen[value.c] = (seen[value.c] ?? 0) + 1;
       continue;
     }
-    const { header, footer } = value;
+    const { footer } = value;
     const total = Object.values(seen).reduce((a, b) => a + b, 0);
     if (total !== footer.documents) throw fail("Backup is truncated or incomplete: document count differs");
-    for (const [name, count] of Object.entries(header.collections)) {
+    for (const [name, count] of Object.entries(footer.collections)) {
       if ((seen[name] ?? 0) !== count) {
         throw fail(`Backup is incomplete: ${name} has ${seen[name] ?? 0} of ${count} documents`);
       }
     }
     if (total === 0) throw fail("Backup is empty: it holds no documents");
-    return header;
+    return footer;
   }
 }
 
@@ -160,7 +165,7 @@ export async function restoreDatabase(db, open) {
       throw fail(`Refusing to restore: the target database is not empty (${name} has documents)`);
     }
   }
-  const header = await verifyExport(open);
+  const { collections: streamed } = await verifyExport(open);
 
   const counts = {};
   const pending = new Map();
@@ -177,6 +182,6 @@ export async function restoreDatabase(db, open) {
     if (pending.get(row.c).length >= BATCH) await flush(row.c);
   }
   for (const name of pending.keys()) await flush(name);
-  for (const name of Object.keys(header.collections)) counts[name] ??= 0;
+  for (const name of Object.keys(streamed)) counts[name] ??= 0;
   return { collections: counts, documents: Object.values(counts).reduce((a, b) => a + b, 0) };
 }
