@@ -2,6 +2,7 @@ import Transfer from "../models/Transfer.js";
 import { parseTransactionDate, parseYmd } from "../lib/validation.js";
 import { checkAmount } from "../lib/entryFields.js";
 import { dayFromYmd } from "../lib/period.js";
+import { refuseCreate } from "../lib/writeQuota.js";
 
 /** An account of the user's own that can still be moved through. */
 function liveAccount(user, id) {
@@ -35,6 +36,9 @@ export async function createTransfer(req, res) {
 
   const when = parseTransactionDate(date);
   if (!when) return res.status(400).json({ message: "Invalid transfer date" });
+
+  const refusal = await refuseCreate(req.user);
+  if (refusal) return res.status(429).json({ message: refusal });
 
   const transfer = await Transfer.create({
     userId: req.user._id,

@@ -8,6 +8,7 @@ import {
 } from "../lib/validation.js";
 import { dayFromYmd } from "../lib/period.js";
 import { ensureRecurringDue } from "../lib/recurring.js";
+import { refuseCreate } from "../lib/writeQuota.js";
 // One definition of what an entry's fields may contain, shared with the
 // repeating rules that produce entries of their own — see lib/entryFields.js.
 import {
@@ -97,6 +98,9 @@ export async function createTransaction(req, res) {
     rawAccountId: paidBackAccountId ?? null,
   });
   if (back.message) return res.status(400).json({ message: back.message });
+
+  const refusal = await refuseCreate(req.user);
+  if (refusal) return res.status(429).json({ message: refusal });
 
   const transaction = await Transaction.create({
     userId: req.user._id,

@@ -88,7 +88,13 @@ export default function TransferSheet({ open, onClose, onTransferred }) {
       onClose();
       toast.success(`Moved ${formatMoney(amountNumber)} · ${fromName} → ${toName}`);
     } catch (err) {
-      setError(err?.response?.data?.message || "Couldn't make that transfer.");
+      // A write limit (429, ADR 0044) is about the account, not a field: a
+      // toast says it and the sheet stays as typed.
+      if (err?.response?.status === 429 && err.response.data?.message) {
+        toast.error(err.response.data.message);
+      } else {
+        setError(err?.response?.data?.message || "Couldn't make that transfer.");
+      }
     } finally {
       setSaving(false);
     }

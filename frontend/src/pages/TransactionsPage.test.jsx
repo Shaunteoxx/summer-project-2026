@@ -1795,6 +1795,26 @@ describe("saving without waiting", () => {
     expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
   });
 
+  it("shows a write-limit refusal (429) as a toast, and reopens on what was typed", async () => {
+    const server = deferred();
+    addTransaction.mockReturnValue(server.promise);
+    const user = userEvent.setup();
+    await fillLunch(user);
+    await user.click(screen.getByRole("button", { name: "Add Expense" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    const message = "You've reached the limit of 5,000 stored entries. Delete some to add more.";
+    server.reject({ response: { status: 429, data: { message } } });
+
+    const sheet = within(await screen.findByRole("dialog"));
+    await waitFor(() => expect(sheet.getByLabelText("Description")).toHaveValue("Chicken rice"));
+    expect(sheet.getByLabelText(/^Amount/)).toHaveTextContent("−$4.00");
+    expect(errorToast).toHaveBeenCalledWith(message);
+    // The toast says it; the sheet doesn't repeat it.
+    expect(sheet.queryByText(message)).not.toBeInTheDocument();
+    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+  });
+
   it("doesn't reopen over a sheet already in use, and says what to redo", async () => {
     mockTransactions = [
       {
