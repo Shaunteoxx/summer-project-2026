@@ -203,3 +203,28 @@ describe("friend requests at a narrow width", () => {
     }
   });
 });
+
+// ADR 0044: the API sends no Google photo for someone who isn't a friend yet,
+// so a search row draws their monogram, or the Twemoji they chose.
+describe("search results for people who aren't friends yet", () => {
+  const search = async (results) => {
+    const user = userEvent.setup();
+    searchUsers.mockResolvedValue(results);
+    await show([me]);
+    await user.type(searchField(), "zed{Enter}");
+    await screen.findByText("Results · " + results.length);
+  };
+
+  it("shows a monogram where the photo would be", async () => {
+    await search([{ id: "u9", username: "zedmonogram", profilePicture: "", avatar: "", status: "none" }]);
+    const row = screen.getByText("zedmonogram").closest("li");
+    expect(row.querySelector("img")).toBeNull();
+    expect(row).toHaveTextContent("Z");
+  });
+
+  it("shows the Twemoji they chose", async () => {
+    await search([{ id: "u9", username: "zedcat", profilePicture: "", avatar: "cat", status: "none" }]);
+    const row = screen.getByText("zedcat").closest("li");
+    expect(row.querySelector("img")).toHaveAttribute("alt", "zedcat's avatar");
+  });
+});

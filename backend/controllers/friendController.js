@@ -32,10 +32,13 @@ export async function searchUsers(req, res) {
       status = "incoming";
     else if (u.friendRequests.some((r) => r.equals(me._id)))
       status = "pending";
+    // ADR 0044: search lets a signed-in user list every username, so a Google
+    // photo (a real face) is shared only once the two are friends. Sent or
+    // received requests don't count. The client falls back to a monogram.
     return {
       id: u._id,
       username: u.username,
-      profilePicture: u.profilePicture,
+      profilePicture: status === "friends" ? u.profilePicture : "",
       avatar: u.avatar,
       status,
     };
