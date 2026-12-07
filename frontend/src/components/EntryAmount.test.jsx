@@ -119,3 +119,27 @@ describe("the room a name keeps", () => {
     asked("(58px + max(5rem, 5em))");
   });
 });
+
+// Ticket 125 (ADR 0035): a shared bill's text column keeps a wider room, for
+// its "paid back" line, so the amount has to be sized against that same room.
+// A font-size can't say "100%" (it would mean the parent's font size), so the
+// amount's copy of the cap is 100cqw: the same width, the row's.
+describe("a shared bill's room", () => {
+  const shared = { ...huge, type: "expense", amount: 123456789, paidBack: 49382715.6, description: "Rent split" };
+
+  it("is the room the amount is sized against", () => {
+    render(
+      <ul>
+        <LedgerRow t={shared} category={{ color: "#888", icon: () => null }} onEdit={vi.fn()} onDelete={vi.fn()} />
+      </ul>
+    );
+    const room = screen.getByText("Rent split").closest('[class*="flex-1"]').style.minWidth;
+    // Wider than a plain row's, or this isn't the case under test.
+    expect(room).not.toBe("max(5rem, 5em)");
+    expect(room).toContain("100%");
+    expect(fit.fitBesideCss).toHaveBeenCalledWith(
+      expect.stringMatching(/^−\$/),
+      expect.objectContaining({ reserve: `(58px + ${room.replace("100%", "100cqw")})` })
+    );
+  });
+});

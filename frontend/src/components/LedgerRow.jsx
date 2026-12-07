@@ -43,9 +43,10 @@ export default function LedgerRow({
   // 12.5px (in em of the column's 16px, so it grows with the text), up to the
   // whole row: then it moves under the icon, and the row's figure below it.
   const widest = paidBack && formatMoney(Math.max(t.amount, t.paidBack));
-  const room = widest
-    ? `min(100%, max(5rem, 5em, ${textWidth(widest, 12.5) / 16}em))`
-    : NAME_ROOM;
+  // The amount is sized against the same room, with the row's width (100cqw)
+  // for the cap: in a font-size a "100%" would mean the parent's font size.
+  const roomIn = (whole) => (widest ? `min(${whole}, max(5rem, 5em, ${textWidth(widest, 12.5) / 16}em))` : NAME_ROOM);
+  const room = roomIn("100%");
   // No entrance animation, and no `layout`. A row you just
   // added has to be readable the instant it lands — it
   // mounted mid-fade often enough that the ledger showed a
@@ -126,7 +127,7 @@ export default function LedgerRow({
                 because amounts are never clamped away (ADR 0035). */}
             {paidBack && <span className="block text-meta text-ink-3">{paidBack}</span>}
           </span>
-          <EntryAmount entry={t} nameRoom={NAME_ROOM} />
+          <EntryAmount entry={t} nameRoom={roomIn("100cqw")} />
         </button>
         <button
           onClick={(e) => onDelete(fromKeyboard(e))}
