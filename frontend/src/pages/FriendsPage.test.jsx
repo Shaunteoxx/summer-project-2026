@@ -4,7 +4,7 @@
 // and one action. The step it names is a field already on this screen, so the
 // button focuses that rather than sending anyone anywhere.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("@/lib/utils", async (importOriginal) => ({
@@ -295,5 +295,30 @@ describe("removing a friend", () => {
     await act(async () => {});
     expect(screen.queryByText("alex")).not.toBeInTheDocument();
     expect(toastError).not.toHaveBeenCalled();
+  });
+});
+
+// Break-ui findings (320px, worst-case names).
+describe("the board's columns and the search names", () => {
+  it("keeps your own rate in the column the friends' rates are in", async () => {
+    await show([me, mate]);
+    const mine = screen.getByText("You").closest("li");
+    const theirs = screen.getByText("alex").closest("li");
+    // Their row ends in the Remove control (44px);
+    // yours keeps the same 44px as margin on the rate.
+    expect(within(mine).getByText("42%")).toHaveClass("mr-11");
+    expect(within(theirs).getByText("31%")).not.toHaveClass("mr-11");
+  });
+
+  it("wraps a long searched name to two lines rather than cutting it at one", async () => {
+    const user = userEvent.setup();
+    searchUsers.mockResolvedValue([
+      { id: "u9", username: "Aleksandra Wiśniewska-Kowalczyk", profilePicture: "", avatar: "", status: "none" },
+    ]);
+    await show([me]);
+    await user.type(searchField(), "a{Enter}");
+    const name = await screen.findByText("Aleksandra Wiśniewska-Kowalczyk");
+    expect(name).toHaveClass("line-clamp-2", "break-words");
+    expect(name).not.toHaveClass("truncate");
   });
 });

@@ -210,7 +210,7 @@ export default function FriendsPage() {
             {results.map((u) => (
               <motion.li key={u.id} variants={fadeScaleItem} className="flex items-center gap-3 px-4 py-[13px]">
                 <Avatar user={u} className="h-[34px] w-[34px]" />
-                <span className="min-w-0 flex-1 truncate text-[15px] font-medium tracking-[-0.01em]">
+                <span className="line-clamp-2 min-w-0 flex-1 break-words text-[15px] font-medium tracking-[-0.01em]">
                   {u.username}
                 </span>
                 {u.status === "friends" ? (
@@ -338,7 +338,18 @@ export default function FriendsPage() {
                   )}
                 </span>
                 {/* Green here is the one it's allowed to be: money kept. */}
-                <span className="num shrink-0 text-[15px] font-medium text-positive">
+                <span
+                  className={cn(
+                    "num shrink-0 text-[15px] font-medium text-positive",
+                    // Your row has no Remove control; this margin is its width
+                    // (44px, measured: its 12px overhang and the row's 12px gap
+                    // cancel), so every
+                    // rate stands in one column. A margin, not an empty box: at
+                    // large text an empty box wraps onto a line of its own.
+                    p.isMe && "mr-11"
+                  )}
+                  data-rate-column={p.isMe ? "own" : undefined}
+                >
                   {p.percentageSaved}%
                 </span>
                 {!p.isMe && (
@@ -348,12 +359,12 @@ export default function FriendsPage() {
                   <span
                     className={cn(
                       armedId === p.id
-                        ? "mt-2 flex basis-full flex-wrap items-center justify-end gap-y-1"
-                        : "flex"
+                        ? "-mr-3 mt-2 flex basis-full flex-wrap items-center justify-end gap-y-1"
+                        : "-mr-3 ml-auto flex"
                     )}
                   >
                     {armedId === p.id && (
-                      <span className="line-clamp-2 basis-full text-meta text-ink-3">
+                      <span className="animate-fade-in line-clamp-2 basis-full text-meta text-ink-3">
                         You'll leave each other's boards.
                       </span>
                     )}

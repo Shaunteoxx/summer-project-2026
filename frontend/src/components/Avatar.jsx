@@ -1,4 +1,16 @@
+import { useState } from "react";
 import { avatarSrc, monogramToken } from "@/lib/avatars";
+
+const segmenter = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter() : null;
+
+/** The first whole character: an emoji or a combined letter is one, not half a surrogate pair. */
+function firstCharacter(name) {
+  if (!name) return "?";
+  const first = segmenter
+    ? segmenter.segment(name)[Symbol.iterator]().next().value?.segment
+    : Array.from(name)[0];
+  return (first ?? "?").toUpperCase();
+}
 
 /**
  * A user's avatar, with a fallback chain:
@@ -16,6 +28,10 @@ import { avatarSrc, monogramToken } from "@/lib/avatars";
 export default function Avatar({ user, className = "h-10 w-10" }) {
   const animal = avatarSrc(user?.avatar);
   const name = user?.username;
+  // A Google photo can stop resolving (the account changed it, the link
+  // expired). An empty bordered circle in a leaderboard says nothing, so it
+  // gives way to the monogram.
+  const [photoFailed, setPhotoFailed] = useState(false);
 
   if (animal) {
     return (
@@ -32,11 +48,12 @@ export default function Avatar({ user, className = "h-10 w-10" }) {
     );
   }
 
-  if (user?.profilePicture) {
+  if (user?.profilePicture && !photoFailed) {
     return (
       <img
         src={user.profilePicture}
         alt={name ?? "avatar"}
+        onError={() => setPhotoFailed(true)}
         className={`${className} rounded-full border border-hairline object-cover`}
       />
     );
@@ -60,7 +77,7 @@ export default function Avatar({ user, className = "h-10 w-10" }) {
       aria-hidden={!name}
     >
       <span style={{ fontSize: "44cqh", lineHeight: 1 }}>
-        {name?.[0]?.toUpperCase() ?? "?"}
+        {firstCharacter(name)}
       </span>
     </span>
   );

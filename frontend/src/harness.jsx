@@ -51,6 +51,7 @@ import {
 } from "./pages/PlanPage.jsx";
 import { Section, Row, RowValue, Segmented } from "./components/SettingsList.jsx";
 import Avatar from "./components/Avatar.jsx";
+import FriendsPage from "./pages/FriendsPage.jsx";
 import {
   BarChart3 as _bar,
   Users as _users,
@@ -61,7 +62,6 @@ import {
   Sun as _sun,
   Moon as _moon,
   LogOut as _out,
-  Search as _search,
   ArrowLeftRight as _swap,
   ChevronRight as _chev,
 } from "lucide-react";
@@ -883,60 +883,126 @@ function DailyView() {
 }
 
 /**
- * The Friends page's search field, requests and leaderboard, on the mockup's
- * §07 roster — the arrangement the page now renders.
+ * The real Friends page behind a fixture answer for /api/friends*, with the
+ * break-ui toggle: Demo data / Worst case / Empty / One / 1,000 rows, plus
+ * "Removal fails" to watch a removed row come back. The fixture enters at
+ * fetch, the boundary the page's own data does, so the page is untouched.
+ *
+ *   /harness.html?view=friends&data=worst&fail=1&width=320
  */
-function FriendsView() {
-  const board = [
-    ["shaunteo", 77, true], ["marcus", 64], ["priya", 58], ["dan", 41], ["weiling", 33],
+const FRIEND_FIXTURES = (() => {
+  const row = (id, username, percentageSaved, extra = {}) => ({
+    id, username, percentageSaved, avatar: "", profilePicture: "", isMe: false, ...extra,
+  });
+  const me = row("me", "shaunteo", 77, { isMe: true });
+  const demo = [me, row("1", "marcus", 64), row("2", "priya", 58, { avatar: "cat" }), row("3", "dan", 41), row("4", "weiling", 33)];
+  const worst = [
+    row("1", "Aleksandra Wiśniewska-Kowalczyk", 100),
+    me,
+    row("2", "bartholomew.fitzgerald.northwind.industries@holdings", 100),
+    row("3", "🦊🦊🦊🦊🦊🦊🦊🦊🦊🦊", 64, { avatar: "fox" }),
+    row("4", "J", 41),
+    row("5", "สมชาย ใจดี", 33),
+    row("6", "محمد بن عبد الله", 0),
+    row("7", "李小龍", -142),
+    row("8", "MMMMMMMMMMMMMMMMMMMM", 0, { profilePicture: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'/>" }),
   ];
+  const many = [me, ...Array.from({ length: 1000 }, (_, i) => row(`m${i}`, `friend${i + 1}`, 99 - (i % 99)))];
+  return {
+    demo: demo,
+    worst,
+    empty: [me],
+    one: [me, row("1", "marcus", 64)],
+    many,
+  };
+})();
 
+const FRIEND_SEARCH = {
+  demo: [
+    { id: "s1", username: "zoe", avatar: "", profilePicture: "", status: "none" },
+    { id: "s2", username: "marcus", avatar: "", profilePicture: "", status: "friends" },
+  ],
+  worst: [
+    { id: "s1", username: "Aleksandra Wiśniewska-Kowalczyk", avatar: "", profilePicture: "", status: "none" },
+    { id: "s2", username: "bartholomew.fitzgerald.northwind.industries@holdings", avatar: "", profilePicture: "", status: "incoming" },
+    { id: "s3", username: "🦊🦊🦊🦊🦊🦊🦊🦊🦊🦊", avatar: "fox", profilePicture: "", status: "pending" },
+    { id: "s4", username: "J", avatar: "", profilePicture: "", status: "none" },
+    { id: "s5", username: "สมชาย ใจดี", avatar: "", profilePicture: "", status: "friends" },
+    { id: "s6", username: "محمد بن عبد الله", avatar: "", profilePicture: "", status: "none" },
+    { id: "s7", username: "MMMMMMMMMMMMMMMMMMMM", avatar: "", profilePicture: "", status: "friends" },
+  ],
+};
+
+function FriendsView() {
+  const [data, setData] = useState(params.get("data") || "demo");
+  const [fail, setFail] = useState(params.get("fail") === "1");
+  const [board, setBoard] = useState(FRIEND_FIXTURES[data]);
+  const failRef = React.useRef(fail);
+  failRef.current = fail;
+
+  // The page loads once on mount, so a new fixture remounts it (key below).
+  const answers = React.useRef({ board: [] });
+  answers.current.board = board;
+  // Installed during render, not in an effect: the page's own effects run
+  // first on mount and would otherwise fetch before the fixture is in place.
+  React.useMemo(() => {
+    const real = window.__realFetch || (window.__realFetch = window.fetch);
+    const json = (body, status = 200) =>
+      Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+    window.fetch = (url, opts = {}) => {
+      const u = String(url);
+      if (!u.includes("/api/friends")) return real(url, opts);
+      if (opts.method === "DELETE") {
+        if (failRef.current) return Promise.reject(new TypeError("Failed to fetch"));
+        const id = u.split("/").pop();
+        answers.current.board = answers.current.board.filter((r) => r.id !== id);
+        return json({ message: "Friend removed" });
+      }
+      if (u.includes("/comparison")) return json({ through: "2026-12-06", leaderboard: answers.current.board });
+      if (u.includes("/search")) return json(FRIEND_SEARCH[data] || FRIEND_SEARCH.demo);
+      if (u.includes("/requests")) {
+        return json(data === "worst" ? [{ id: "r1", username: "MMMMMMMMMMMMMMMMMMMM", avatar: "", profilePicture: "" }] : data === "demo" ? [{ id: "r2", username: "jaymes", avatar: "", profilePicture: "" }] : []);
+      }
+      return json([]);
+    };
+  }, [data]);
+
+  const pick = (next) => {
+    setData(next);
+    setBoard(FRIEND_FIXTURES[next]);
+    const url = new URL(window.location.href);
+    url.searchParams.set("data", next);
+    window.history.replaceState(null, "", url);
+  };
+
+  const SEGMENTS = [["demo", "Demo data"], ["worst", "Worst case"], ["empty", "Empty"], ["one", "One"], ["many", "1,000 rows"]];
   return (
-    <div className="mx-auto w-full max-w-app px-4 pt-6">
-      <h1 className="text-title-lg">Friends</h1>
-      <p className="mt-1 text-[13px] text-ink-3">All-Time Savings Rate · up to 31 Jul 26</p>
-
-      <div className="relative mt-4">
-        <_search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
-        <Input placeholder="Find someone by username" className="pl-10" readOnly />
+    <>
+      <ToastProvider>
+        <FriendsPage key={data} />
+      </ToastProvider>
+      <div
+        style={{
+          position: "fixed", bottom: 8, left: "50%", transform: "translateX(-50%)", zIndex: 9999,
+          display: "flex", gap: 2, padding: 2, borderRadius: 8, background: "#d4d4d8",
+          font: "12px system-ui", maxWidth: "98vw", flexWrap: "wrap", justifyContent: "center",
+        }}
+      >
+        {SEGMENTS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => pick(key)}
+            style={{ padding: "4px 8px", borderRadius: 6, border: 0, color: "#111", background: data === key ? "#fff" : "transparent" }}
+          >
+            {label}
+          </button>
+        ))}
+        <label style={{ padding: "4px 8px", color: "#111" }}>
+          <input type="checkbox" checked={fail} onChange={(e) => setFail(e.target.checked)} /> Removal fails
+        </label>
       </div>
-
-      <section className="mt-6">
-        <h2 className="mb-2.5 px-0.5 text-overline text-ink-3">Requests · 2</h2>
-        <div className="overflow-hidden rounded-lg border border-hairline bg-surface shadow-card [&>*+*]:border-t [&>*+*]:border-hairline">
-          {["jaymes", "aaron"].map((n) => (
-            <div key={n} className="flex items-center gap-3 px-4 py-[13px]">
-              <Avatar user={{ username: n }} className="h-[34px] w-[34px]" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-medium tracking-[-0.01em]">{n}</span>
-                <span className="mt-0.5 block truncate text-meta text-ink-3">Wants to compare</span>
-              </span>
-              <span className="flex shrink-0 gap-1.5">
-                <button className="flex h-[30px] items-center rounded-[9px] border border-hairline-strong px-2.5 text-[12.5px] font-medium text-ink-2">Decline</button>
-                <button className="flex h-[30px] items-center rounded-[9px] bg-ink px-2.5 text-[12.5px] font-semibold text-surface">Accept</button>
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="mt-6">
-        <h2 className="mb-2.5 px-0.5 text-overline text-ink-3">Leaderboard</h2>
-        <ul className="-mx-4 border-y border-hairline bg-surface [&>*+*]:border-t [&>*+*]:border-hairline">
-          {board.map(([n, pct, me], i) => (
-            <li key={n} className={`flex items-center gap-3 px-4 py-[13px] ${me ? "bg-surface-2" : ""}`}>
-              <span className={`num w-4 shrink-0 text-center text-[12.5px] ${i < 3 ? "font-semibold text-ink-2" : "font-medium text-ink-3"}`}>{i + 1}</span>
-              <Avatar user={{ username: n }} className="h-[34px] w-[34px]" />
-              <span className="min-w-0 flex-1 truncate text-[15px] font-medium tracking-[-0.01em]">
-                {n}
-                {me && <span className="ml-1.5 text-[11px] font-medium text-ink-3">You</span>}
-              </span>
-              <span className="num shrink-0 text-[15px] font-medium text-positive">{pct}%</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </div>
+    </>
   );
 }
 

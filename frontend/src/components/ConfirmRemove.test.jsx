@@ -118,3 +118,19 @@ describe("focus after a confirmed removal takes the row away", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close dialog" }));
   });
 });
+
+// It is a control, not content: a long press must not select its label or open
+// the callout, and a tap must not wait for a double-tap zoom.
+describe("on a phone", () => {
+  it("never selects its label and fires taps at once, armed or not", async () => {
+    const user = userEvent.setup();
+    render(<Harness onConfirm={() => {}} />);
+    const check = () =>
+      screen.getAllByRole("button").forEach((b) =>
+        expect(b).toHaveClass("touch-manipulation", "select-none")
+      );
+    check();
+    await user.click(screen.getByRole("button", { name: "Remove Trust" }));
+    check();
+  });
+});
