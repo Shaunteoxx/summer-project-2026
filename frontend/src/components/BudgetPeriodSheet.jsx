@@ -634,7 +634,7 @@ function ModeTab({ active, disabled, onClick, label, tour }) {
       disabled={disabled}
       aria-pressed={active}
       data-tour={tour}
-      className={`${SEGMENT} px-1 py-1.5 disabled:opacity-60 ${
+      className={`${SEGMENT} px-0.5 py-1.5 disabled:opacity-60 ${
         active
           ? "font-semibold text-ink"
           : "font-medium text-ink-3 hover:text-ink-2 active:opacity-60"

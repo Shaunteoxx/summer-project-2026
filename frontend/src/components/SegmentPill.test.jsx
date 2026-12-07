@@ -56,4 +56,14 @@ describe("a segment at large text", () => {
     expect(label).toHaveClass("line-clamp-2");
     expect(label.className).toMatch(/overflow-wrap:anywhere|break-words/);
   });
+
+  it("breaks a too-long word at a syllable where it can, like the category tiles", () => {
+    const { getByText } = render(<SegmentLabel>Expenses</SegmentLabel>);
+    expect(getByText("Expenses")).toHaveClass("hyphens-auto", "break-words");
+  });
+
+  it("is a control: its label can't be selected and a tap isn't delayed", () => {
+    expect(SEGMENT).toMatch(/\bselect-none\b/);
+    expect(SEGMENT).toMatch(/\btouch-manipulation\b/);
+  });
 });

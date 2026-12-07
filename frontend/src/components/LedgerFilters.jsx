@@ -113,7 +113,7 @@ export default function LedgerFilters({
             aria-pressed={filter === f.value}
             // 44px at least, and taller when a label wraps; the shared
             // highlight just fills whatever the control is.
-            className={`${SEGMENT} flex-1 px-1 ${
+            className={`${SEGMENT} flex-1 px-0.5 ${
               filter === f.value
                 ? "text-foreground"
                 : "font-medium text-ink-3 hover:text-ink-2 active:opacity-60"

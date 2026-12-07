@@ -86,7 +86,7 @@ export default function Navbar() {
             className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-sm text-left text-[15px] font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <BrandMark size={22} />
-            <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">Broke No More</span>
+            <span className="line-clamp-2 min-w-0 hyphens-auto break-words">Broke No More</span>
           </button>
 
           <div className="-mr-2 flex shrink-0 items-center gap-1">
