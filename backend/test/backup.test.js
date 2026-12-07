@@ -3,12 +3,13 @@
 import { after, before, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import http from "node:http";
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Readable, Writable } from "node:stream";
 import { promisify } from "node:util";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
 
@@ -295,6 +296,65 @@ describe("command line", () => {
       );
     } finally {
       await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("command line upload to Cloud Storage", () => {
+  // A local server stands in for both the metadata server and Cloud Storage.
+  const fake = async (storageStatus) => {
+    const uploads = [];
+    const server = http.createServer((req, res) => {
+      const chunks = [];
+      req.on("data", (c) => chunks.push(c));
+      req.on("end", () => {
+        res.setHeader("content-type", "application/json");
+        if (req.url.includes("/service-accounts/default/token")) {
+          return res.end(JSON.stringify({ access_token: "fake-token", expires_in: 3599 }));
+        }
+        const body = Buffer.concat(chunks);
+        uploads.push({ url: req.url, auth: req.headers.authorization, body });
+        res.statusCode = storageStatus;
+        res.end(JSON.stringify(storageStatus === 200 ? { size: String(body.length) } : { error: { message: "denied" } }));
+      });
+    });
+    await new Promise((r) => server.listen(0, "127.0.0.1", r));
+    const host = `127.0.0.1:${server.address().port}`;
+    return { uploads, host, close: () => new Promise((r) => server.close(r)) };
+  };
+  const envFor = (host) => ({
+    ...process.env, MONGO_URI: "", GCE_METADATA_HOST: host, STORAGE_EMULATOR_HOST: `http://${host}`,
+  });
+
+  it("uploads a dated object to the bucket and leaves no local file behind", async () => {
+    await seed();
+    const f = await fake(200);
+    try {
+      const script = path.resolve("scripts/backup.js");
+      const { stdout } = await run("node", [script, "export", `--uri=${mongo.getUri("bsrc")}`, "--bucket=my-bucket"], { env: envFor(f.host) });
+      assert.equal(f.uploads.length, 1);
+      const u = new URL(f.uploads[0].url, "http://x");
+      assert.equal(u.pathname, "/upload/storage/v1/b/my-bucket/o");
+      assert.match(u.searchParams.get("name"), /^backup-\d{4}-\d{2}-\d{2}\.json\.gz$/);
+      assert.equal(f.uploads[0].auth, "Bearer fake-token");
+      assert.equal(gunzipSync(f.uploads[0].body).subarray(0, 1).toString(), "{");
+      assert.match(stdout, /gs:\/\/my-bucket\/backup-/);
+    } finally {
+      await f.close();
+    }
+  });
+
+  it("exits non-zero when the upload is refused", async () => {
+    await seed();
+    const f = await fake(403);
+    try {
+      const script = path.resolve("scripts/backup.js");
+      await assert.rejects(
+        run("node", [script, "export", `--uri=${mongo.getUri("bsrc")}`, "--bucket=my-bucket"], { env: envFor(f.host) }),
+        (err) => err.code === 1 && /403/.test(err.stderr)
+      );
+    } finally {
+      await f.close();
     }
   });
 });

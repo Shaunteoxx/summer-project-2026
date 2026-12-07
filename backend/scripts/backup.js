@@ -1,14 +1,20 @@
 import "dotenv/config";
 import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, rename, rm, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, rm, stat } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import mongoose from "mongoose";
+import { metadataToken, uploadObject } from "../lib/gcsUpload.js";
 import { backupFileName, exportDatabase, restoreDatabase } from "../lib/backup.js";
 
 // CLI for lib/backup.js. The nightly job runs `export`; the restore drill runs
 // `restore`. Neither touches any database but the one it is pointed at.
 //   node scripts/backup.js export [--out=DIR_OR_FILE] [--uri=MONGO_URI]
 //       writes backup-YYYY-MM-DD.json.gz (UTC date) into DIR (default ./backups)
+//   node scripts/backup.js export --bucket=NAME [--uri=MONGO_URI]
+//       (or BACKUP_BUCKET=NAME) exports to a temp file, uploads it to that
+//       Cloud Storage bucket as the dated name using the job's own token, then
+//       deletes the temp file. Any failure exits 1, so the Cloud Run job fails.
 //   node scripts/backup.js restore FILE [--uri=MONGO_URI]
 //       reads FILE into the database, which must be empty
 // --uri defaults to MONGO_URI. Restore refuses a database that holds data.
@@ -42,7 +48,9 @@ try {
   const db = mongoose.connection.db;
 
   if (command === "export") {
-    const out = typeof args.out === "string" ? args.out : "backups";
+    const bucket = typeof args.bucket === "string" ? args.bucket : process.env.BACKUP_BUCKET;
+    const tempDir = bucket ? await mkdtemp(path.join(os.tmpdir(), "backup-")) : null;
+    const out = tempDir ?? (typeof args.out === "string" ? args.out : "backups");
     const isFile = /\.gz$/.test(out);
     const file = isFile ? out : path.join(out, backupFileName());
     await mkdir(path.dirname(file), { recursive: true });
@@ -54,9 +62,16 @@ try {
       await rename(partial, file);
       console.log(`Exported ${report.documents} documents from ${Object.keys(report.collections).length} collections to ${file} (${(await stat(file)).size} bytes)`);
       console.dir(report.collections);
+      if (bucket) {
+        const name = path.basename(file);
+        await uploadObject({ bucket, name, body: await readFile(file), token: await metadataToken() });
+        console.log(`Uploaded gs://${bucket}/${name}`);
+      }
     } catch (err) {
       await rm(partial, { force: true });
       throw err;
+    } finally {
+      if (tempDir) await rm(tempDir, { recursive: true, force: true });
     }
   } else {
     const file = positional[0];
