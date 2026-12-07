@@ -116,3 +116,74 @@ describe("friend search photos (ADR 0044)", () => {
     assert.equal(list.body[0].profilePicture, PHOTO);
   });
 });
+
+describe("removing a friend (ADR 0044)", () => {
+  const remove = (me, id) => call(`/api/friends/${id}`, signToken(me), "DELETE");
+
+  it("takes each person out of the other's friends", async () => {
+    const them = await makeUser();
+    const me = await makeUser({ friends: [them._id] });
+    await User.updateOne({ _id: them._id }, { friends: [me._id] });
+    const res = await remove(me, them._id);
+    assert.equal(res.status, 200);
+    assert.deepEqual((await User.findById(me._id).lean()).friends, []);
+    assert.deepEqual((await User.findById(them._id).lean()).friends, []);
+  });
+
+  it("leaves neither on the other's leaderboard", async () => {
+    const them = await makeUser();
+    const other = await makeUser();
+    const me = await makeUser({ friends: [them._id, other._id] });
+    await User.updateOne({ _id: them._id }, { friends: [me._id] });
+    await remove(me, them._id);
+    const board = async (u) => {
+      const res = await call("/api/friends/comparison", signToken(u));
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      return res.body.leaderboard.map((r) => r.id);
+    };
+    assert.deepEqual((await board(me)).sort(), [String(me._id), String(other._id)].sort());
+    assert.deepEqual(await board(them), [String(them._id)]);
+  });
+
+  it("keeps everyone else's friendships", async () => {
+    const them = await makeUser();
+    const other = await makeUser();
+    const me = await makeUser({ friends: [them._id, other._id] });
+    await User.updateOne({ _id: other._id }, { friends: [me._id] });
+    await remove(me, them._id);
+    assert.deepEqual((await User.findById(me._id).lean()).friends.map(String), [String(other._id)]);
+    assert.deepEqual((await User.findById(other._id).lean()).friends.map(String), [String(me._id)]);
+  });
+
+  it("answers 404 for someone who isn't a friend", async () => {
+    const stranger = await makeUser();
+    const me = await makeUser();
+    assert.equal((await remove(me, stranger._id)).status, 404);
+  });
+
+  it("answers 404 for a second removal and for a malformed id", async () => {
+    const them = await makeUser();
+    const me = await makeUser({ friends: [them._id] });
+    assert.equal((await remove(me, them._id)).status, 200);
+    assert.equal((await remove(me, them._id)).status, 404);
+    assert.equal((await remove(me, "not-an-id")).status, 404);
+  });
+
+  it("still removes a friend whose account is gone", async () => {
+    const ghost = new mongoose.Types.ObjectId();
+    const me = await makeUser({ friends: [ghost] });
+    assert.equal((await remove(me, ghost)).status, 200);
+    assert.deepEqual((await User.findById(me._id).lean()).friends, []);
+  });
+
+  it("is closed to a demo (ADR 0006)", async () => {
+    const them = await makeUser();
+    const demo = await makeUser({ isDemo: true, friends: [them._id] });
+    assert.equal((await remove(demo, them._id)).status, 403);
+    assert.equal((await User.findById(demo._id).lean()).friends.length, 1);
+  });
+
+  it("needs a signed-in user", async () => {
+    assert.equal((await call(`/api/friends/${new mongoose.Types.ObjectId()}`, null, "DELETE")).status, 401);
+  });
+});

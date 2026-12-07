@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import User from "../models/User.js";
 import { isNonText, resolveClientToday, ymd } from "../lib/validation.js";
 import { loadPeriodContext } from "../lib/periodContext.js";
@@ -128,6 +129,29 @@ export async function declineRequest(req, res) {
   me.friendRequests = me.friendRequests.filter((r) => !r.equals(requesterId));
   await me.save();
   res.json({ message: "Friend request declined" });
+}
+
+/**
+ * DELETE /api/friends/:id -> end a friendship from both sides, so neither is on
+ * the other's board and neither sees the other's rate (ADR 0044: withdrawing
+ * from sharing without deleting the account). 404 if they aren't a friend.
+ */
+export async function removeFriend(req, res) {
+  const friendId = req.params.id;
+  if (!mongoose.isValidObjectId(friendId)) {
+    return res.status(404).json({ message: "Not a friend" });
+  }
+
+  // One conditional update, so a double tap removes once and the second 404s.
+  const removed = await User.findOneAndUpdate(
+    { _id: req.user._id, friends: friendId },
+    { $pull: { friends: friendId } },
+    { new: true }
+  );
+  if (!removed) return res.status(404).json({ message: "Not a friend" });
+
+  await User.updateOne({ _id: friendId }, { $pull: { friends: req.user._id } });
+  res.json({ message: "Friend removed" });
 }
 
 /** GET /api/friends -> list of friends. */

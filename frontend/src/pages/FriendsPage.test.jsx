@@ -15,6 +15,8 @@ vi.mock("@/lib/utils", async (importOriginal) => ({
 const fetchRequests = vi.fn();
 const fetchComparison = vi.fn();
 const searchUsers = vi.fn();
+const removeFriend = vi.fn();
+const toastError = vi.fn();
 vi.mock("@/api/endpoints", () => ({
   fetchRequests: (...a) => fetchRequests(...a),
   fetchComparison: (...a) => fetchComparison(...a),
@@ -22,10 +24,11 @@ vi.mock("@/api/endpoints", () => ({
   sendFriendRequest: vi.fn(),
   acceptFriendRequest: vi.fn(),
   declineFriendRequest: vi.fn(),
+  removeFriend: (...a) => removeFriend(...a),
 }));
 
 vi.mock("@/hooks/useToast", () => ({
-  useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }),
+  useToast: () => ({ success: vi.fn(), error: (...a) => toastError(...a), info: vi.fn() }),
 }));
 vi.mock("@/hooks/useDemoGuard", () => ({ useDemoGuard: () => () => false }));
 import FriendsPage from "@/pages/FriendsPage";
@@ -45,6 +48,8 @@ beforeEach(() => {
   fetchRequests.mockReset();
   fetchComparison.mockReset();
   searchUsers.mockReset();
+  removeFriend.mockReset();
+  toastError.mockReset();
   // jsdom has no layout, so scrollIntoView isn't implemented on elements.
   Element.prototype.scrollIntoView = vi.fn();
 });
@@ -226,5 +231,69 @@ describe("search results for people who aren't friends yet", () => {
     await search([{ id: "u9", username: "zedcat", profilePicture: "", avatar: "cat", status: "none" }]);
     const row = screen.getByText("zedcat").closest("li");
     expect(row.querySelector("img")).toHaveAttribute("alt", "zedcat's avatar");
+  });
+});
+
+// ADR 0044: a friendship can be withdrawn from the friend's row. Two taps, as
+// every removal in the app: the bin arms it, "Remove" commits, the cross backs
+// out. The row goes at once; a failed request puts it back with a toast.
+describe("removing a friend", () => {
+  const arm = async (user) => {
+    await show([me, mate]);
+    await user.click(screen.getByRole("button", { name: "Remove alex as a friend" }));
+  };
+
+  it("offers no removal on your own row", async () => {
+    await show([me, mate]);
+    expect(screen.getAllByRole("button", { name: /as a friend/ })).toHaveLength(1);
+  });
+
+  it("asks first, and the cross keeps the friend", async () => {
+    const user = userEvent.setup();
+    await arm(user);
+    expect(removeFriend).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Keep alex as a friend" }));
+    expect(removeFriend).not.toHaveBeenCalled();
+    expect(screen.getByText("alex")).toBeInTheDocument();
+  });
+
+  it("takes the row off the board and calls the API once confirmed", async () => {
+    const user = userEvent.setup();
+    removeFriend.mockResolvedValue({});
+    await arm(user);
+    await user.click(screen.getByRole("button", { name: "Yes, remove alex as a friend" }));
+    expect(removeFriend).toHaveBeenCalledWith("u2");
+    expect(screen.queryByText("alex")).not.toBeInTheDocument();
+    // Nobody left but you: the no-friends card takes the board's place.
+    expect(await screen.findByText("Your Savings Rate So Far")).toBeInTheDocument();
+  });
+
+  it("puts the row back in its place with a toast when the request fails", async () => {
+    const user = userEvent.setup();
+    const third = { id: "u3", username: "bo", percentageSaved: 10 };
+    let reject;
+    removeFriend.mockReturnValue(new Promise((_, r) => (reject = r)));
+    fetchRequests.mockResolvedValue([]);
+    fetchComparison.mockResolvedValue({ through: null, leaderboard: [me, mate, third] });
+    render(<FriendsPage />);
+    await screen.findByText("31%");
+    await user.click(screen.getByRole("button", { name: "Remove alex as a friend" }));
+    await user.click(screen.getByRole("button", { name: "Yes, remove alex as a friend" }));
+    expect(screen.queryByText("alex")).not.toBeInTheDocument();
+    await act(async () => reject(new Error("Network Error")));
+    const rows = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(rows[1]).toContain("alex");
+    expect(rows[2]).toContain("bo");
+    expect(toastError).toHaveBeenCalledWith(expect.stringMatching(/couldn.t remove/i));
+  });
+
+  it("treats a 404 as already removed", async () => {
+    const user = userEvent.setup();
+    removeFriend.mockRejectedValue({ response: { status: 404 } });
+    await arm(user);
+    await user.click(screen.getByRole("button", { name: "Yes, remove alex as a friend" }));
+    await act(async () => {});
+    expect(screen.queryByText("alex")).not.toBeInTheDocument();
+    expect(toastError).not.toHaveBeenCalled();
   });
 });
