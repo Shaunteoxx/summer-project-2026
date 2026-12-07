@@ -313,6 +313,36 @@ describe("the pace bar", () => {
     expect(shown).toBe("47.84px");
   });
 
+  // Ticket 123 (ADR 0041): the held overline takes the room the ordinary one
+  // does, unseen, so it wraps where the loaded one wraps. Its words are drawn
+  // by CSS from an attribute, so nothing reads them and none can be found.
+  it("holds the overline's words unseen while loading", async () => {
+    fetchHomeStats.mockResolvedValue(stats);
+    fetchTransactions.mockReturnValue(new Promise(() => {}));
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+    const held = document.querySelector('[data-line="overline"]');
+    expect(held).toHaveAttribute("aria-hidden", "true");
+    expect(held.querySelector("[data-hold]")).toHaveAttribute("data-hold", "Left to Spend This Month");
+    expect(screen.queryByText(/left to spend this/i)).not.toBeInTheDocument();
+  });
+
+  it("holds 'This Period' in a period that isn't a month", async () => {
+    mockPeriod = { ...mockPeriod, mode: "days", noun: "period" };
+    fetchHomeStats.mockResolvedValue(stats);
+    fetchTransactions.mockReturnValue(new Promise(() => {}));
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+    const held = document.querySelector('[data-line="overline"] [data-hold]');
+    expect(held).toHaveAttribute("data-hold", "Left to Spend This Period");
+  });
+
   it("lets the strip's figures break rather than leave the screen", async () => {
     await show();
     const strip = screen.getByText("Out").nextElementSibling;
