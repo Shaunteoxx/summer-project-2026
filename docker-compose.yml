@@ -3,8 +3,11 @@ services:
   mongo:
     image: mongo:7
     command: ["mongod", "--quiet", "--logpath", "/dev/null"]
+    # This machine only: Mongo here has no password, so anyone on the same
+    # Wi-Fi could otherwise read and write it. The backend container reaches it
+    # over the compose network, which this doesn't affect.
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     volumes:
       - mongo_data:/data/db
     healthcheck:
