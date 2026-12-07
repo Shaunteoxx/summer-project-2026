@@ -835,9 +835,10 @@ function HeroFigure({ loading, amount, overspent }) {
   const scale = useTextScale(probe);
   const style = {
     fontSize: heroFontSize(loading ? 0 : amount, scale),
-    // At large text the figure's size follows its length, which isn't known
-    // while loading: the line keeps one height so nothing moves (ticket 94).
-    minHeight: scale > 1 ? `${(HERO_LINE * scale).toFixed(2)}px` : undefined,
+    // The figure's size follows its length, which isn't known while loading:
+    // the line keeps its full height at every text size, so nothing moves
+    // (tickets 94, 124; ADR 0041).
+    minHeight: `${(HERO_LINE * scale).toFixed(2)}px`,
   };
   return (
     <>

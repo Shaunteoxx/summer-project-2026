@@ -296,6 +296,23 @@ describe("the pace bar", () => {
     expect(shown).toBe("95.68px");
   });
 
+  // Ticket 124 (ADR 0041): the same at normal text. A $1,000,000,000.00 figure
+  // steps down to a 28px size, but its line keeps the full 46px line's height.
+  it("holds the hero's line at normal text, whatever size the figure lands at", async () => {
+    fetchHomeStats.mockResolvedValue({ ...stats, leftToSpend: 1000000000 });
+    fetchTransactions.mockResolvedValue([entry]);
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+    const held = document.querySelector('[data-line="figure"]').style.minHeight;
+    await screen.findByText(/left to spend this/i);
+    const shown = document.querySelector('[data-line="figure"]').style.minHeight;
+    expect(held).toBe("47.84px");
+    expect(shown).toBe("47.84px");
+  });
+
   it("lets the strip's figures break rather than leave the screen", async () => {
     await show();
     const strip = screen.getByText("Out").nextElementSibling;
