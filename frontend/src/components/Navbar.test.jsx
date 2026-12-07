@@ -154,3 +154,21 @@ describe("the header's height, for scroll clearance (K1)", () => {
     spy.mockRestore();
   });
 });
+
+// Ticket 122 (ADR 0041): at 200% text the wordmark wraps to two lines, so the
+// bar grows to hold it rather than holding a fixed 52px and cutting it.
+describe("the bar at large text", () => {
+  it("grows from 52px instead of holding a fixed height", () => {
+    show();
+    const bar = screen.getByRole("banner").firstElementChild;
+    expect(bar.className).toMatch(/\bmin-h-\[52px\]/);
+    expect(bar.className).not.toMatch(/(^|\s)h-\[52px\]/);
+  });
+
+  it("lets the wordmark wrap to two lines then end in an ellipsis, and keeps the avatar target 44px", () => {
+    show();
+    expect(screen.getByText("Broke No More")).toHaveClass("line-clamp-2");
+    const avatar = screen.getByRole("button", { name: "Your profile" });
+    expect(avatar).toHaveClass("h-11", "w-11", "shrink-0");
+  });
+});

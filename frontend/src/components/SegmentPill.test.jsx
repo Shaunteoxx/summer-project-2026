@@ -4,7 +4,7 @@
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 
-import SegmentPill from "@/components/SegmentPill";
+import SegmentPill, { SEGMENT, SegmentLabel } from "@/components/SegmentPill";
 
 const face = () => document.querySelector("span[aria-hidden] > span");
 const pill = (index, glass = true) => <SegmentPill index={index} count={2} glass={glass} />;
@@ -34,5 +34,26 @@ describe("SegmentPill", () => {
   it("draws nothing when no segment is selected", () => {
     render(pill(-1));
     expect(face()).toBeNull();
+  });
+});
+
+// At 200% text a segment's label gets taller and wider than the room it was
+// drawn for (ADR 0041, ticket 122). jsdom has no layout, so this pins the
+// rules that make a segment grow instead of overflow; the real app shows them.
+describe("a segment at large text", () => {
+  it("grows from 44px instead of holding a fixed height", () => {
+    expect(SEGMENT).toMatch(/\bmin-h-11\b/);
+    expect(SEGMENT).not.toMatch(/(^|\s)h-/);
+  });
+
+  it("can shrink below its label, so equal columns stay equal under the pill", () => {
+    expect(SEGMENT).toMatch(/\bmin-w-0\b/);
+  });
+
+  it("wraps its label to two lines, then ends in an ellipsis, even in one long word", () => {
+    const { getByText } = render(<SegmentLabel>Expenses</SegmentLabel>);
+    const label = getByText("Expenses");
+    expect(label).toHaveClass("line-clamp-2");
+    expect(label.className).toMatch(/overflow-wrap:anywhere|break-words/);
   });
 });

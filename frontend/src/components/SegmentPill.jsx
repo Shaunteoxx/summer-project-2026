@@ -26,6 +26,25 @@ import { cn } from "@/lib/utils";
  * A transform transition can't hold anything open, and the global
  * prefers-reduced-motion rule already stills it.
  */
+/**
+ * What every segment of a segmented control shares (ADR 0041, ticket 122). A
+ * segment is at least 44px tall and grows with its label, so at 200% text it
+ * holds a label that wraps to two lines; its siblings stretch to match and the
+ * pill, which fills the control, covers it exactly. `min-w-0` lets flex
+ * segments stay equal when a label is wider than its share. Add the colours
+ * and any horizontal padding at the call site.
+ */
+export const SEGMENT =
+  "relative flex min-h-11 min-w-0 items-center justify-center rounded-[9px] text-center text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/**
+ * A segment's label: two lines at most, then an ellipsis (ADR 0035). A single
+ * long word breaks rather than leave its segment.
+ */
+export function SegmentLabel({ children, className }) {
+  return <span className={cn("line-clamp-2 min-w-0 [overflow-wrap:anywhere]", className)}>{children}</span>;
+}
+
 export default function SegmentPill({ index, count, inset = 3, gap = 2, glass = false, className }) {
   // How many times the pill has moved since it first drew, kept the way React
   // recommends for responding to a prop change during render. The glass trip

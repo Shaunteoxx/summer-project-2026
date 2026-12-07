@@ -1,6 +1,6 @@
 import { Search, Wallet, X } from "lucide-react";
 
-import SegmentPill from "@/components/SegmentPill";
+import SegmentPill, { SEGMENT, SegmentLabel } from "@/components/SegmentPill";
 
 export const FILTERS = [
   { value: "all", label: "All" },
@@ -111,15 +111,15 @@ export default function LedgerFilters({
             type="button"
             onClick={() => onFilter(f.value)}
             aria-pressed={filter === f.value}
-            // 44px from the pill's own height; the shared highlight just
-            // fills whatever the control is.
-            className={`relative h-11 flex-1 rounded-[9px] px-3 text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            // 44px at least, and taller when a label wraps; the shared
+            // highlight just fills whatever the control is.
+            className={`${SEGMENT} flex-1 px-1 ${
               filter === f.value
                 ? "text-foreground"
                 : "font-medium text-ink-3 hover:text-ink-2 active:opacity-60"
             }`}
           >
-            {f.label}
+            <SegmentLabel>{f.label}</SegmentLabel>
           </button>
         ))}
       </div>

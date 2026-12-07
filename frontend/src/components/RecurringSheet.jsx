@@ -11,7 +11,7 @@ import {
 
 import AmountCalculator from "@/components/AmountCalculator";
 import BottomSheet from "@/components/BottomSheet";
-import SegmentPill from "@/components/SegmentPill";
+import SegmentPill, { SEGMENT, SegmentLabel } from "@/components/SegmentPill";
 import ConfirmRemove from "@/components/ConfirmRemove";
 import {
   AccountOptions,
@@ -394,13 +394,13 @@ export default function RecurringSheet({ open, onClose, rules, onAdd, onUpdate, 
                     setDayPickerOpen(false);
                   }}
                   aria-pressed={form.frequency === opt.value}
-                  className={`relative min-h-11 rounded-[9px] text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  className={`${SEGMENT} ${
                     form.frequency === opt.value
                       ? "font-semibold text-ink"
                       : "font-medium text-ink-3 hover:text-ink-2 active:opacity-60"
                   }`}
                 >
-                  {opt.label}
+                  <SegmentLabel>{opt.label}</SegmentLabel>
                 </button>
               ))}
             </div>

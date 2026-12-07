@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import BottomSheet from "@/components/BottomSheet";
-import SegmentPill from "@/components/SegmentPill";
+import SegmentPill, { SEGMENT, SegmentLabel } from "@/components/SegmentPill";
 import ConfirmRemove from "@/components/ConfirmRemove";
 import FieldError from "@/components/FieldError";
 import { Button } from "@/components/ui/button";
@@ -105,13 +105,13 @@ export default function CategoriesSheet({ open, onClose }) {
                 setConfirmId(null);
                 setError("");
               }}
-              className={`relative min-h-11 rounded-[9px] text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`${SEGMENT} ${
                 type === opt.value
                   ? "font-semibold text-ink"
                   : "font-medium text-ink-3 hover:text-ink-2 active:opacity-60"
               }`}
             >
-              {opt.label}
+              <SegmentLabel>{opt.label}</SegmentLabel>
             </button>
           ))}
         </div>

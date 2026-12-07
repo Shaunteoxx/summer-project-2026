@@ -659,9 +659,9 @@ export function LensTab({ active, onClick, label, hint }) {
           : "text-ink-3 hover:text-ink-2 active:opacity-60"
       }`}
     >
-      <span className="block text-[13px]">{label}</span>
+      <span className="line-clamp-2 block text-[13px] [overflow-wrap:anywhere]">{label}</span>
       {/* ink-3 on the dark selected pill is 4.30:1, so it steps up there. */}
-      <span className={`block text-[12px] ${active ? "text-ink-2" : "text-ink-3"}`}>{hint}</span>
+      <span className={`line-clamp-2 block text-[12px] [overflow-wrap:anywhere] ${active ? "text-ink-2" : "text-ink-3"}`}>{hint}</span>
     </button>
   );
 }

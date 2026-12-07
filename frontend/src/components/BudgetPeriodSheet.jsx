@@ -4,7 +4,7 @@ import { Trash2 } from "lucide-react";
 
 import BottomSheet from "@/components/BottomSheet";
 import FieldError from "@/components/FieldError";
-import SegmentPill from "@/components/SegmentPill";
+import SegmentPill, { SEGMENT, SegmentLabel } from "@/components/SegmentPill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -634,13 +634,13 @@ function ModeTab({ active, disabled, onClick, label, tour }) {
       disabled={disabled}
       aria-pressed={active}
       data-tour={tour}
-      className={`relative min-h-[44px] rounded-[9px] px-3 py-1.5 text-center text-[13px] transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+      className={`${SEGMENT} px-1 py-1.5 disabled:opacity-60 ${
         active
           ? "font-semibold text-ink"
           : "font-medium text-ink-3 hover:text-ink-2 active:opacity-60"
       }`}
     >
-      {label}
+      <SegmentLabel>{label}</SegmentLabel>
     </button>
   );
 }

@@ -80,21 +80,21 @@ export default function Navbar() {
   return (
     <>
       <header ref={headerRef} className="surface-blur sticky top-0 z-40 border-b border-hairline pt-safe">
-        <div className="mx-auto flex h-[52px] max-w-app items-center justify-between px-5">
+        <div className="mx-auto flex min-h-[52px] max-w-app items-center justify-between gap-2 px-5">
           <button
             onClick={() => navigate("/")}
-            className="flex min-h-[44px] items-center gap-2 rounded-sm text-[15px] font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-sm text-left text-[15px] font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <BrandMark size={22} />
-            Broke No More
+            <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">Broke No More</span>
           </button>
 
-          <div className="-mr-2 flex items-center gap-1">
+          <div className="-mr-2 flex shrink-0 items-center gap-1">
             <ThemeToggle />
             <button
               onClick={() => navigate("/more")}
               aria-label="Your profile"
-              className="grid h-11 w-11 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               {/* The avatar stays 28px; the button around it is 44 so the tap
                   target matches every other control in the bar. */}

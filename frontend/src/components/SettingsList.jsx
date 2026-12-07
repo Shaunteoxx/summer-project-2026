@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { ChevronRight } from "lucide-react";
 
-import SegmentPill from "@/components/SegmentPill";
+import SegmentPill, { SEGMENT, SegmentLabel } from "@/components/SegmentPill";
 import { Card } from "@/components/ui/card";
 import { CONTAINER, fitCss } from "@/lib/fit";
 import { cn } from "@/lib/utils";
@@ -161,12 +161,12 @@ export function Segmented({ label, options, value, onChange, className }) {
             aria-pressed={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              "relative min-h-[44px] rounded-[9px] px-3.5 text-[13px] transition-colors duration-base ease-out",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              SEGMENT,
+              "px-3.5",
               on ? "font-semibold text-ink" : "font-medium text-ink-3"
             )}
           >
-            {o.label}
+            <SegmentLabel>{o.label}</SegmentLabel>
           </button>
         );
       })}

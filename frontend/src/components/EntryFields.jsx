@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Plus, Wallet, ChevronDown, Check, Tag } from "lucide-react";
 
 import FieldError from "@/components/FieldError";
-import SegmentPill from "@/components/SegmentPill";
+import SegmentPill, { SEGMENT, SegmentLabel } from "@/components/SegmentPill";
 import { Button } from "@/components/ui/button";
 import { FIELD, FIELD_BUTTON, FIELD_LABEL } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -49,13 +49,13 @@ export function EntryTypeToggle({ value, onChange }) {
           type="button"
           aria-pressed={value === opt.value}
           onClick={() => onChange(opt.value)}
-          className={`relative min-h-11 rounded-[9px] text-[13px] transition-colors duration-base ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          className={`${SEGMENT} ${
             value === opt.value
               ? "font-semibold text-ink"
               : "font-medium text-ink-3 hover:text-ink-2 active:opacity-60"
           }`}
         >
-          {opt.label}
+          <SegmentLabel>{opt.label}</SegmentLabel>
         </button>
       ))}
     </div>
