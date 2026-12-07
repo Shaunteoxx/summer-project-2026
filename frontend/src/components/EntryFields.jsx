@@ -271,7 +271,7 @@ export function CategoryPicker({ idPrefix, type, value, onChange, error, shake, 
         {useGrid ? (
           <>
           <div
-            className={`grid grid-cols-[repeat(auto-fill,minmax(max(calc((100%_-_16px)/5),calc(6em_-_20px)),1fr))] gap-x-1 gap-y-2 text-[12px] ${
+            className={`grid grid-cols-[repeat(auto-fill,minmax(max(calc((100%_-_20px)/5),clamp(0px,calc((1em_-_12px)*1000),calc(6em_-_20px))),1fr))] gap-x-1 gap-y-2 text-[12px] ${
               error ? "rounded-sm ring-2 ring-negative ring-offset-4 ring-offset-surface" : ""
             }`}
           >

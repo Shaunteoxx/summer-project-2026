@@ -118,11 +118,13 @@ describe("CategoryPicker grid at large text", () => {
   it("has at most five columns, and fewer once the text outgrows them", () => {
     mockCategories = EXPENSE_CATEGORIES;
     show("");
-    // em is the tile's own 12px, so the narrowest column grows with the text:
-    // 52px at normal size (under a fifth of a 320px phone's grid), 124px at 200%.
+    // Ticket 127. At normal size the narrowest column is a fifth of the row less
+    // 4px of air (so five hold at any width, with room to spare, not by the
+    // browser rounding). em is the tile's own 12px: the floor is 0 until the
+    // text is bigger than that, then 6em - 20px, i.e. 124px at 200%.
     expect(grid()).toHaveClass(
       "text-[12px]",
-      "grid-cols-[repeat(auto-fill,minmax(max(calc((100%_-_16px)/5),calc(6em_-_20px)),1fr))]"
+      "grid-cols-[repeat(auto-fill,minmax(max(calc((100%_-_20px)/5),clamp(0px,calc((1em_-_12px)*1000),calc(6em_-_20px))),1fr))]"
     );
   });
 
