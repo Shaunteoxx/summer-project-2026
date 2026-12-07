@@ -44,7 +44,13 @@ function readCookie(req, name) {
     .split(";")
     .map((part) => part.trim().split("="))
     .find(([key]) => key === name);
-  return entry ? decodeURIComponent(entry.slice(1).join("=")) : null;
+  if (!entry) return null;
+  try {
+    return decodeURIComponent(entry.slice(1).join("="));
+  } catch {
+    // Not percent-encoding we wrote: treat it as no cookie at all.
+    return null;
+  }
 }
 
 // The state is a random part and the app's nonce, joined by a "." that neither
