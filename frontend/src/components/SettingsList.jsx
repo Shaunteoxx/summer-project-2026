@@ -43,15 +43,17 @@ export function Section({ label, children }) {
  * own line, so "Appearance" is never squeezed or broken mid-word.
  *
  * Renders as a button only when it does something — a static row shouldn't be
- * in the tab order or announce itself as clickable.
+ * in the tab order or announce itself as clickable. With `href` it's a link
+ * instead, for a row that leaves the app (Send Feedback's mailto:).
  */
-export function Row({ icon: Icon, title, meta, value, onClick, chevron = true, style, ...rest }) {
-  const Tag = onClick ? "button" : "div";
+export function Row({ icon: Icon, title, meta, value, onClick, href, chevron = true, style, ...rest }) {
+  const Tag = href ? "a" : onClick ? "button" : "div";
+  const acts = Boolean(href || onClick);
   const floor = titleFloor(meta);
 
   return (
     <Tag
-      {...(onClick ? { onClick, type: "button" } : {})}
+      {...(href ? { href, onClick } : onClick ? { onClick, type: "button" } : {})}
       {...rest}
       // The row is what an amount in `value` is sized against (RowValue).
       style={{ ...CONTAINER, "--row-floor": `${floor}px`, ...style }}
@@ -59,7 +61,7 @@ export function Row({ icon: Icon, title, meta, value, onClick, chevron = true, s
         "flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-[13px] text-left",
         // `group` lets a SwitchTrack in `value` turn to glass while the row
         // is held; nothing else in a row keys off it.
-        onClick &&
+        acts &&
           "group transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       )}
     >
@@ -77,10 +79,10 @@ export function Row({ icon: Icon, title, meta, value, onClick, chevron = true, s
       {/* The value and the chevron travel together: when the value won't fit
           beside a readable title it drops to a line of its own, chevron and
           all, rather than squeezing the title (ADR 0035). */}
-      {(value || (chevron && onClick)) && (
+      {(value || (chevron && acts)) && (
         <span className="ml-auto flex shrink-0 items-center gap-3">
           {value}
-          {chevron && onClick && (
+          {chevron && acts && (
             <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-3" />
           )}
         </span>

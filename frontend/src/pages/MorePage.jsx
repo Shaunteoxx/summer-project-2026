@@ -19,6 +19,7 @@ import {
   ChevronRight,
   ShieldCheck,
   FileText,
+  MessageSquare,
 } from "lucide-react";
 
 import PageWrapper from "@/components/PageWrapper";
@@ -46,6 +47,7 @@ import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { isStandalone } from "@/lib/push";
+import { feedbackMailto } from "@/lib/feedback";
 import { haptic, hapticsEnabled, setHapticsEnabled } from "@/lib/haptics";
 import { appIcon, canChooseAppIcon } from "@/lib/appIcon";
 import { useTour, useTourContext } from "@/tour/TourProvider";
@@ -453,9 +455,13 @@ export default function MorePage() {
         />
       </Section>
 
-      {/* The legal pages, near Log Out (spec, *Legal pages*). Open to the demo
-          too: they're the same pages a visitor reads before signing in. */}
+      {/* Send Feedback and the legal pages, near Log Out (spec, *Send
+          Feedback* and *Legal pages*). Open to the demo too: feedback from a
+          demo is welcome, and the pages are the ones a visitor reads before
+          signing in. Send Feedback leaves the app for the email app, so it's a
+          plain mailto: link; with no email app set up the OS says so. */}
       <Section>
+        <Row icon={MessageSquare} title="Send Feedback" meta="Email a bug or an idea" href={feedbackMailto()} />
         <Row icon={ShieldCheck} title="Privacy Policy" onClick={() => navigate("/privacy")} />
         <Row icon={FileText} title="Terms of Use" onClick={() => navigate("/terms")} />
       </Section>
