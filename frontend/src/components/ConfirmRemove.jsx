@@ -4,11 +4,12 @@ import { Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * The remove control on every managed list — bank accounts, categories and
- * repeating entries — so deleting works the same way wherever you do it.
+ * The remove control on every managed list — friends, bank accounts,
+ * categories and repeating entries — so deleting works the same way wherever
+ * you do it.
  *
- * Two taps. The bin arms it; the row then shows a red "Remove" pill that
- * commits, beside a ✕ that backs out.
+ * Two taps. The grey bin arms it; the row then shows a red bin that commits,
+ * beside a ✕ that backs out.
  *
  * The three lists used to do this three ways: a bin that turned into a red ✓
  * and a ✕, the same pair behind a ✕ (so one glyph both started a delete and
@@ -16,6 +17,11 @@ import { cn } from "@/lib/utils";
  * confirm is a word because a lone tick beside a cross doesn't say which of
  * them deletes; the ✕ stays because an armed delete you can't step back from
  * is a trap.
+ *
+ * The confirm was the word "Remove" until it pushed a Friends row onto a
+ * second line on an iPhone (ADR 0045). It is a red bin now: the same 44px
+ * square as the ✕, so the armed row is no wider than two icons. A bin still
+ * can't be mistaken for "keep", so the reason the word was chosen holds.
  *
  * The parent owns which row is armed, so arming one disarms any other.
  */
@@ -84,14 +90,12 @@ export default function ConfirmRemove({ name, armed, onArm, onConfirm, onCancel,
         type="button"
         onClick={onConfirm}
         disabled={disabled}
-        // Contains the visible word, so voice control can say what it sees.
         aria-label={`Yes, remove ${name}`}
         className={cn(
-          "touch-manipulation select-none -my-1 flex h-11 items-center gap-1.5 rounded-sm bg-negative/[0.08] px-2.5 text-[12.5px] font-semibold text-negative transition-colors duration-base ease-out hover:bg-negative/[0.14] active:bg-negative/[0.2] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-negative"
+          "touch-manipulation select-none -my-1 flex h-11 w-11 items-center justify-center rounded-sm bg-negative/[0.08] text-negative transition-colors duration-base ease-out hover:bg-negative/[0.14] active:bg-negative/[0.2] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-negative"
         )}
       >
-        <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-        Remove
+        <Trash2 aria-hidden="true" className="h-4 w-4" />
       </button>
       <button
         ref={cancelRef}

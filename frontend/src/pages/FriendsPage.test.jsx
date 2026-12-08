@@ -237,7 +237,7 @@ describe("search results for people who aren't friends yet", () => {
 });
 
 // ADR 0044: a friendship can be withdrawn from the friend's row. Two taps, as
-// every removal in the app: the bin arms it, "Remove" commits, the cross backs
+// every removal in the app: the bin arms it, the red bin commits, the cross backs
 // out. The row goes at once; a failed request puts it back with a toast.
 describe("removing a friend", () => {
   const arm = async (user) => {
