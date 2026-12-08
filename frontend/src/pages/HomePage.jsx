@@ -22,6 +22,7 @@ import { HeldLine, Skeleton } from "@/components/ui/skeleton";
 import { fetchHomeStats, fetchTransactions } from "@/api/endpoints";
 import { useAuth } from "@/hooks/useAuth";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
+import { useAddEntry, useLedgerVersion, useOnLedgerChange } from "@/hooks/useAddEntry";
 import { useCategories } from "@/hooks/useCategories";
 import { formatMoney, localToday } from "@/lib/utils";
 import {
@@ -65,6 +66,9 @@ const RECENT_COUNT = 4;
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const { openAdd } = useAddEntry();
+  // Rises when the add sheet over this page saves an entry (ADR 0045 item 3).
+  const ledgerVersion = useLedgerVersion();
   const { user } = useAuth();
   const period = useBudgetPeriod();
   const { getCategory } = useCategories();
@@ -86,13 +90,19 @@ export default function HomePage() {
   // so without them the page could only show zeros, which says "you have no
   // money" to someone who is simply offline.
   const [statsFailed, setStatsFailed] = useState(false);
-  const loadStats = () => {
-    setStatsFailed(false);
-    setStatsLoading(true);
+  // `quiet` refreshes the figures in place, with no skeleton: an entry saved
+  // from the sheet over this page. A quiet failure keeps the figures shown.
+  const loadStats = (how) => {
+    const quiet = how === "quiet";
+    if (!quiet) {
+      setStatsFailed(false);
+      setStatsLoading(true);
+    }
     // The app started this request when it started, if it could (ticket 59).
     (takeEarly("homeStats") ?? fetchHomeStats(localToday()))
       .then(setStats)
       .catch((err) => {
+        if (quiet) return;
         setStats(null);
         setStatsFailed(failureReason(err));
       })
@@ -101,6 +111,7 @@ export default function HomePage() {
   useEffect(() => {
     loadStats();
   }, []);
+  useOnLedgerChange(() => loadStats("quiet"));
 
   // Recent entries come from the window the user is budgeting in, not from the
   // calendar month. Asking the list endpoint for no range means "this calendar
@@ -142,7 +153,7 @@ export default function HomePage() {
     return () => {
       superseded = true;
     };
-  }, [period.loading, period.failed, period.pending, listStart, listEnd]);
+  }, [period.loading, period.failed, period.pending, listStart, listEnd, ledgerVersion]);
 
   // The server resolves which period is active; a null one means days mode
   // with nothing running, and the hero becomes a prompt to start the next.
@@ -404,9 +415,7 @@ export default function HomePage() {
               action={
                 <Button
                   className="mt-[22px] w-auto px-5"
-                  onClick={() =>
-                    navigate("/transactions", { state: { openAdd: "income" } })
-                  }
+                  onClick={() => openAdd("income")}
                 >
                   <Plus aria-hidden="true" className="h-[17px] w-[17px]" />
                   Add Your First Entry
@@ -643,9 +652,7 @@ export default function HomePage() {
                     variant="outline"
                     size="sm"
                     className="h-11 w-auto px-3"
-                    onClick={() =>
-                      navigate("/transactions", { state: { openAdd: "income" } })
-                    }
+                    onClick={() => openAdd("income")}
                   >
                     Add Income
                   </Button>

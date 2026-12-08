@@ -5,7 +5,7 @@
 // it opens the add sheet on Income, where the dock's + starts on Expense. It
 // used to navigate to /transactions with no state, which dropped the reader
 // on the ledger with nothing open — a dead end dressed as an action.
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -22,6 +22,14 @@ vi.mock("@/api/endpoints", () => ({
   fetchStreak: (...a) => fetchStreak(...a),
 }));
 
+// The add sheet opens in place now (ADR 0045 item 3): the page asks the app's
+// sheet host rather than navigating to Transactions.
+const openAdd = vi.fn();
+vi.mock("@/hooks/useAddEntry", async (importOriginal) => ({
+  ...(await importOriginal()),
+  useAddEntry: () => ({ openAdd, openEdit: vi.fn() }),
+}));
+afterEach(() => openAdd.mockClear());
 const navigate = vi.fn();
 vi.mock("react-router-dom", async (importOriginal) => ({
   ...(await importOriginal()),
@@ -102,9 +110,8 @@ describe("with nothing logged", () => {
     );
     // The whole point: /transactions on its own opens nothing, and there is no
     // + button on this page to fall back to.
-    expect(navigate).toHaveBeenCalledWith("/transactions", {
-      state: { openAdd: "income" },
-    });
+    expect(openAdd).toHaveBeenCalledWith("income");
+    expect(navigate).not.toHaveBeenCalledWith("/transactions", expect.anything());
   });
 });
 
@@ -122,9 +129,8 @@ describe("with expenses but no income", () => {
     const user = userEvent.setup();
     await show({ periodExpenses: 148.2 });
     await user.click(await screen.findByRole("button", { name: /Add Income/ }));
-    expect(navigate).toHaveBeenCalledWith("/transactions", {
-      state: { openAdd: "income" },
-    });
+    expect(openAdd).toHaveBeenCalledWith("income");
+    expect(navigate).not.toHaveBeenCalledWith("/transactions", expect.anything());
   });
 });
 

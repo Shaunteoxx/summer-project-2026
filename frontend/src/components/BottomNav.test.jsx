@@ -1,12 +1,19 @@
 // The dock. What's worth pinning is what the glass can't show in a test DOM:
 // which tab it says you're on, and that the + is there on every page, since
 // the dock's width is what keeps the tabs from moving under your finger.
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 
 import BottomNav from "@/components/BottomNav";
+
+// The + opens the app's sheet host in place (ADR 0045 item 3).
+const openAdd = vi.fn();
+vi.mock("@/hooks/useAddEntry", async (importOriginal) => ({
+  ...(await importOriginal()),
+  useAddEntry: () => ({ openAdd, openEdit: vi.fn() }),
+}));
 
 function Where() {
   const { pathname, state } = useLocation();
@@ -69,6 +76,9 @@ describe("the add button", () => {
 
     await user.click(screen.getByRole("button", { name: "Add a transaction" }));
 
-    expect(screen.getByTestId("where")).toHaveTextContent("/transactions expense");
+    // Over the page you're on: no trip to /transactions first.
+    expect(openAdd).toHaveBeenCalledWith("expense");
+    expect(screen.getByTestId("where")).toHaveTextContent("/more");
+    expect(screen.getByTestId("where")).not.toHaveTextContent("/transactions");
   });
 });

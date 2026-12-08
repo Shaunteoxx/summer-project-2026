@@ -20,6 +20,14 @@ vi.mock("@/api/endpoints", () => ({
 
 const takeEarly = vi.fn();
 vi.mock("@/lib/earlyLoad", () => ({ takeEarly: (...a) => takeEarly(...a) }));
+// The add sheet opens in place now (ADR 0045 item 3): the page asks the app's
+// sheet host rather than navigating to Transactions.
+const openAdd = vi.fn();
+vi.mock("@/hooks/useAddEntry", async (importOriginal) => ({
+  ...(await importOriginal()),
+  useAddEntry: () => ({ openAdd, openEdit: vi.fn() }),
+}));
+afterEach(() => openAdd.mockClear());
 const navigate = vi.fn();
 vi.mock("react-router-dom", async (importOriginal) => ({
   ...(await importOriginal()),
@@ -186,9 +194,8 @@ describe("the pace bar", () => {
       const user = (await import("@testing-library/user-event")).default.setup();
       await overspend();
       await user.click(await screen.findByRole("button", { name: "Add Income" }));
-      expect(navigate).toHaveBeenCalledWith("/transactions", {
-        state: { openAdd: "income" },
-      });
+      expect(openAdd).toHaveBeenCalledWith("income");
+    expect(navigate).not.toHaveBeenCalledWith("/transactions", expect.anything());
     });
 
     it("sends 'Lower Target' to where the target is set", async () => {
@@ -523,9 +530,8 @@ describe("with nothing logged yet", () => {
     await showEmpty();
 
     await user.click(screen.getByRole("button", { name: /Add Your First Entry/ }));
-    expect(navigate).toHaveBeenCalledWith("/transactions", {
-      state: { openAdd: "income" },
-    });
+    expect(openAdd).toHaveBeenCalledWith("income");
+    expect(navigate).not.toHaveBeenCalledWith("/transactions", expect.anything());
   });
 
   it("counts the steps in month mode, where there is no window to start", async () => {
@@ -541,9 +547,8 @@ describe("with nothing logged yet", () => {
     const user = (await import("@testing-library/user-event")).default.setup();
     await showEmpty();
     await user.click(screen.getByRole("button", { name: /Log your first spend/ }));
-    expect(navigate).toHaveBeenCalledWith("/transactions", {
-      state: { openAdd: "expense" },
-    });
+    expect(openAdd).toHaveBeenCalledWith("expense");
+    expect(navigate).not.toHaveBeenCalledWith("/transactions", expect.anything());
   });
 
   it("offers to skip savings, the one step that's fine to leave out", async () => {
@@ -665,9 +670,8 @@ describe("setting up an account that has no window yet", () => {
 
     // Step two is the ledger, with the income sheet already up.
     await user.click(screen.getByRole("button", { name: /Log the money coming in/ }));
-    expect(navigate).toHaveBeenCalledWith("/transactions", {
-      state: { openAdd: "income" },
-    });
+    expect(openAdd).toHaveBeenCalledWith("income");
+    expect(navigate).not.toHaveBeenCalledWith("/transactions", expect.anything());
   });
 
   it("sends the savings step to the window it needs, while there isn't one", async () => {
@@ -1059,9 +1063,8 @@ describe("guided setup", () => {
     await showWith(tour, {}, [income]);
     await user.click(screen.getByRole("button", { name: /Log your first spend/ }));
     expect(tour.start).not.toHaveBeenCalled();
-    expect(navigate).toHaveBeenCalledWith("/transactions", {
-      state: { openAdd: "expense" },
-    });
+    expect(openAdd).toHaveBeenCalledWith("expense");
+    expect(navigate).not.toHaveBeenCalledWith("/transactions", expect.anything());
   });
 
   it("saves skipping savings, and hiding the list", async () => {

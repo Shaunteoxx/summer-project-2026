@@ -19,6 +19,7 @@ import { fetchTransactions, fetchStreak } from "@/api/endpoints";
 import { countedAmount, localToday, sumEntries } from "@/lib/utils";
 import { formatPeriodLabel, noWindowCopy } from "@/lib/period";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
+import { useAddEntry, useOnLedgerChange } from "@/hooks/useAddEntry";
 import { useCategories } from "@/hooks/useCategories";
 import { useTheme } from "@/hooks/useTheme";
 import { categoryColor } from "@/lib/categories";
@@ -30,6 +31,7 @@ import { roundMoney } from "@/lib/calc";
 
 export default function TrackerPage() {
   const navigate = useNavigate();
+  const { openAdd } = useAddEntry();
   const colors = useChartColors();
   const toast = useToast();
   const budgetPeriod = useBudgetPeriod();
@@ -69,6 +71,12 @@ export default function TrackerPage() {
     // Toast methods are stable; avoid reloading when the viewport state changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, budgetPeriod.loading, current]);
+
+  // An entry saved from the sheet over this page. Quietly: the figures move to
+  // their new values rather than the page dropping back to its skeleton.
+  useOnLedgerChange(() => {
+    load().catch(() => {});
+  });
 
   const totals = sumEntries(transactions);
   const spent = totals.spent;
@@ -233,9 +241,7 @@ export default function TrackerPage() {
             action={
               <Button
                 className="mt-[22px] w-auto px-5"
-                onClick={() =>
-                  navigate("/transactions", { state: { openAdd: "income" } })
-                }
+                onClick={() => openAdd("income")}
               >
                 <Plus aria-hidden="true" className="h-[17px] w-[17px]" />
                 Add Your First Entry

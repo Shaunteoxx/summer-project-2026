@@ -1,8 +1,8 @@
-import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Plus } from "lucide-react";
 
 import { EASE, DUR } from "@/animations/variants";
+import { useAddEntry } from "@/hooks/useAddEntry";
 
 /**
  * The add-transaction button, at the trailing end of the dock (see BottomNav,
@@ -26,14 +26,15 @@ import { EASE, DUR } from "@/animations/variants";
  * only way into the sheet on the page that needs it most.
  */
 export default function AddFab() {
-  const navigate = useNavigate();
+  const { openAdd } = useAddEntry();
 
   return (
     <motion.button
       type="button"
       data-tour="fab"
       aria-label="Add a transaction"
-      onClick={() => navigate("/transactions", { state: { openAdd: "expense" } })}
+      // Opens the sheet over this page; you stay where you are (ADR 0045 item 3).
+      onClick={() => openAdd("expense")}
       whileTap={{ scale: 0.94 }}
       transition={{ duration: DUR.base, ease: EASE }}
       // A disc as tall as the tab bar beside it: Apple rounds anything that

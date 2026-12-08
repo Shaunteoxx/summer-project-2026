@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Plus, Receipt, Search } from "lucide-react";
 
 import PageWrapper from "@/components/PageWrapper";
 import LoadFailed from "@/components/LoadFailed";
 import AccountsCard from "@/components/AccountsCard";
-import AddTransactionSheet from "@/components/AddTransactionSheet";
 import EmptyState from "@/components/EmptyState";
 import TransferSheet from "@/components/TransferSheet";
 import AccountFilterSheet from "@/components/AccountFilterSheet";
@@ -22,6 +20,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
 import { useAccounts } from "@/hooks/useAccounts";
 import { useLedgerDeletes } from "@/hooks/useLedgerDeletes";
+import { useAddEntry, useEntryListener } from "@/hooks/useAddEntry";
 import { useTour } from "@/tour/TourProvider";
 import { DUR, fadeUp } from "@/animations/variants";
 import { failureReason } from "@/lib/failure";
@@ -47,29 +46,10 @@ export default function TransactionsPage() {
   const { user } = useAuth();
   const newUser = user?.newUser !== false;
 
-  // Which kind of entry the sheet is adding: "income" | "expense" | null (closed).
-  const [formType, setFormType] = useState(null);
-  // The add button lives in the app shell, so it navigates here and asks for
-  // the sheet rather than opening it itself — the sheet needs this page's
-  // categories, accounts and optimistic-insert handlers.
-  //
-  // The request is consumed once and then wiped off the history entry. Router
-  // state lives in history.state, which survives a reload — leave it there and
-  // every refresh of /transactions re-opens the add sheet over the ledger, long
-  // after the tap that asked for it.
-  const { state: navState, pathname } = useLocation();
-  const navigate = useNavigate();
-  useEffect(() => {
-    if (!navState?.openAdd) return;
-    setFormType(navState.openAdd);
-    navigate(pathname, { replace: true, state: null });
-  }, [navState, pathname, navigate]);
-  // The row the sheet is editing, or null. Mutually exclusive with formType —
-  // the sheet is one sheet, and it is either adding or correcting.
-  const [editing, setEditing] = useState(null);
-  // A save that failed after the sheet closed: the draft and the reason, for
-  // the sheet to reopen on. Cleared whenever the sheet closes.
-  const [restore, setRestore] = useState(null);
+  // The add/edit sheet is the app's one sheet, hosted above the pages (ADR
+  // 0045 item 3): the + opens it over whichever page is showing. This page
+  // opens it the same way, and hears what it does to keep its rows current.
+  const { openAdd, openEdit } = useAddEntry();
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   // "" is every account; an id narrows to one.
@@ -176,20 +156,16 @@ export default function TransactionsPage() {
 
   /**
    * The server refused, after the sheet had closed on it. Take the new row
-   * back out, or put the row as it was back in, and reopen the sheet on what
-   * was typed so nothing has to be entered twice.
+   * back out, or put the row as it was back in. The host reopens the sheet on
+   * what was typed, so nothing has to be entered twice.
    */
-  const handleSaveFailed = ({ key, original, retry }) => {
+  const handleSaveFailed = ({ key, original }) => {
     setTransactions((prev) => {
       if (!original) return prev.filter((t) => rowKey(t) !== key);
       return prev.some((t) => t._id === original._id)
         ? prev.map((t) => (t._id === original._id ? original : t))
         : [original, ...prev];
     });
-    if (!retry) return;
-    setRestore(retry);
-    if (original) setEditing(original);
-    else setFormType(retry.type);
   };
 
   // Show where the entry went. A backdated one lands among older days, maybe
@@ -230,6 +206,13 @@ export default function TransactionsPage() {
     );
     if (inView) land(rowKey(updated));
   };
+
+  useEntryListener({
+    onAdded: handleAdded,
+    onUpdated: handleUpdated,
+    onSaved: handleSaved,
+    onFailed: handleSaveFailed,
+  });
 
   const { visibleTransactions, visible, days } = ledgerView({
     transactions,
@@ -288,21 +271,6 @@ export default function TransactionsPage() {
           than before you've seen it — and the + in the dock is a persistent
           target that doesn't scroll away. Moving money between accounts lives
           in Account Activity, next to the accounts it moves between. */}
-
-      <AddTransactionSheet
-        type={formType}
-        editing={editing}
-        restore={restore}
-        onClose={() => {
-          setFormType(null);
-          setEditing(null);
-          setRestore(null);
-        }}
-        onAdded={handleAdded}
-        onUpdated={handleUpdated}
-        onSaved={handleSaved}
-        onFailed={handleSaveFailed}
-      />
 
       <TransferSheet
         open={transferOpen}
@@ -384,7 +352,7 @@ export default function TransactionsPage() {
             action={
               <Button
                 className="mt-[22px] w-auto px-5"
-                onClick={() => setFormType("expense")}
+                onClick={() => openAdd("expense")}
               >
                 <Plus aria-hidden="true" className="h-[17px] w-[17px]" />
                 Add Your First Entry
@@ -427,7 +395,7 @@ export default function TransactionsPage() {
             swipedId={swipedId}
             landed={landed}
             tourRow={tourRow}
-            onEdit={setEditing}
+            onEdit={openEdit}
             onDelete={handleDelete}
             onDeleteTransfer={handleDeleteTransfer}
           />

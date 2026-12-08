@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Plus, Receipt } from "lucide-react";
 import PageWrapper from "@/components/PageWrapper";
@@ -23,6 +22,7 @@ import { roundMoney } from "@/lib/calc";
 import { CONTAINER, figureUnits, fitText, stepBy } from "@/lib/fit";
 import { formatDay } from "@/lib/period";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
+import { useAddEntry, useLedgerVersion } from "@/hooks/useAddEntry";
 import { useTextScale } from "@/hooks/useTextScale";
 import { useChartColors } from "@/hooks/useChartColors";
 import { useTour } from "@/tour/TourProvider";
@@ -101,7 +101,9 @@ function fundingByMonth(history = []) {
 }
 
 export default function StatsPage() {
-  const navigate = useNavigate();
+  const { openAdd } = useAddEntry();
+  // An entry saved from the sheet over this page: the months move with it.
+  const ledgerVersion = useLedgerVersion();
   const colors = useChartColors();
   const budgetPeriod = useBudgetPeriod();
   const [summaries, setSummaries] = useState([]);
@@ -164,7 +166,7 @@ export default function StatsPage() {
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, ledgerVersion]);
 
   // The same digits take twice the room at twice the text size, so a figure
   // counts as long as it prints, times the size the type is drawn at.
@@ -358,9 +360,7 @@ export default function StatsPage() {
             action={
               <Button
                 className="mt-[22px] w-auto px-5"
-                onClick={() =>
-                  navigate("/transactions", { state: { openAdd: "income" } })
-                }
+                onClick={() => openAdd("income")}
               >
                 <Plus aria-hidden="true" className="h-[17px] w-[17px]" />
                 Add Your First Entry
