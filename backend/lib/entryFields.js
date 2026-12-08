@@ -1,4 +1,4 @@
-import { roundMoney } from "./validation.js";
+import { isNonText, roundMoney } from "./validation.js";
 
 /**
  * The fields an entry is made of, and the rules they obey.
@@ -70,6 +70,9 @@ export function checkAmount(raw) {
 }
 
 export function checkCategory(user, type, raw) {
+  // An array or object would otherwise be coerced by String(): ["F & B"] is not
+  // text anyone typed. Missing (undefined, null) still reads as "no category".
+  if (raw !== null && isNonText(raw)) return { message: "category must be text" };
   const category = String(raw ?? "").trim();
   if (!category || category.length > MAX_CATEGORY || !categoryAllowed(user, type, category)) {
     return { message: "Choose a valid category" };
