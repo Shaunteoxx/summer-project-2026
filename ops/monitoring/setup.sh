@@ -4,9 +4,11 @@
 #   2. an uptime check on /readyz every 5 minutes from 3 regions,
 #   3. "API logged an error": a log-based alert, at most one email per 30 minutes,
 #   4. "API /readyz is failing": >= 2 regions failing on 2 checks in a row.
-# Everything stays inside Cloud Monitoring's free allowance (3 x 12 x 24 x 31
-# ~ 26,800 uptime executions a month against 1 million free; alerting is
-# unbilled until at least 2027-09-01). Run once: it does not look for existing
+# Everything stays inside the free allowances: each region sends 6 probes per
+# 5-minute cycle (seen 2026-12-08), so 3 x 6 x 12 x 24 x 31 ~ 160,700 uptime
+# executions a month against 1 million free, and as many /readyz requests
+# (~8% of Cloud Run's 2 million free). Alerting is unbilled until at least
+# 2027-09-01, then $0.35 a month per condition. Run once: it does not look for existing
 # copies, so a second run makes duplicates.
 set -euo pipefail
 
