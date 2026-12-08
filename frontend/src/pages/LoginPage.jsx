@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Eye, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -126,6 +126,14 @@ export default function LoginPage() {
           </Button>
         </div>
 
+        {/* No checkbox or click-through: signing in after reading this line is
+            the agreement (spec, *Legal pages*). The demo needs neither. */}
+        <p className="mt-4 text-center text-xs leading-relaxed text-ink-3">
+          By signing in you agree to the{" "}
+          <Link to="/terms" className={legalLink}>Terms of Use</Link> and{" "}
+          <Link to="/privacy" className={legalLink}>Privacy Policy</Link>.
+        </p>
+
         <p className="mt-[22px] text-center text-xs leading-relaxed text-ink-3">
           The demo is a private sandbox that starts empty — try anything, or
           load sample data from the top bar. It resets when you sign out.
@@ -134,6 +142,11 @@ export default function LoginPage() {
     </div>
   );
 }
+
+// Underlined so they read as links inside a sentence; the pressed fill is the
+// app's one-surface-darker press (motion conventions).
+const legalLink =
+  "rounded-xs font-medium text-ink-2 underline decoration-ink-3 underline-offset-2 transition-colors duration-base ease-out active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function GoogleIcon() {
   return (

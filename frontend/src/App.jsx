@@ -5,12 +5,18 @@ import { AnimatePresence } from "framer-motion";
 import Navbar from "@/components/Navbar";
 import BottomNav from "@/components/BottomNav";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import BrandLoader from "@/components/BrandLoader";
 import { useAuth } from "@/hooks/useAuth";
 import { useRouteTitle } from "@/hooks/useRouteTitle";
 
 // Eager: tiny screens that gate the rest of the app.
 import LoginPage from "@/pages/LoginPage";
 import AuthCallback from "@/pages/AuthCallback";
+// Eager too: the legal pages are what a visitor (or Google's consent screen)
+// opens before signing in, and they're only text.
+import PrivacyPage from "@/pages/legal/PrivacyPage";
+import TermsPage from "@/pages/legal/TermsPage";
+import { PublicLegalLayout } from "@/pages/legal/LegalPage";
 
 // Lazy: authenticated pages are split into their own chunks so the
 // initial load doesn't ship heavy deps (e.g. recharts) until needed.
@@ -112,6 +118,18 @@ function FriendsRoute() {
   return user?.isDemo ? <Navigate to="/more" replace /> : <FriendsPage />;
 }
 
+// The legal pages open without a session (spec, *Legal pages*). Signed in,
+// they sit inside the normal app layout; signed out, they stand alone, since
+// they have nothing to load. While a saved session is still being checked the
+// usual loader shows, so a signed-in user never sees the signed-out page flash
+// by, or gets sent to sign-in by its Back button. With no saved session the
+// check is instant, so a visitor never sees the loader.
+function LegalRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <BrandLoader />;
+  return user ? <AppLayout /> : <PublicLegalLayout />;
+}
+
 export default function App() {
   const location = useLocation();
   useRouteTitle();
@@ -121,6 +139,10 @@ export default function App() {
       <Routes location={location}>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
+      <Route element={<LegalRoute />}>
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+      </Route>
 
       <Route
         element={

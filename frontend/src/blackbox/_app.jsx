@@ -40,9 +40,10 @@ export function signIn() {
   localStorage.setItem("bnm_token", `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ id: "u1", iat: now, exp: now + 7 * 86400 })}.sig`);
 }
 
-export function renderAt(route, server) {
+export function renderAt(route, server, { signedIn = true } = {}) {
   holder.server = server;
-  signIn();
+  if (signedIn) signIn();
+  else localStorage.clear();
   if (!window.matchMedia) {
     // Reduced motion on, so count-ups land on their final figure at once.
     window.matchMedia = (query) => ({ matches: /reduce/.test(query), media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false });

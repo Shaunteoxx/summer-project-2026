@@ -17,6 +17,8 @@ import {
   Compass,
   Smartphone,
   ChevronRight,
+  ShieldCheck,
+  FileText,
 } from "lucide-react";
 
 import PageWrapper from "@/components/PageWrapper";
@@ -449,6 +451,13 @@ export default function MorePage() {
           onClick={() => setToursOpen(true)}
           data-tour="more.help"
         />
+      </Section>
+
+      {/* The legal pages, near Log Out (spec, *Legal pages*). Open to the demo
+          too: they're the same pages a visitor reads before signing in. */}
+      <Section>
+        <Row icon={ShieldCheck} title="Privacy Policy" onClick={() => navigate("/privacy")} />
+        <Row icon={FileText} title="Terms of Use" onClick={() => navigate("/terms")} />
       </Section>
 
       {/* Account. Log Out names itself, so it needs no heading. */}

@@ -11,6 +11,8 @@ const TITLES = {
   "/friends": "Friends",
   "/more": "More",
   "/login": "Log In",
+  "/privacy": "Privacy Policy",
+  "/terms": "Terms of Use",
 };
 
 /** Sets the tab's title to "<Page> · Broke No More", so a screen reader (and
