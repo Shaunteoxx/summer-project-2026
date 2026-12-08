@@ -1,0 +1,37 @@
+{
+  "displayName": "API /readyz is failing",
+  "documentation": {
+    "content": "The uptime check on https://summer-project-2026-702808737257.asia-southeast1.run.app/readyz failed in at least 2 regions on 2 checks in a row (checks run every 5 minutes). /readyz pings the database, so this means the API or MongoDB Atlas is unreachable, or the $3 spend cap has paused the API.",
+    "mimeType": "text/markdown",
+    "subject": "Broke No More: /readyz is failing"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "/readyz failed twice in a row",
+      "conditionThreshold": {
+        "filter": "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND resource.type=\"uptime_url\" AND metric.label.check_id=\"__CHECK_ID__\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "600s",
+            "perSeriesAligner": "ALIGN_NEXT_OLDER",
+            "crossSeriesReducer": "REDUCE_COUNT_FALSE",
+            "groupByFields": ["metric.label.check_id"]
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 1,
+        "duration": "420s",
+        "trigger": {
+          "count": 1
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "autoClose": "1800s"
+  },
+  "notificationChannels": ["__CHANNEL__"],
+  "severity": "CRITICAL",
+  "enabled": true
+}

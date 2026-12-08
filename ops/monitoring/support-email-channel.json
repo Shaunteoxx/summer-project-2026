@@ -1,0 +1,9 @@
+{
+  "type": "email",
+  "displayName": "Support inbox",
+  "description": "Alert mail for Broke No More (launch-readiness ticket 09).",
+  "labels": {
+    "email_address": "brokenomore.app@gmail.com"
+  },
+  "enabled": true
+}

@@ -1,0 +1,26 @@
+{
+  "displayName": "API logged an error",
+  "documentation": {
+    "content": "The Cloud Run service summer-project-2026 wrote a log entry at ERROR severity or above (a 5xx request, a crash on stderr, a failed start). Open Logs Explorer with the filter in this policy to see every matching entry; this email only says the first one in a 30-minute window.",
+    "mimeType": "text/markdown",
+    "subject": "Broke No More: the API logged an error"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "Error-severity log entry from summer-project-2026",
+      "conditionMatchedLog": {
+        "filter": "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"summer-project-2026\" AND severity>=ERROR"
+      }
+    }
+  ],
+  "alertStrategy": {
+    "notificationRateLimit": {
+      "period": "1800s"
+    },
+    "autoClose": "1800s"
+  },
+  "notificationChannels": ["__CHANNEL__"],
+  "severity": "ERROR",
+  "enabled": true
+}
