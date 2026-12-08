@@ -44,7 +44,13 @@ function readCookie(req, name) {
     .split(";")
     .map((part) => part.trim().split("="))
     .find(([key]) => key === name);
-  return entry ? decodeURIComponent(entry.slice(1).join("=")) : null;
+  if (!entry) return null;
+  try {
+    return decodeURIComponent(entry.slice(1).join("="));
+  } catch {
+    // Not percent-encoding we wrote: treat it as no cookie at all.
+    return null;
+  }
 }
 
 // The state is a random part and the app's nonce, joined by a "." that neither
@@ -83,7 +89,17 @@ router.get(
     res.locals.nonce = nonceOfState(expected);
     next();
   },
-  passport.authenticate("google", { session: false, failureRedirect: oauthFailure }),
+  (req, res, next) => {
+    passport.authenticate("google", { session: false }, (err, user, info) => {
+      if (err) return next(err);
+      if (!user) {
+        const reason = info?.reason === "email-taken" ? "email-taken" : "oauth";
+        return res.redirect(`${env.clientUrl}/login?error=${reason}`);
+      }
+      req.user = user;
+      next();
+    })(req, res, next);
+  },
   googleCallback
 );
 

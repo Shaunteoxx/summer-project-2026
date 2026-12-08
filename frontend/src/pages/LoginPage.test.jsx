@@ -91,6 +91,26 @@ describe("a Google sign-in that did not complete", () => {
   });
 });
 
+// Ticket 18: Google sent a new account id for an email another account holds.
+describe("a Google sign-in whose email already belongs to another account", () => {
+  it("says what happened and what to do, once, and takes the reason out of the address", () => {
+    render(
+      <StrictMode>
+        <MemoryRouter initialEntries={["/login?error=email-taken"]}>
+          <Routes>
+            <Route path="/login" element={<><LoginPage /><Where /></>} />
+          </Routes>
+        </MemoryRouter>
+      </StrictMode>
+    );
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    const [message] = toast.error.mock.calls[0];
+    expect(message).toMatch(/email/i);
+    expect(message).not.toBe("Google sign-in could not be completed. Please try again.");
+    expect(screen.getByTestId("where").textContent).toBe("/login");
+  });
+});
+
 function Where() {
   const { pathname, search } = useLocation();
   return <span data-testid="where">{pathname + search}</span>;

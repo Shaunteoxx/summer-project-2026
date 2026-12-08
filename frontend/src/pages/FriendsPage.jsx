@@ -4,6 +4,7 @@ import { Search, UserPlus } from "lucide-react";
 
 import PageWrapper from "@/components/PageWrapper";
 import Avatar from "@/components/Avatar";
+import ConfirmRemove from "@/components/ConfirmRemove";
 import LoadFailed from "@/components/LoadFailed";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import {
   sendFriendRequest,
   acceptFriendRequest,
   declineFriendRequest,
+  removeFriend,
 } from "@/api/endpoints";
 import { useToast } from "@/hooks/useToast";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
@@ -35,6 +37,8 @@ export default function FriendsPage() {
   const [comparison, setComparison] = useState(null);
   // Why the leaderboard didn't load, while there is none to show.
   const [failed, setFailed] = useState(false);
+  // The friend whose Remove is waiting on a second tap; one at a time.
+  const [armedId, setArmedId] = useState(null);
   useTour("friends", Boolean(comparison));
   useTour("tip.friend-request", requests.length > 0);
   // The no-friends card's button acts on this: the field is already on the page.
@@ -122,6 +126,35 @@ export default function FriendsPage() {
     }
   };
 
+  // Optimistic (ADR 0044): the row goes at once, and comes back where it was if
+  // the request fails. A 404 means the friendship was already gone, so it stays
+  // gone.
+  const handleRemove = async (id) => {
+    if (guard()) return;
+    setArmedId(null);
+    const board = comparison.leaderboard;
+    const at = board.findIndex((p) => p.id === id);
+    const gone = board[at];
+    if (!gone) return;
+    setComparison((c) => ({ ...c, leaderboard: c.leaderboard.filter((p) => p.id !== id) }));
+    setResults((prev) =>
+      prev.map((u) => (u.id === id ? { ...u, status: "none", profilePicture: "" } : u))
+    );
+    try {
+      await removeFriend(id);
+    } catch (err) {
+      if (err?.response?.status === 404) return;
+      setComparison((c) => {
+        if (c.leaderboard.some((p) => p.id === id)) return c;
+        const next = [...c.leaderboard];
+        next.splice(Math.min(at, next.length), 0, gone);
+        return { ...c, leaderboard: next };
+      });
+      setResults((prev) => prev.map((u) => (u.id === id ? { ...u, status: "friends" } : u)));
+      toast.error(`Couldn't remove ${gone.username}. Please try again.`);
+    }
+  };
+
   return (
     <PageWrapper>
       <motion.div variants={fadeUp} initial="initial" animate="animate">
@@ -177,7 +210,7 @@ export default function FriendsPage() {
             {results.map((u) => (
               <motion.li key={u.id} variants={fadeScaleItem} className="flex items-center gap-3 px-4 py-[13px]">
                 <Avatar user={u} className="h-[34px] w-[34px]" />
-                <span className="min-w-0 flex-1 truncate text-[15px] font-medium tracking-[-0.01em]">
+                <span className="line-clamp-2 min-w-0 flex-1 break-words text-[15px] font-medium tracking-[-0.01em]">
                   {u.username}
                 </span>
                 {u.status === "friends" ? (
@@ -281,7 +314,7 @@ export default function FriendsPage() {
                 key={p.id}
                 variants={fadeScaleItem}
                 className={cn(
-                  "flex items-center gap-3 px-4 py-[13px]",
+                  "flex flex-wrap items-center gap-x-3 px-4 py-[13px]",
                   p.isMe && "bg-surface-2"
                 )}
               >
@@ -305,9 +338,45 @@ export default function FriendsPage() {
                   )}
                 </span>
                 {/* Green here is the one it's allowed to be: money kept. */}
-                <span className="num shrink-0 text-[15px] font-medium text-positive">
+                <span
+                  className={cn(
+                    "num shrink-0 text-[15px] font-medium text-positive",
+                    // Your row has no Remove control; this margin is its width
+                    // (44px, measured: its 12px overhang and the row's 12px gap
+                    // cancel), so every
+                    // rate stands in one column. A margin, not an empty box: at
+                    // large text an empty box wraps onto a line of its own.
+                    p.isMe && "mr-11"
+                  )}
+                  data-rate-column={p.isMe ? "own" : undefined}
+                >
                   {p.percentageSaved}%
                 </span>
+                {!p.isMe && (
+                  // Armed, the question and its answers take their own line:
+                  // beside the name at 320px or large text there is no room.
+                  // One wrapper either way, so the control keeps its focus.
+                  <span
+                    className={cn(
+                      armedId === p.id
+                        ? "-mr-3 mt-2 flex basis-full flex-wrap items-center justify-end gap-y-1"
+                        : "-mr-3 ml-auto flex"
+                    )}
+                  >
+                    {armedId === p.id && (
+                      <span className="animate-fade-in line-clamp-2 basis-full text-meta text-ink-3">
+                        You'll leave each other's boards.
+                      </span>
+                    )}
+                    <ConfirmRemove
+                      name={`${p.username} as a friend`}
+                      armed={armedId === p.id}
+                      onArm={() => setArmedId(p.id)}
+                      onConfirm={() => handleRemove(p.id)}
+                      onCancel={() => setArmedId(null)}
+                    />
+                  </span>
+                )}
               </motion.li>
             ))}
           </motion.ul>

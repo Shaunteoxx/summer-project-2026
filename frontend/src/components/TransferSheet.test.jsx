@@ -17,7 +17,10 @@ vi.mock("@/hooks/useTextScale", () => ({ useTextScale: () => mockScale }));
 vi.mock("@/api/endpoints", () => ({ addTransfer: vi.fn() }));
 vi.mock("@/hooks/useCoarsePointer", () => ({ useCoarsePointer: () => true }));
 vi.mock("@/hooks/useDemoGuard", () => ({ useDemoGuard: () => () => false }));
-vi.mock("@/hooks/useToast", () => ({ useToast: () => ({ success: () => {} }) }));
+const errorToast = vi.fn();
+vi.mock("@/hooks/useToast", () => ({
+  useToast: () => ({ success: () => {}, error: (...args) => errorToast(...args) }),
+}));
 const accounts = [
   { id: "a", name: "Bank", color: "#3366ff" },
   { id: "b", name: "Cash", color: "#22aa66" },
@@ -35,7 +38,9 @@ const enter = (amount) => {
 };
 
 describe("the Move Money amount", () => {
-  beforeEach(() => addTransfer.mockResolvedValue({}));
+  beforeEach(() => {
+    addTransfer.mockResolvedValue({});
+  });
 
   it.each([
     ["5", "5.00"],
@@ -65,6 +70,32 @@ describe("the Move Money amount", () => {
     await waitFor(() =>
       expect(addTransfer).toHaveBeenCalledWith(expect.objectContaining({ amount: 1234567.5 }))
     );
+  });
+
+  // ADR 0044: a write limit is said in a toast, and the sheet stays open on
+  // what was typed so nothing is entered twice.
+  it("shows a write-limit refusal (429) as a toast and keeps the sheet and amount", async () => {
+    const message = "You've added 200 entries today, the daily limit. It resets at midnight.";
+    // What api/client.js rejects with: an Error carrying the server's answer.
+    const refusal = Object.assign(new Error("Request failed with status code 429"), {
+      response: { status: 429, data: { message } },
+    });
+    // Once: the describe's beforeEach returns the mock, which vitest calls as
+    // cleanup, and a permanent rejection would fail the test from there.
+    addTransfer.mockRejectedValueOnce(refusal);
+    const onClose = vi.fn();
+    render(<TransferSheet open onClose={onClose} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Amount, not set/ }));
+    const keypad = screen.getByRole("button", { name: "Clear" });
+    [..."25"].forEach((key) => fireEvent.keyDown(keypad, { key }));
+    fireEvent.click(screen.getByRole("button", { name: /^Use \$/ }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Move Money" }));
+
+    await waitFor(() => expect(errorToast).toHaveBeenCalledWith(message));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /^Amount, 25.00/ })).toBeInTheDocument();
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
   });
 
   // jsdom has no layout: this pins what the sizing depends on. The largest

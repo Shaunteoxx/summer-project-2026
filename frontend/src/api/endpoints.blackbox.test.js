@@ -73,6 +73,7 @@ const CONTRACT = [
   ["sendFriendRequest", [ID], "post", `/friends/request/${ID}`],
   ["acceptFriendRequest", [ID], "post", `/friends/accept/${ID}`],
   ["declineFriendRequest", [ID], "post", `/friends/decline/${ID}`],
+  ["removeFriend", [ID], "delete", `/friends/${ID}`],
   ["fetchPushKey", [], "get", "/push/key"],
   ["fetchPushSubscription", ["https://push.example.com/a?b=1&c=2"], "get", "/push/subscription", { params: { endpoint: "https://push.example.com/a?b=1&c=2" } }],
   ["savePushSubscription", [BODY], "post", "/push/subscription", { body: BODY }],

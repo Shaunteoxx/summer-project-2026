@@ -56,10 +56,19 @@ export function useEntrySave({
       err?.response?.data?.message ||
       (original ? "Couldn't save your changes to this entry." : "Couldn't add this entry.");
     const canReopen = mounted.current && !openNow.current;
+    // A write limit (429, ADR 0044) is a toast: it's about the account, not a
+    // field, and the sheet reopens on the draft without repeating it. Nothing
+    // here ends the session; only a 401 does (api/client.js).
+    const limited = err?.response?.status === 429 && !!err.response.data?.message;
     if (mounted.current) {
-      onFailed({ key, original, retry: canReopen ? { type, form, repeat, message } : null });
+      onFailed({
+        key,
+        original,
+        retry: canReopen ? { type, form, repeat, message: limited ? "" : message } : null,
+      });
     }
-    if (!canReopen) toast.error(lost);
+    if (limited) toast.error(err.response.data.message);
+    else if (!canReopen) toast.error(lost);
   };
 
   const saveAdd = async ({ description, amount }) => {

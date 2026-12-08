@@ -52,6 +52,12 @@ export function configurePassport() {
 
           return done(null, user);
         } catch (err) {
+          // A new Google id on an email another user holds (a re-created
+          // Google account). Never link by email: that is an account-takeover
+          // path. Say so, and let the route send them back to sign-in.
+          if (err?.code === 11000 && err.keyPattern?.email) {
+            return done(null, false, { reason: "email-taken" });
+          }
           return done(err, null);
         }
       }

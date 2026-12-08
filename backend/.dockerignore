@@ -1,4 +1,7 @@
 node_modules
+# Every env file, backups included, stays out of the image.
 .env
+.env*
+!.env.example
 *.log
 test

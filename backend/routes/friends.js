@@ -8,6 +8,7 @@ import {
   acceptRequest,
   declineRequest,
   getFriends,
+  removeFriend,
   getComparison,
 } from "../controllers/friendController.js";
 
@@ -31,5 +32,6 @@ router.get("/comparison", asyncHandler(getComparison));
 router.post("/request/:id", asyncHandler(sendRequest));
 router.post("/accept/:id", asyncHandler(acceptRequest));
 router.post("/decline/:id", asyncHandler(declineRequest));
+router.delete("/:id", asyncHandler(removeFriend));
 
 export default router;

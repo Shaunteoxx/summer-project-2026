@@ -137,3 +137,5 @@ export const acceptFriendRequest = (id) =>
   api.post(`/friends/accept/${id}`).then((r) => r.data);
 export const declineFriendRequest = (id) =>
   api.post(`/friends/decline/${id}`).then((r) => r.data);
+export const removeFriend = (id) =>
+  api.delete(`/friends/${id}`).then((r) => r.data);

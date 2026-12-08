@@ -120,6 +120,13 @@ const userSchema = new mongoose.Schema(
     // captured, and the reminder job skips those rather than guessing UTC and
     // nudging someone at 5am.
     timezone: { type: String, default: "", maxlength: 64 },
+    // Entries created on the user's current local day (ADR 0044's daily cap).
+    // Keyed by that day, so a new day starts from zero without any reset job.
+    // lib/writeQuota.js is the only writer.
+    dailyWrites: {
+      dayKey: { type: String, default: "" },
+      count: { type: Number, default: 0 },
+    },
     // Per notification type. Whether a device wants it lives on its
     // PushSubscription; this holds what is per person.
     //   hour         local hour; null falls back to the env default. Not in the UI.

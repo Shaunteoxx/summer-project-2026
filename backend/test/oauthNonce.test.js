@@ -80,6 +80,17 @@ describe("Google sign-in nonce", () => {
     assert.equal(res.headers.get("location"), "http://localhost:5173/login?error=oauth");
   });
 
+  // Security review (ticket 11): a cookie that isn't valid percent-encoding
+  // threw out of the callback as a 500 on the API's own page.
+  it("sends a malformed state cookie back to sign-in", async () => {
+    const { state } = await start(`?nonce=${NONCE}`);
+    const res = await get(`/api/auth/google/callback?code=abc&state=${encodeURIComponent(state)}`, {
+      Cookie: "bnm_oauth_state=%E0%A4%A",
+    });
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get("location"), "http://localhost:5173/login?error=oauth");
+  });
+
   const refused = {
     missing: "",
     blank: "?nonce=",

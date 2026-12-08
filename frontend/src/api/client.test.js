@@ -23,6 +23,7 @@ const ANSWERS = {
   "/api/conflict": () => [409, { message: "You have entries", existing: 3 }],
   "/api/down": () => [500, "<h1>Down</h1>", "text/html"],
   "/api/signed-out": () => [401, { message: "Not signed in" }],
+  "/api/limit": () => [429, { message: "You've reached the limit of 5,000 stored entries. Delete some to add more." }],
 };
 
 beforeAll(async () => {
@@ -138,6 +139,14 @@ describe("what comes back", () => {
     const err = await api.get("/signed-out").catch((e) => e);
     expect(err.response.status).toBe(401);
     expect(getToken()).toBeNull();
+  });
+
+  it("keeps the session on a 429 write limit and hands the message on", async () => {
+    setToken("abc.def.ghi");
+    const err = await api.get("/limit").catch((e) => e);
+    expect(err.response.status).toBe(429);
+    expect(err.response.data.message).toMatch(/5,000/);
+    expect(getToken()).toBe("abc.def.ghi");
   });
 
   it("sends a visitor whose demo was retired to the sign-in screen with the reason", () => {

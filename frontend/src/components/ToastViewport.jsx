@@ -17,6 +17,10 @@ const SWIPE_OFFSET = 80; // px
 const SWIPE_VELOCITY = 500; // px/s
 
 /**
+ * Chrome is sized in px, like the message: the text is px and stays put when
+ * the root text size grows, so rem chrome would double around it and leave the
+ * message a sliver of the toast.
+ *
  * Renders the toast stack bottom-center, sitting just above the dock
  * (the standard mobile snackbar position). Newest toast appears at the bottom.
  */
@@ -52,7 +56,7 @@ export default function ToastViewport({ toasts, onDismiss, onHold }) {
                     offset.y > SWIPE_OFFSET || velocity.y > SWIPE_VELOCITY;
                   if (swipedSideways || swipedDown) onDismiss(t.id);
                 }}
-                className="surface-blur pointer-events-auto flex touch-none items-center gap-3 rounded-lg border border-hairline p-3.5 shadow-float"
+                className="surface-blur pointer-events-auto flex touch-none items-center gap-[12px] rounded-lg border border-hairline p-[14px] shadow-float"
                 role="status"
                 data-toast-id={t.id}
                 // The clock stops while the pointer is over the toast or focus
@@ -66,7 +70,7 @@ export default function ToastViewport({ toasts, onDismiss, onHold }) {
                   onHold?.(t.id, "focus", false);
                 }}
               >
-                <Icon aria-hidden="true" className={`h-5 w-5 shrink-0 ${accent}`} />
+                <Icon aria-hidden="true" className={`h-[20px] w-[20px] shrink-0 ${accent}`} />
                 <p className="flex-1 text-[13px] font-medium leading-snug text-ink">
                   {t.message}
                 </p>
@@ -78,7 +82,7 @@ export default function ToastViewport({ toasts, onDismiss, onHold }) {
                       t.action.onClick({ keyboard: e.detail === 0 });
                       onDismiss(t.id);
                     }}
-                    className="-my-3 min-h-11 min-w-11 shrink-0 rounded-sm px-2.5 text-[13px] font-semibold text-ink transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="-my-[12px] min-h-[44px] min-w-[44px] shrink-0 rounded-sm px-[10px] text-[13px] font-semibold text-ink transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {t.action.label}
                   </button>
@@ -86,9 +90,9 @@ export default function ToastViewport({ toasts, onDismiss, onHold }) {
                   <button
                     onClick={() => onDismiss(t.id)}
                     aria-label="Dismiss notification"
-                    className="-my-3 -mr-2.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="-my-[12px] -mr-[10px] flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-sm text-ink-3 transition-colors duration-base ease-out hover:bg-surface-2 active:bg-surface-3 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <X aria-hidden="true" className="h-4 w-4" />
+                    <X aria-hidden="true" className="h-[16px] w-[16px]" />
                   </button>
                 )}
               </motion.div>
