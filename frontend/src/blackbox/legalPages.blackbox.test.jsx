@@ -21,8 +21,7 @@ const TODAY = "2026-12-08";
 const open = async (route, { signedIn = true, me = {} } = {}) => {
   setDeviceDate(TODAY);
   const server = makeServer({ today: TODAY, mode: "month", me });
-  renderAt(route, server);
-  if (!signedIn) localStorage.clear();
+  renderAt(route, server, { signedIn });
   await settle(900);
   return server;
 };
@@ -100,6 +99,25 @@ describe("signed in", () => {
     expect(await screen.findByRole("button", { name: "Log Out" })).toBeInTheDocument();
   });
 
+  it("opened straight from a link while the session is still loading, it waits for the session instead of showing the signed-out page", async () => {
+    setDeviceDate(TODAY);
+    const server = makeServer({ today: TODAY, mode: "month" });
+    const signedInMe = server.api.fetchMe.getMockImplementation();
+    let finish;
+    server.api.fetchMe.mockImplementationOnce(() => new Promise((resolve) => { finish = () => resolve(signedInMe()); }));
+    renderAt("/privacy", server);
+    expect(await screen.findByRole("status", { name: "Loading Broke No More" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1, name: "Privacy Policy" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
+
+    finish();
+    expect(await screen.findByRole("heading", { level: 1, name: "Privacy Policy" })).toBeInTheDocument();
+    await settle(900);
+    expect(tabBar()).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("button", { name: "Log Out" })).toBeInTheDocument();
+  });
+
   it("a demo sees the same rows, and they open the same pages", async () => {
     await open("/more", { me: { isDemo: true } });
     for (const { heading } of PAGES) {
@@ -120,6 +138,16 @@ describe("what the Privacy Policy says", () => {
       expect(text, name).toContain(name);
     }
     expect(text).toMatch(/Singapore/);
+  });
+
+  it("says Google sees your IP address when a profile photo loads, and where Vercel and the database are", async () => {
+    await open("/privacy", { signedIn: false });
+    const item = (name) => within(screen.getByRole("region", { name: "Who Processes Your Data" }))
+      .getAllByRole("listitem").find((li) => li.textContent.includes(name)).textContent;
+    expect(item("Google Sign-In")).toMatch(/profile photo/i);
+    expect(item("Google Sign-In")).toMatch(/IP address/);
+    expect(item("Vercel")).toMatch(/global edge network/);
+    expect(item("MongoDB Atlas")).toMatch(/Amazon Web Services in Singapore/);
   });
 
   it("covers retention, access requests, the named contact and the governing law", async () => {

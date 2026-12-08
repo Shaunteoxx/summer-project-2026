@@ -79,11 +79,14 @@ export default function PrivacyPage() {
         <LegalList>
           <li>
             <strong className="font-semibold text-ink">Google Sign-In</strong> confirms who you
-            are when you sign in.
+            are when you sign in. Profile photos load straight from
+            Google&apos;s servers, so Google sees your IP address whenever one
+            is shown to you.
           </li>
           <li>
-            <strong className="font-semibold text-ink">MongoDB Atlas</strong> is the database
-            that stores your account and everything you enter.
+            <strong className="font-semibold text-ink">MongoDB Atlas</strong>, on Amazon Web
+            Services in Singapore, is the database that stores your account and
+            everything you enter.
           </li>
           <li>
             <strong className="font-semibold text-ink">Google Cloud</strong>, in its Singapore
@@ -92,8 +95,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className="font-semibold text-ink">Vercel</strong> serves the app&apos;s web
-            pages, and sees your IP address and browser the way any website
-            host does.
+            pages from its global edge network, and sees your IP address and
+            browser the way any website host does.
           </li>
           <li>
             <strong className="font-semibold text-ink">Google Fonts</strong> supplies the
