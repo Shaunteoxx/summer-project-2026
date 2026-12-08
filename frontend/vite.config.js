@@ -1,9 +1,27 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { execSync } from "child_process";
+import { readFileSync } from "fs";
 import { homePreload } from "./homePreload.js";
 
+// The version a feedback email reports: package.json's version plus the commit
+// it was built from, so Shaun can tell which deploy a report came from. Vercel
+// gives the commit; a local build asks git; with neither it says "dev".
+const pkgVersion = JSON.parse(readFileSync(new URL("./package.json", import.meta.url))).version;
+const commit = () => {
+  if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 7);
+  try {
+    return execSync("git rev-parse --short=7 HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  } catch {
+    return "dev";
+  }
+};
+
 export default defineConfig({
+  define: {
+    "import.meta.env.APP_VERSION": JSON.stringify(`${pkgVersion} (${commit()})`),
+  },
   plugins: [react(), homePreload()],
   resolve: {
     alias: {

@@ -48,11 +48,27 @@ export async function searchUsers(req, res) {
   res.json(result);
 }
 
+/**
+ * ADR 0044 addendum: how many of a user's friend requests may wait for an
+ * answer at once, so one account can't flood strangers' Requests lists.
+ */
+export const MAX_PENDING_FRIEND_REQUESTS = 20;
+
 /** POST /api/friends/request/:id -> send a friend request. */
 export async function sendRequest(req, res) {
   const targetId = req.params.id;
   if (targetId === String(req.user._id)) {
     return res.status(400).json({ message: "You cannot friend yourself" });
+  }
+
+  // A pending request lives on the recipient, so count the users holding one
+  // from me. Count-then-insert isn't atomic: requests sent at the same instant
+  // can each see 19 and land, so the cap can be passed by a few, never flooded.
+  const pending = await User.countDocuments({ friendRequests: req.user._id });
+  if (pending >= MAX_PENDING_FRIEND_REQUESTS) {
+    return res.status(400).json({
+      message: `You have ${MAX_PENDING_FRIEND_REQUESTS} friend requests waiting. Send more once some are answered.`,
+    });
   }
 
   const target = await User.findOneAndUpdate(

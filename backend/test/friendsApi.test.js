@@ -187,3 +187,62 @@ describe("removing a friend (ADR 0044)", () => {
     assert.equal((await call(`/api/friends/${new mongoose.Types.ObjectId()}`, null, "DELETE")).status, 401);
   });
 });
+
+// ADR 0044 addendum: one account can't flood strangers' Requests lists. Twenty
+// requests may wait for an answer at once; the 21st is refused, like a
+// duplicate, until one of them is accepted or declined.
+describe("pending friend request cap (ADR 0044 addendum)", () => {
+  const send = (me, id) => call(`/api/friends/request/${id}`, signToken(me), "POST");
+  const incoming = async (u) => (await call("/api/friends/requests", signToken(u))).body.map((r) => r.id);
+
+  // Twenty strangers, each already holding a request from `me`.
+  const atCap = async () => {
+    const me = await makeUser();
+    const asked = [];
+    for (let i = 0; i < 20; i += 1) asked.push(await makeUser({ friendRequests: [me._id] }));
+    return { me, asked };
+  };
+
+  it("sends twenty, then refuses the 21st with a plain message", async () => {
+    const me = await makeUser();
+    for (let i = 0; i < 20; i += 1) {
+      const res = await send(me, (await makeUser())._id);
+      assert.equal(res.status, 200, `request ${i + 1}: ${JSON.stringify(res.body)}`);
+    }
+    const next = await makeUser();
+    const res = await send(me, next._id);
+    assert.equal(res.status, 400);
+    assert.match(res.body.message, /20 friend requests/);
+    assert.deepEqual(await incoming(next), [], "the 21st never reaches them");
+  });
+
+  it("frees a slot when one is accepted", async () => {
+    const { me, asked } = await atCap();
+    const next = await makeUser();
+    assert.equal((await send(me, next._id)).status, 400);
+    assert.equal((await call(`/api/friends/accept/${me._id}`, signToken(asked[0]), "POST")).status, 200);
+    assert.equal((await send(me, next._id)).status, 200);
+    assert.deepEqual(await incoming(next), [String(me._id)]);
+  });
+
+  it("frees a slot when one is declined", async () => {
+    const { me, asked } = await atCap();
+    const next = await makeUser();
+    assert.equal((await send(me, next._id)).status, 400);
+    assert.equal((await call(`/api/friends/decline/${me._id}`, signToken(asked[0]), "POST")).status, 200);
+    assert.equal((await send(me, next._id)).status, 200);
+  });
+
+  it("counts only requests I sent, not ones waiting for me", async () => {
+    const admirers = [];
+    for (let i = 0; i < 20; i += 1) admirers.push((await makeUser())._id);
+    const me = await makeUser({ friendRequests: admirers });
+    assert.equal((await send(me, (await makeUser())._id)).status, 200);
+  });
+
+  it("doesn't count anyone else's requests against me", async () => {
+    const { asked } = await atCap();
+    const me = await makeUser();
+    assert.equal((await send(me, asked[0]._id)).status, 200);
+  });
+});

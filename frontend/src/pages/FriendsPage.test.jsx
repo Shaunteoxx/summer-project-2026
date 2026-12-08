@@ -16,12 +16,13 @@ const fetchRequests = vi.fn();
 const fetchComparison = vi.fn();
 const searchUsers = vi.fn();
 const removeFriend = vi.fn();
+const sendFriendRequest = vi.fn();
 const toastError = vi.fn();
 vi.mock("@/api/endpoints", () => ({
   fetchRequests: (...a) => fetchRequests(...a),
   fetchComparison: (...a) => fetchComparison(...a),
   searchUsers: (...a) => searchUsers(...a),
-  sendFriendRequest: vi.fn(),
+  sendFriendRequest: (...a) => sendFriendRequest(...a),
   acceptFriendRequest: vi.fn(),
   declineFriendRequest: vi.fn(),
   removeFriend: (...a) => removeFriend(...a),
@@ -49,6 +50,7 @@ beforeEach(() => {
   fetchComparison.mockReset();
   searchUsers.mockReset();
   removeFriend.mockReset();
+  sendFriendRequest.mockReset();
   toastError.mockReset();
   // jsdom has no layout, so scrollIntoView isn't implemented on elements.
   Element.prototype.scrollIntoView = vi.fn();
@@ -320,5 +322,34 @@ describe("the board's columns and the search names", () => {
     const name = await screen.findByText("Aleksandra Wiśniewska-Kowalczyk");
     expect(name).toHaveClass("line-clamp-2", "break-words");
     expect(name).not.toHaveClass("truncate");
+  });
+});
+
+// ADR 0044 addendum: twenty requests may wait at once. The 21st is refused, and
+// the toast says why in the server's words rather than "try again".
+describe("sending a request past the cap", () => {
+  const CAP = "You have 20 friend requests waiting. Send more once some are answered.";
+
+  const add = async () => {
+    const user = userEvent.setup();
+    searchUsers.mockResolvedValue([{ id: "u9", username: "zed", profilePicture: "", avatar: "", status: "none" }]);
+    await show([me]);
+    await user.type(searchField(), "zed{Enter}");
+    await screen.findByText("Results · 1");
+    await user.click(screen.getByRole("button", { name: /Add/ }));
+  };
+
+  it("shows the server's message as a toast and leaves the row addable", async () => {
+    sendFriendRequest.mockRejectedValue({ response: { status: 400, data: { message: CAP } } });
+    await add();
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(CAP));
+    expect(screen.queryByText("Requested")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Add/ })).toBeInTheDocument();
+  });
+
+  it("keeps the generic toast when the network fails", async () => {
+    sendFriendRequest.mockRejectedValue(new Error("Network Error"));
+    await add();
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Couldn't send request. Please try again."));
   });
 });
