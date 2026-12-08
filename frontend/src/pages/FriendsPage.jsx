@@ -354,21 +354,10 @@ export default function FriendsPage() {
                   {p.percentageSaved}%
                 </span>
                 {!p.isMe && (
-                  // Armed, the question and its answers take their own line:
-                  // beside the name at 320px or large text there is no room.
-                  // One wrapper either way, so the control keeps its focus.
-                  <span
-                    className={cn(
-                      armedId === p.id
-                        ? "-mr-3 mt-2 flex basis-full flex-wrap items-center justify-end gap-y-1"
-                        : "-mr-3 ml-auto flex"
-                    )}
-                  >
-                    {armedId === p.id && (
-                      <span className="animate-fade-in line-clamp-2 basis-full text-meta text-ink-3">
-                        You'll leave each other's boards.
-                      </span>
-                    )}
+                  // Armed, the red bin and the cross take the grey bin's place
+                  // on the same line (ADR 0045). The wrapper stays put either
+                  // way, so the control keeps its focus.
+                  <span className="-mr-3 ml-auto flex">
                     <ConfirmRemove
                       name={`${p.username} as a friend`}
                       armed={armedId === p.id}

@@ -250,6 +250,18 @@ describe("removing a friend", () => {
     expect(screen.getAllByRole("button", { name: /as a friend/ })).toHaveLength(1);
   });
 
+  // ADR 0045: the armed row stays one line. The red bin and the cross take the
+  // grey bin's place beside the rate, with no caption line and no line of
+  // their own. jsdom has no layout, so the line count is measured in the app.
+  it("arms in place, with no caption and no line of its own", async () => {
+    const user = userEvent.setup();
+    await arm(user);
+    const row = screen.getByText("alex").closest("li");
+    const confirm = within(row).getByRole("button", { name: "Yes, remove alex as a friend" });
+    expect(row).not.toHaveTextContent(/leave each other/i);
+    expect(confirm.closest("li > span")).not.toHaveClass("basis-full");
+  });
+
   it("asks first, and the cross keeps the friend", async () => {
     const user = userEvent.setup();
     await arm(user);
