@@ -43,7 +43,6 @@ app.use(cors({
   },
   credentials: true,
 }));
-app.use(express.json({ limit: "16kb" }));
 
 app.get("/healthz", (req, res) => res.json({ status: "ok" }));
 const readiness = async (req, res) => {
@@ -55,8 +54,19 @@ const readiness = async (req, res) => {
     res.status(503).json({ status: "unavailable" });
   }
 };
-app.get("/readyz", readiness);
-app.get("/api/health", readiness);
+
+// Cloud Run's probes: /healthz (liveness) touches no database and stays
+// unlimited. /readyz pings the database, so it is counted, but in its own
+// generous bucket: a flood of API calls can't starve the probe, and the probe
+// (a few requests a minute) can't use up anyone's API allowance.
+const readinessLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 600,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many requests, please try again later." },
+});
+app.get("/readyz", readinessLimiter, readiness);
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -72,7 +82,13 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
   message: { message: "Too many requests, please try again later." },
 });
+// The limiter comes before the body parser and the routes, so a body that is
+// too large or isn't JSON, and /api/health (which pings the database), are
+// counted like any other request. The parser is mounted on /api only: no other
+// path reads a body.
 app.use("/api", apiLimiter);
+app.use("/api", express.json({ limit: "16kb" }));
+app.get("/api/health", readiness);
 app.use(["/api/auth/google", "/api/auth/demo"], loginLimiter);
 
 configurePassport();
