@@ -11,6 +11,14 @@ import { demoLogin } from "@/api/endpoints";
 import { googleSignInUrl } from "@/lib/oauthNonce";
 import { EASE } from "@/animations/variants";
 
+// Why a sign-in came back here. "email-taken" is a Google account whose email
+// another account already holds (ticket 18); the two are never linked by email.
+const SIGN_IN_ERRORS = {
+  oauth: "Google sign-in could not be completed. Please try again.",
+  "email-taken":
+    "That email belongs to another Google account. Sign in with the one you first used.",
+};
+
 export default function LoginPage() {
   const { user, loading, refresh } = useAuth();
   const toast = useToast();
@@ -22,9 +30,10 @@ export default function LoginPage() {
   // the address has lost the reason.
   const toldSignInFailed = useRef(false);
   useEffect(() => {
-    if (params.get("error") !== "oauth" || toldSignInFailed.current) return;
+    const reason = params.get("error");
+    if (!SIGN_IN_ERRORS[reason] || toldSignInFailed.current) return;
     toldSignInFailed.current = true;
-    toast.error("Google sign-in could not be completed. Please try again.");
+    toast.error(SIGN_IN_ERRORS[reason], { duration: 8000 });
     navigate("/login", { replace: true });
   }, [navigate, params, toast]);
 

@@ -83,7 +83,17 @@ router.get(
     res.locals.nonce = nonceOfState(expected);
     next();
   },
-  passport.authenticate("google", { session: false, failureRedirect: oauthFailure }),
+  (req, res, next) => {
+    passport.authenticate("google", { session: false }, (err, user, info) => {
+      if (err) return next(err);
+      if (!user) {
+        const reason = info?.reason === "email-taken" ? "email-taken" : "oauth";
+        return res.redirect(`${env.clientUrl}/login?error=${reason}`);
+      }
+      req.user = user;
+      next();
+    })(req, res, next);
+  },
   googleCallback
 );
 
