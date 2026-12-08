@@ -96,8 +96,9 @@ export default function FriendsPage() {
         prev.map((u) => (u.id === id ? { ...u, status: "pending" } : u))
       );
       toast.success(username ? `Request sent to ${username}` : "Friend request sent");
-    } catch {
-      toast.error("Couldn't send request. Please try again.");
+    } catch (err) {
+      // A refusal says why (twenty requests already waiting, ADR 0044 addendum).
+      toast.error(err?.response?.data?.message || "Couldn't send request. Please try again.");
     }
   };
 
