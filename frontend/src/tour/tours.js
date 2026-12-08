@@ -84,17 +84,16 @@ function reward({ target, title, body }) {
  */
 function entrySteps(type) {
   const income = type === "income";
-  const on = "/transactions";
+  // No route: the sheet opens over whichever page the reader is on (ADR 0045
+  // item 3), so every step here lives wherever that is.
   return [
     income && {
-      route: on,
       target: "entry.type",
       title: "It's Set to Income",
       body: "Money coming in. Switch to Expense here whenever you're logging spending.",
       wait: 12000,
     },
     {
-      route: on,
       target: "entry.amount",
       interactive: true,
       title: income ? "How Much Came In?" : "What Did It Cost?",
@@ -106,7 +105,6 @@ function entrySteps(type) {
       wait: 12000,
     },
     {
-      route: on,
       target: "entry.keypad",
       interactive: true,
       title: "Type It In",
@@ -118,7 +116,6 @@ function entrySteps(type) {
       primary: null,
     },
     {
-      route: on,
       target: "entry.category",
       interactive: true,
       title: income ? "Where's It From?" : "What Was It For?",
@@ -127,14 +124,12 @@ function entrySteps(type) {
       primary: null,
     },
     income && {
-      route: on,
       target: "entry.details",
       interactive: true,
       title: "Anything Else?",
       body: "A name and a date are optional. Today's date is already filled in.",
     },
     {
-      route: on,
       target: "entry.submit",
       interactive: true,
       title: income ? "Tap Add Income" : "Tap Add Expense",
@@ -143,7 +138,6 @@ function entrySteps(type) {
       primary: null,
     },
     {
-      route: on,
       target: null,
       blocking: false,
       placement: "top",
@@ -155,7 +149,6 @@ function entrySteps(type) {
       wait: 60000,
     },
     {
-      route: on,
       target: null,
       title: "Logged!",
       body: income
@@ -294,9 +287,9 @@ export const TOURS = {
         body: "This is the button you'll use every day.",
         // It's fixed in the dock; there's nothing to scroll to.
         noScroll: true,
-        // The button takes you to the ledger with the sheet open, so arriving
-        // there is the tap.
-        advanceWhen: (ctx) => ctx.pathname === "/transactions",
+        // The button opens the sheet over this page, so the sheet's amount
+        // field appearing is the tap.
+        advanceWhen: (ctx) => ctx.exists("entry.amount"),
         primary: null,
       },
       ...entrySteps("expense"),

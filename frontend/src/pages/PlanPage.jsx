@@ -17,6 +17,7 @@ import { cn, formatMoney, localToday } from "@/lib/utils";
 import { CONTAINER, fitCss, stepBy } from "@/lib/fit";
 import { addDaysYmd, formatDay, noWindowCopy } from "@/lib/period";
 import { useBudgetPeriod } from "@/hooks/useBudgetPeriod";
+import { useAddEntry, useOnLedgerChange } from "@/hooks/useAddEntry";
 import { useTour } from "@/tour/TourProvider";
 import { staggerContainer, fadeUp } from "@/animations/variants";
 import { failureReason } from "@/lib/failure";
@@ -27,6 +28,7 @@ import { failureReason } from "@/lib/failure";
  */
 export default function PlanPage() {
   const navigate = useNavigate();
+  const { openAdd } = useAddEntry();
   const budgetPeriod = useBudgetPeriod();
   const [stats, setStats] = useState(null);
   const [streak, setStreak] = useState(null);
@@ -50,20 +52,26 @@ export default function PlanPage() {
 
   // Both or neither: every planner but the hero needs the streak's daily budget,
   // and a $0 stand-in would read as a real one.
-  const load = useCallback(() => {
-    setFailed(false);
-    setLoading(true);
+  // `quiet` refreshes what's on screen without the skeleton: an entry saved
+  // from the sheet over this page.
+  const load = useCallback((how) => {
+    const quiet = how === "quiet";
+    if (!quiet) {
+      setFailed(false);
+      setLoading(true);
+    }
     Promise.all([fetchHomeStats(localToday()), fetchStreak(localToday())])
       .then(([s, st]) => {
         setStats(s);
         setStreak(st);
       })
-      .catch((err) => setFailed(failureReason(err)))
+      .catch((err) => !quiet && setFailed(failureReason(err)))
       .finally(() => setLoading(false));
   }, []);
   useEffect(() => {
     load();
   }, [load]);
+  useOnLedgerChange(() => load("quiet"));
 
   const period = stats?.period ?? budgetPeriod.current;
   const noun = budgetPeriod.noun;
@@ -193,9 +201,7 @@ export default function PlanPage() {
               action={
                 <Button
                   className="mt-[22px] w-auto px-5"
-                  onClick={() =>
-                    navigate("/transactions", { state: { openAdd: "income" } })
-                  }
+                  onClick={() => openAdd("income")}
                 >
                   <Plus aria-hidden="true" className="h-[17px] w-[17px]" />
                   {nothingLogged ? "Add Your First Entry" : "Add Income"}

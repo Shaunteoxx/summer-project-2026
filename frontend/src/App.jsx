@@ -8,6 +8,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import BrandLoader from "@/components/BrandLoader";
 import { useAuth } from "@/hooks/useAuth";
 import { useRouteTitle } from "@/hooks/useRouteTitle";
+import { AddEntryProvider } from "@/hooks/useAddEntry";
 
 // Eager: tiny screens that gate the rest of the app.
 import LoginPage from "@/pages/LoginPage";
@@ -96,7 +97,10 @@ function AppLayout() {
   const routeKey = ["/tracker", "/stats"].includes(location.pathname)
     ? "spending"
     : location.pathname;
+  // The add sheet is hosted here, above the pages, so it opens over whichever
+  // one is showing instead of sending the reader to Transactions first.
   return (
+    <AddEntryProvider>
     <div className="flex min-h-[100dvh] flex-col bg-canvas">
       <Navbar />
       <main className="mx-auto w-full max-w-app flex-1 focus:outline-none">
@@ -108,6 +112,7 @@ function AppLayout() {
       </main>
       <BottomNav />
     </div>
+    </AddEntryProvider>
   );
 }
 

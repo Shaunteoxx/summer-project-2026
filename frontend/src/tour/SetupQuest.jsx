@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { setupSteps } from "@/lib/setup";
 import { useTourContext } from "@/tour/TourProvider";
+import { useAddEntry } from "@/hooks/useAddEntry";
 import { MARKS } from "@/tour/tours";
 
 const COUNT = ["", "One", "Two", "Three", "Four", "Five"];
@@ -29,6 +30,8 @@ const COUNT = ["", "One", "Two", "Three", "Four", "Five"];
 export function useSetupQuest({ mode, hasWindow, needsPeriod, stats, hasExpense, newUser, loading }) {
   const tour = useTourContext();
   const navigate = useNavigate();
+  // Logging opens the sheet over Home, where the quest card is (ADR 0045 item 3).
+  const { openAdd } = useAddEntry();
 
   const doneFor = (go) => {
     switch (go) {
@@ -70,12 +73,12 @@ export function useSetupQuest({ mode, hasWindow, needsPeriod, stats, hasExpense,
     if (go === "expense") {
       // The guide starts on Home, at the + button — that button is the lesson.
       if (guided) tour.start("setup.expense", { label: moveLabel(go) });
-      else navigate("/transactions", { state: { openAdd: "expense" } });
+      else openAdd("expense");
       return;
     }
     if (go === "income") {
       if (guided) tour.start("setup.income", { label: moveLabel(go) });
-      navigate("/transactions", { state: { openAdd: "income" } });
+      openAdd("income");
       return;
     }
     // The savings sheet needs a window to attach a target to: in days mode

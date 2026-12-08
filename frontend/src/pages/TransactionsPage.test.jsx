@@ -138,6 +138,7 @@ vi.mock("@/hooks/useCategories", async () => {
 });
 
 import { MemoryRouter, useLocation } from "react-router-dom";
+import { AddEntryProvider } from "@/hooks/useAddEntry";
 
 import TransactionsPage from "@/pages/TransactionsPage";
 import ToastViewport from "@/components/ToastViewport";
@@ -149,7 +150,7 @@ import { deletedMessage } from "@/hooks/useLedgerDeletes";
 const renderPage = (state) =>
   render(
     <MemoryRouter initialEntries={[{ pathname: "/transactions", state }]}>
-      <TransactionsPage />
+      <AddEntryProvider><TransactionsPage /></AddEntryProvider>
     </MemoryRouter>
   );
 
@@ -619,7 +620,7 @@ describe("tagging entries with an account", () => {
       <MemoryRouter
         initialEntries={[{ pathname: "/transactions", state: { openAdd: "expense" } }]}
       >
-        <TransactionsPage />
+        <AddEntryProvider><TransactionsPage /></AddEntryProvider>
         <LocationProbe onState={(s) => (state = s)} />
       </MemoryRouter>
     );
@@ -2242,7 +2243,7 @@ describe("the entry sheet's tip", () => {
     render(
       <TourContext.Provider value={tour}>
         <MemoryRouter initialEntries={[{ pathname: "/transactions", state }]}>
-          <TransactionsPage />
+          <AddEntryProvider><TransactionsPage /></AddEntryProvider>
         </MemoryRouter>
       </TourContext.Provider>
     );
@@ -2408,7 +2409,7 @@ describe("when the budget period isn't known", () => {
     mockTransactions = [lunchRow];
     const tree = () => (
       <MemoryRouter>
-        <TransactionsPage />
+        <AddEntryProvider><TransactionsPage /></AddEntryProvider>
       </MemoryRouter>
     );
     const { rerender } = render(tree());

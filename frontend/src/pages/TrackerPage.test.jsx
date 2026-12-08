@@ -3,7 +3,7 @@
 // a term cycle spends a slice of a lump sum banked months earlier. Reading
 // logged income there put "Unspent $2,090.50" on this page directly under a
 // home screen reading "$1,162.75 left", for the same September.
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
@@ -22,6 +22,14 @@ vi.mock("@/api/endpoints", () => ({
   updateTerm: vi.fn(),
 }));
 
+// The add sheet opens in place now (ADR 0045 item 3): the page asks the app's
+// sheet host rather than navigating to Transactions.
+const openAdd = vi.fn();
+vi.mock("@/hooks/useAddEntry", async (importOriginal) => ({
+  ...(await importOriginal()),
+  useAddEntry: () => ({ openAdd, openEdit: vi.fn() }),
+}));
+afterEach(() => openAdd.mockClear());
 const navigate = vi.fn();
 vi.mock("react-router-dom", async (importOriginal) => ({
   ...(await importOriginal()),
@@ -476,9 +484,8 @@ describe("a window with nothing in it", () => {
     const user = (await import("@testing-library/user-event")).default.setup();
     await showEmpty();
     await user.click(screen.getByRole("button", { name: /Add Your First Entry/ }));
-    expect(navigate).toHaveBeenCalledWith("/transactions", {
-      state: { openAdd: "income" },
-    });
+    expect(openAdd).toHaveBeenCalledWith("income");
+    expect(navigate).not.toHaveBeenCalledWith("/transactions", expect.anything());
   });
 
   it("keeps the way through to the history", async () => {

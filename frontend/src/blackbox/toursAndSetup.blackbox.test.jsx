@@ -446,3 +446,44 @@ describe("the streak card on a failed load (found while testing the checklist)",
     expect(pageText()).not.toContain("Add your income for this month");
   });
 });
+
+// Ticket 27 (ADR 0045 item 3): the add sheet opens over Home, so the guided
+// first spend runs there from the + to the reward, without visiting the ledger.
+describe("the guided first spend runs over Home", () => {
+  // The guide's card, by its title.
+  const titled = (title) => screen.queryAllByText(title, { exact: true })[0] ?? null;
+  const onHome = () => document.querySelector('nav [aria-current="page"]')?.textContent?.trim() === "Home";
+
+  it("+ opens the sheet in place, and the step completes back on Home", async () => {
+    await open({ income: true, savings: 100, tours: ["setup.begun", "home", "streak"] });
+    fireEvent.click(screen.getByRole("button", { name: /Log your first spend/ }));
+    await settle();
+    expect(titled("Tap + to Log a Spend"), pageText()).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add a transaction" }));
+    await settle();
+    expect(onHome()).toBe(true);
+    expect(titled("What Did It Cost?"), pageText()).not.toBeNull();
+
+    // The guide hides the page behind it from the accessibility tree, so the
+    // sheet's controls are found with hidden ones included.
+    const sheet = () => within(screen.getByRole("dialog", { hidden: true }));
+    fireEvent.click(sheet().getByRole("button", { name: /^Amount,/ , hidden: true }));
+    await settle(300);
+    fireEvent.click(sheet().getByRole("button", { name: "5" , hidden: true }));
+    await settle(200);
+    fireEvent.click(sheet().getByRole("button", { name: /^Use\b/ , hidden: true }));
+    await settle(300);
+    fireEvent.click(sheet().getByRole("button", { name: "Transport" , hidden: true }));
+    await settle(300);
+    fireEvent.click(sheet().getByRole("button", { name: "Add Expense" , hidden: true }));
+    await settle();
+
+    expect(onHome()).toBe(true);
+    expect(titled("Logged!"), pageText()).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "See My Budget", hidden: true }));
+    await settle();
+    expect(onHome()).toBe(true);
+    expect(titled("Down It Goes"), pageText()).not.toBeNull();
+  });
+});

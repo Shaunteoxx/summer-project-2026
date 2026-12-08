@@ -1,3 +1,4 @@
+import { useOnLedgerChange } from "@/hooks/useAddEntry";
 import { useCallback, useEffect, useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -65,9 +66,14 @@ export default function StreakCard() {
   // A failed load is kept apart from "no income": asking for income that is
   // already logged gets it logged twice.
   const [failed, setFailed] = useState(false);
-  const load = useCallback(() => {
-    setFailed(false);
-    setLoading(true);
+  // `quiet` refreshes without the skeleton: an entry saved from the add sheet
+  // over Home moves today's figures in place.
+  const load = useCallback((how) => {
+    const quiet = how === "quiet";
+    if (!quiet) {
+      setFailed(false);
+      setLoading(true);
+    }
     // The app started this request when it started, if it could (ticket 59).
     (takeEarly("streak") ?? fetchStreak(localToday()))
       .then((d) => {
@@ -80,12 +86,13 @@ export default function StreakCard() {
         }
         setData(d);
       })
-      .catch((err) => setFailed(failureReason(err)))
+      .catch((err) => !quiet && setFailed(failureReason(err)))
       .finally(() => setLoading(false));
   }, []);
   useEffect(() => {
     load();
   }, [load]);
+  useOnLedgerChange(() => load("quiet"));
 
   useEffect(() => {
     if (!moment) return;
