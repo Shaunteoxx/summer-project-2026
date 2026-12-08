@@ -237,7 +237,7 @@ describe("search results for people who aren't friends yet", () => {
 });
 
 // ADR 0044: a friendship can be withdrawn from the friend's row. Two taps, as
-// every removal in the app: the bin arms it, "Remove" commits, the cross backs
+// every removal in the app: the bin arms it, the red bin commits, the cross backs
 // out. The row goes at once; a failed request puts it back with a toast.
 describe("removing a friend", () => {
   const arm = async (user) => {
@@ -248,6 +248,18 @@ describe("removing a friend", () => {
   it("offers no removal on your own row", async () => {
     await show([me, mate]);
     expect(screen.getAllByRole("button", { name: /as a friend/ })).toHaveLength(1);
+  });
+
+  // ADR 0045: the armed row stays one line. The red bin and the cross take the
+  // grey bin's place beside the rate, with no caption line and no line of
+  // their own. jsdom has no layout, so the line count is measured in the app.
+  it("arms in place, with no caption and no line of its own", async () => {
+    const user = userEvent.setup();
+    await arm(user);
+    const row = screen.getByText("alex").closest("li");
+    const confirm = within(row).getByRole("button", { name: "Yes, remove alex as a friend" });
+    expect(row).not.toHaveTextContent(/leave each other/i);
+    expect(confirm.closest("li > span")).not.toHaveClass("basis-full");
   });
 
   it("asks first, and the cross keeps the friend", async () => {

@@ -68,35 +68,32 @@ describe("CategoryPicker colour", () => {
   });
 });
 
-// Ticket 28, ADR 0039: the tiles clamp a long name, so the chosen category's
-// full name is written under the grid. The line is always there, empty until a
-// pick, so the first pick moves nothing below it. jsdom has no layout, so the
-// reserved height is pinned as a class and measured in the real app.
-describe("CategoryPicker full name under the grid", () => {
+// ADR 0045 supersedes ADR 0039: the pressed tile is the only sign of the
+// pick, and nothing writes the category's name out under the grid.
+describe("CategoryPicker has no name line under the grid", () => {
   const nameLine = () => document.getElementById("t-category-name");
 
-  it("is an empty line of reserved height while nothing is chosen", () => {
+  it("is not there while nothing is chosen", () => {
     mockCategories = EXPENSE_CATEGORIES;
     show("");
-    expect(nameLine()).toBeEmptyDOMElement();
-    expect(nameLine()).toHaveClass("min-h-4");
+    expect(nameLine()).toBeNull();
   });
 
-  it("shows a built-in category's full name, not its tile's short form", () => {
+  it("is not there after a pick, with only the tile pressed", () => {
     mockCategories = EXPENSE_CATEGORIES;
     const entertainment = EXPENSE_CATEGORIES.find((c) => c.short);
     show(entertainment.name);
-    expect(nameLine()).toHaveTextContent(entertainment.name);
-    expect(nameLine()).toHaveClass("min-h-4");
+    expect(nameLine()).toBeNull();
+    expect(screen.queryByText(entertainment.name, { selector: "p" })).toBeNull();
   });
 
-  it("shows a custom category's full name", () => {
+  it("is not there for a custom category", () => {
     mockCategories = [
       ...EXPENSE_CATEGORIES.slice(0, 3),
       { name: "Physiotherapy appts 2026", color: "#CA5D76", custom: true, icon: () => null },
     ];
     show("Physiotherapy appts 2026");
-    expect(nameLine()).toHaveTextContent("Physiotherapy appts 2026");
+    expect(nameLine()).toBeNull();
   });
 
   it("is not there in the list form, where the field already shows the name", () => {

@@ -31,9 +31,12 @@ describe("removing from a managed list", () => {
     await user.click(screen.getByRole("button", { name: "Remove Trust" }));
     expect(onConfirm).not.toHaveBeenCalled();
 
-    // The confirm names the action in words, not a lone tick.
+    // ADR 0045: the confirm is a red bin, not the word, so a long name never
+    // pushes the row onto a second line. Its name still says what it does.
     const confirm = screen.getByRole("button", { name: "Yes, remove Trust" });
-    expect(confirm).toHaveTextContent("Remove");
+    expect(confirm).toHaveTextContent("");
+    expect(confirm.querySelector("svg")).not.toBeNull();
+    expect(confirm).toHaveClass("text-negative");
     await user.click(confirm);
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
