@@ -31,9 +31,15 @@ const userCollections = async (db) =>
     .filter((name) => !name.startsWith("system."))
     .sort();
 
-/** `backup-YYYY-MM-DD.json.gz`, the date in UTC. */
-export const backupFileName = (date = new Date()) =>
-  `backup-${date.toISOString().slice(0, 10)}.json.gz`;
+/**
+ * `backup-YYYY-MM-DDTHHMMSSZ.json.gz`, date and time in UTC. The time is there
+ * because 03:00 Singapore is 19:00 UTC: a date-only name made a manual run and
+ * the nightly one share an object. Names sort by time.
+ */
+export const backupFileName = (date = new Date()) => {
+  const iso = date.toISOString(); // 2026-12-08T19:00:00.000Z
+  return `backup-${iso.slice(0, 10)}T${iso.slice(11, 19).replace(/:/g, "")}Z.json.gz`;
+};
 
 /**
  * Write every collection of `db` to `dest` (any Writable) as a gzipped export.

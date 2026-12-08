@@ -266,10 +266,20 @@ describe("restore refuses", () => {
 });
 
 describe("backupFileName", () => {
-  it("carries the UTC date", () => {
-    assert.equal(backupFileName(new Date("2027-01-05T23:30:00Z")), "backup-2027-01-05.json.gz");
+  it("carries the UTC date and time to the second", () => {
+    assert.equal(backupFileName(new Date("2027-01-05T23:30:00Z")), "backup-2027-01-05T233000Z.json.gz");
     // 16:30Z on the 4th is already the 5th in Singapore; the name stays UTC.
-    assert.equal(backupFileName(new Date("2027-01-04T16:30:00Z")), "backup-2027-01-04.json.gz");
+    assert.equal(backupFileName(new Date("2027-01-04T16:30:07Z")), "backup-2027-01-04T163007Z.json.gz");
+    assert.equal(backupFileName(new Date("2026-12-08T19:00:00.999Z")), "backup-2026-12-08T190000Z.json.gz");
+  });
+
+  it("differs for two runs on the same UTC day and sorts by time", () => {
+    const nightly = backupFileName(new Date("2026-12-08T19:00:00Z"));
+    const manual = backupFileName(new Date("2026-12-08T19:00:41Z"));
+    const earlier = backupFileName(new Date("2026-12-08T03:15:00Z"));
+    assert.notEqual(nightly, manual);
+    assert.deepEqual([manual, nightly, earlier].sort(), [earlier, nightly, manual]);
+    assert.ok(nightly.startsWith("backup-2026-12-08"));
   });
 });
 
@@ -283,7 +293,7 @@ describe("command line", () => {
       await run("node", [script, "export", `--uri=${mongo.getUri("bsrc")}`, `--out=${dir}`], { env });
       const files = await readdir(dir);
       assert.equal(files.length, 1);
-      assert.match(files[0], /^backup-\d{4}-\d{2}-\d{2}\.json\.gz$/);
+      assert.match(files[0], /^backup-\d{4}-\d{2}-\d{2}T\d{6}Z\.json\.gz$/);
       assert.ok((await readFile(path.join(dir, files[0]))).length > 0);
 
       await run("node", [script, "restore", path.join(dir, files[0]), `--uri=${mongo.getUri("bdst")}`], { env });
@@ -335,7 +345,7 @@ describe("command line upload to Cloud Storage", () => {
       assert.equal(f.uploads.length, 1);
       const u = new URL(f.uploads[0].url, "http://x");
       assert.equal(u.pathname, "/upload/storage/v1/b/my-bucket/o");
-      assert.match(u.searchParams.get("name"), /^backup-\d{4}-\d{2}-\d{2}\.json\.gz$/);
+      assert.match(u.searchParams.get("name"), /^backup-\d{4}-\d{2}-\d{2}T\d{6}Z\.json\.gz$/);
       assert.equal(f.uploads[0].auth, "Bearer fake-token");
       assert.equal(gunzipSync(f.uploads[0].body).subarray(0, 1).toString(), "{");
       assert.match(stdout, /gs:\/\/my-bucket\/backup-/);

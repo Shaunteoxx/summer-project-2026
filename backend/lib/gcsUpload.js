@@ -16,10 +16,12 @@ export async function metadataToken(fetchImpl = fetch) {
   return token;
 }
 
+// ifGenerationMatch=0 makes the upload create-only: an existing name fails with
+// 412 instead of needing delete permission, which the job's account lacks on purpose.
 export async function uploadObject({ bucket, name, body, token, fetchImpl = fetch }) {
   const url =
     `${storageBase()}/upload/storage/v1/b/${encodeURIComponent(bucket)}/o` +
-    `?uploadType=media&name=${encodeURIComponent(name)}`;
+    `?uploadType=media&ifGenerationMatch=0&name=${encodeURIComponent(name)}`;
   const res = await fetchImpl(url, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/gzip" },
@@ -28,6 +30,9 @@ export async function uploadObject({ bucket, name, body, token, fetchImpl = fetc
   const text = await res.text();
   let info = {};
   try { info = JSON.parse(text); } catch { /* keep text for the error */ }
+  if (res.status === 412) {
+    throw new Error(`gs://${bucket}/${name} already exists; not overwritten`);
+  }
   if (!res.ok) {
     throw new Error(`Upload to gs://${bucket}/${name} failed: ${res.status} ${info?.error?.message ?? text}`);
   }

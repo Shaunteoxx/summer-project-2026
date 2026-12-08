@@ -10,7 +10,7 @@ import { backupFileName, exportDatabase, restoreDatabase } from "../lib/backup.j
 // CLI for lib/backup.js. The nightly job runs `export`; the restore drill runs
 // `restore`. Neither touches any database but the one it is pointed at.
 //   node scripts/backup.js export [--out=DIR_OR_FILE] [--uri=MONGO_URI]
-//       writes backup-YYYY-MM-DD.json.gz (UTC date) into DIR (default ./backups)
+//       writes backup-YYYY-MM-DDTHHMMSSZ.json.gz (UTC date and time) into DIR (default ./backups)
 //   node scripts/backup.js export --bucket=NAME [--uri=MONGO_URI]
 //       (or BACKUP_BUCKET=NAME) exports to a temp file, uploads it to that
 //       Cloud Storage bucket as the dated name using the job's own token, then

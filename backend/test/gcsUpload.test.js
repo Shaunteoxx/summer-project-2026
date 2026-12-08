@@ -38,6 +38,8 @@ describe("uploadObject", () => {
     assert.equal(u.origin + u.pathname, "https://storage.googleapis.com/upload/storage/v1/b/b/o");
     assert.equal(u.searchParams.get("uploadType"), "media");
     assert.equal(u.searchParams.get("name"), "dir/backup 1.json.gz");
+    // Create-only: an existing object of that name is refused, never replaced.
+    assert.equal(u.searchParams.get("ifGenerationMatch"), "0");
     assert.equal(calls[0].init.method, "POST");
     assert.equal(calls[0].init.headers.Authorization, "Bearer tok");
     assert.equal(calls[0].init.headers["Content-Type"], "application/gzip");
@@ -48,6 +50,13 @@ describe("uploadObject", () => {
     await assert.rejects(
       uploadObject({ bucket: "b", name: "x", body, token: "t", fetchImpl: async () => json(403, { error: { message: "denied" } }) }),
       /403.*denied/
+    );
+  });
+
+  it("says the object already exists on a 412 precondition failure", async () => {
+    await assert.rejects(
+      uploadObject({ bucket: "b", name: "x.gz", body, token: "t", fetchImpl: async () => json(412, { error: { message: "Precondition Failed" } }) }),
+      /gs:\/\/b\/x\.gz already exists.*not overwritten/i
     );
   });
 
