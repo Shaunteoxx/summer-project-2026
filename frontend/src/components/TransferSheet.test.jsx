@@ -35,7 +35,9 @@ const enter = (amount) => {
 };
 
 describe("the Move Money amount", () => {
-  beforeEach(() => addTransfer.mockResolvedValue({}));
+  beforeEach(() => {
+    addTransfer.mockResolvedValue({});
+  });
 
   it.each([
     ["5", "5.00"],
