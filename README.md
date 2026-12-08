@@ -4,6 +4,8 @@ A **mobile-first** full-stack budgeting web app — *know exactly how much you c
 
 Built with **React + Vite**, **Node + Express**, and **MongoDB**, with Google OAuth, JWT auth, smooth Framer Motion animations, and Recharts visualisations.
 
+**Try it at https://brokenomore-ms.vercel.app.** It's a free public beta for students in Singapore, open to sign-ups from 5 January 2027. Amounts are in SGD and the app is in English. You can sign in with any Google account, or tap *Try the Demo* on the sign-in screen to look around without one.
+
 ---
 
 ## ✨ Features
@@ -32,6 +34,8 @@ Built with **React + Vite**, **Node + Express**, and **MongoDB**, with Google OA
 - **History** — Tracker's second view, behind its **This Period / History** toggle (`/stats`, titled *All Months*): an **All Time / Per Month** toggle over the headline figures (all-time totals and the true savings rate, both stopping at the window you're still living in, or months tracked and the average month), a grouped bar chart across every month, and a **day-by-day calendar of the last 12 months**, paged by month (the totals and chart still cover everything — only the calendar is windowed, since it needs every transaction in its span). Deliberately **always calendar months**, whatever your budget period is, so long-term history stays stable and covers every day
 - **Friends** — search users, send/accept/decline requests, and an all-time savings-rate leaderboard that shows percentages, never amounts. Reached from More and from the *Compare with Friends* button on Tracker
 - **Profile** — editable display name and avatar: one of seven **Twemoji** characters, your Google photo, or a monogram on a colour taken from your name. Tap the header on More to edit it; Delete Account sits under Log Out
+- **Send Feedback** — a row on More that opens an email to the support address, with the app version and your device already filled in, for bug reports and ideas. It works in the demo too
+- **Privacy Policy and Terms of Use** — at `/privacy` and `/terms`, linked from the sign-in screen and from More. They open without signing in, and are written for Singapore's PDPA
 - **Notifications** (optional) — web push for **today's budget each morning** and an **evening reminder** on days you haven't logged anything, sent in your own time zone. Needs VAPID keys on the server (see Step 1); on iPhone the app has to be added to the Home Screen first
 - **Guided tours and tips** — each page has a short tour the first time you open it, tips appear as you come across things, and a setup guide walks a new account through its first steps. Replay any tour, or turn tips off, under More → Tours & Tips
 - **Vibration** — a tap as you type and save, on phones that support it (Android, and iPhone on iOS 18+). Switch it off under More → Vibration
@@ -46,10 +50,10 @@ Built with **React + Vite**, **Node + Express**, and **MongoDB**, with Google OA
 |----------|------|
 | Frontend | React 18, React Router 7, Vite 8, Tailwind CSS 3, shadcn-style UI, Framer Motion, Recharts, lucide-react |
 | Backend  | Node.js, Express 4, Passport (Google OAuth 2.0), JWT, Mongoose 8, web-push, node-cron, Helmet, express-rate-limit |
-| Database | MongoDB 7 (via Docker) |
+| Database | MongoDB 7 (via Docker) locally; MongoDB Atlas in Singapore in production |
 | Tests    | Vitest 5 + Testing Library (frontend), `node:test` + mongodb-memory-server (backend), ESLint |
 | Dev setup | Docker Desktop (runs MongoDB + backend + frontend together) |
-| Hosting  | Vercel for the frontend; any HTTPS container host, such as Cloud Run, for the backend (see *Production deployment*) |
+| Hosting  | Vercel for the frontend, Google Cloud Run in Singapore (`asia-southeast1`) for the backend (see *Production deployment*) |
 
 ---
 
@@ -78,9 +82,10 @@ Built with **React + Vite**, **Node + Express**, and **MongoDB**, with Google OA
   /middleware      → Auth (JWT) + async wrapper
   /models          → Mongoose schemas
   /routes          → Express routers
-  /scripts         → One-off CLIs: seed sample history into an account, run notifications by hand, rename a category, rebuild the old shared demo account (`npm run seed:demo`)
+  /scripts         → CLIs: the database backup and restore (`backup.js`, which the nightly job runs), seed sample history into an account, run notifications by hand, rename a category, rebuild the old shared demo account (`npm run seed:demo`)
   /test            → node:test suites (in-memory MongoDB)
 /design            → Design system plan, mockups and copy conventions
+/ops/monitoring    → Google Cloud alert definitions (API errors, /readyz uptime) and setup.sh, which recreates them
 /.github/workflows → CI: tests, frontend build, dependency audit
 docker-compose.yml → Runs all three services with one command
 .env.example       → Environment variable template
@@ -310,8 +315,8 @@ reaches `dist/`.
 ## 🔌 API Overview
 
 Every route needs a `Bearer <JWT>` header except the Google OAuth start and callback,
-`POST /api/auth/demo`, the health checks, and `POST /api/jobs/notifications`, which
-takes an `X-Cron-Secret` header instead.
+`POST /api/auth/demo`, the health checks, and the two `/api/jobs` routes, which take
+an `X-Cron-Secret` header instead.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -357,12 +362,14 @@ takes an `X-Cron-Secret` header instead.
 | POST | `/api/friends/request/:id` | Send a friend request |
 | POST | `/api/friends/accept/:id` | Accept a friend request |
 | POST | `/api/friends/decline/:id` | Decline a friend request |
+| DELETE | `/api/friends/:id` | Remove a friend, for both of you |
 | GET | `/api/push/key` | The VAPID public key, or `null` when push isn't configured |
 | GET | `/api/push/subscription?endpoint=` | Which notifications this device has turned on |
 | POST | `/api/push/subscription` | Register this device and the notifications it wants |
 | POST | `/api/push/unsubscribe` | Forget this device |
 | POST | `/api/push/test` | Send a test notification to your devices |
 | POST | `/api/jobs/notifications` | Send whatever notifications are due, for an hourly scheduler (404 unless `CRON_SECRET` is set) |
+| GET | `/api/jobs/stats` | Real and demo sign-ups in the last 24 hours, for the daily ops check (404 unless `CRON_SECRET` is set) |
 
 ---
 
@@ -396,9 +403,20 @@ takes an `X-Cron-Secret` header instead.
 
 ## Production deployment
 
-`docker-compose.yml` is for local development only. Public deployments should run the
-backend behind HTTPS (for example, Cloud Run), use a managed MongoDB deployment, and
-serve the frontend through Vercel or another static host.
+`docker-compose.yml` is for local development only. Everything behind the live app
+runs in Singapore; only the static frontend is served from Vercel's network:
+
+| Piece | Where |
+| --- | --- |
+| Frontend | Vercel, at https://brokenomore-ms.vercel.app |
+| API | Google Cloud Run, `asia-southeast1`, built from `backend/Dockerfile` |
+| Database | MongoDB Atlas, on AWS in Singapore (the free M0 tier) |
+| Backups | A Cloud Run job writing to a Cloud Storage bucket in `asia-southeast1` |
+
+The API's secrets (`MONGO_URI`, `JWT_SECRET`, `GOOGLE_CLIENT_SECRET`, `VAPID_PRIVATE_KEY`
+and `CRON_SECRET`) live in Google Secret Manager, and Cloud Run hands them to the service as
+environment variables. The rest of its settings are plain environment variables. None of them
+are in this repository.
 
 Required backend environment variables in production:
 
@@ -432,32 +450,58 @@ Optional:
 | Google sign-in (with its callback) and the `/api/auth/demo` routes | 30 per 15 minutes, on top of the 300 | IP address |
 | Send a Test Notification | 5 per hour | signed-in user |
 | Request body | 16 kB | request |
+| `/readyz` | 600 per 15 minutes, in its own bucket | IP address |
+| Stored entries (transactions plus transfers) | 5,000 per account, 300 per demo | account |
+| New entries | 200 a day, by your own clock | account |
+| Friend requests waiting for an answer | 20 | sender |
 | Live demo sandboxes | `DEMO_MAX_LIVE` (default 200); the oldest is retired to make room | whole app |
 
-Going over a limit answers `429` with a message, and a `429` never signs anyone out. The
-server trusts one proxy hop, so on Cloud Run the address is the visitor's own. Counts live in
+Going over a limit answers `429` with a message (the friend-request cap answers `400`), and
+a `429` never signs anyone out. The server trusts one proxy hop, so on Cloud Run the address is the visitor's own. Counts live in
 each instance's memory: they reset when Cloud Run starts a fresh instance and multiply when it
 runs several.
 
 These limits stop one person from overwhelming the API. They don't bound the total, so they
 are not what keeps hosting cheap. The Google Cloud bill is kept to a few cents a month by a $3
 Cloud Run spend cap, max instances, an Artifact Registry cleanup policy and a billing-account
-alert, all set outside the code; see `docs/adr/0008-google-cloud-costs-nothing.md`.
+alert, all set outside the code. The API runs on a single instance.
 
 Configure `VITE_API_URL` independently in each Vercel Production/Preview environment.
 `CLIENT_URL` must exactly match the deployed frontend origin, and Google Cloud must list the exact callback
 URL. The server refuses to start when production configuration is incomplete.
 
-Before a public release:
+### Backups
 
-1. Rotate any credential that has ever been copied into chat, logs, or source control.
-2. Restrict MongoDB network access, enable backups/PITR, and verify restore procedures.
-3. Configure `/healthz` as the liveness probe and `/readyz` as the readiness probe.
-4. Configure centralized logs/alerts and an external/shared rate-limit layer.
-5. Run `npm ci && npm run build` in `frontend`, build the backend image, and perform an
-   authenticated smoke test against isolated non-production data.
-6. Verify Google OAuth, direct SPA route loads, account deletion, and mobile keyboard/
-   screen-reader navigation on the deployed origins.
+Atlas's free tier keeps no backups, so a nightly job makes them. Every night at
+03:00 Singapore time, Cloud Scheduler starts a Cloud Run job that runs
+`node scripts/backup.js export`. It writes the whole database as one gzipped Extended JSON file
+and uploads it to a Cloud Storage bucket in `asia-southeast1`, which deletes each file after
+14 days. If the export or upload fails, the job fails.
+
+`node scripts/backup.js restore FILE --uri=…` reads a backup back in. It only writes into an
+empty database, so it can't overwrite anything, and it refuses a truncated or empty file. A
+restore was rehearsed against a real nightly file in December 2026 and the document counts
+matched.
+
+### Alerts
+
+Two Google Cloud Monitoring alerts email the support inbox:
+
+- **API logged an error:** any log entry at `ERROR` or above from the Cloud Run service, at
+  most one email every 30 minutes.
+- **API /readyz is failing:** an uptime check calls `/readyz` every 5 minutes from three
+  regions, and the alert fires when two or more regions fail twice in a row. `/readyz`
+  answers 503 until MongoDB does.
+
+Their definitions are in `ops/monitoring/`. `setup.sh` recreates them in a project; run it
+once, since a second run makes duplicates.
+
+### Before a release
+
+1. Run `npm ci && npm run build` in `frontend`, build the backend image, and do a signed-in
+   smoke test against non-production data.
+2. Check Google sign-in, loading a page directly by its URL, Delete Account, and keyboard and
+   screen-reader use on a phone, on the deployed origins.
 
 The repository supplies frontend security headers in `frontend/vercel.json`. The CSP
 `connect-src` names the production API origin exactly, so if `VITE_API_URL` changes (a new
