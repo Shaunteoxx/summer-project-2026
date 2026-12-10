@@ -59,7 +59,8 @@ async function reserveToday(user, rows, now) {
       _id: user._id,
       $expr: { $lte: [{ $add: [used, rows] }, DAILY_CAP] },
     },
-    [{ $set: { dailyWrites: { dayKey, count: { $add: [used, rows] } } } }]
+    [{ $set: { dailyWrites: { dayKey, count: { $add: [used, rows] } } } }],
+    { updatePipeline: true }
   );
   return claimed.modifiedCount === 1;
 }
