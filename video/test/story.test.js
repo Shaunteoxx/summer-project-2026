@@ -4,10 +4,12 @@ import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ALLOWANCE } from "../story/allowance.js";
 
 const SERVER = fileURLToPath(new URL("../story/server.js", import.meta.url));
 const D = "2027-01-19";
 const D1 = "2027-01-20";
+const FIRST_DAY = "2027-01-16";
 
 // Ports of the server's own choosing, so a test run never meets a running one.
 function startServer(extraEnv = {}) {
@@ -80,6 +82,13 @@ describe("the control port", () => {
   });
 });
 
+// The card shows a red cross for a broken day, and offers to restore it.
+const expectNoBrokenDay = (streak) => {
+  expect(streak.breakDay).toBeNull();
+  expect(streak.restore).toBeNull();
+  expect([...streak.last7, ...streak.periodDays].map((d) => d.status)).not.toContain("break");
+};
+
 // In order: the kopi logged on D is what D+1 builds on.
 describe("the story", () => {
   let onD;
@@ -93,9 +102,16 @@ describe("the story", () => {
     const home = (await api(`/api/auth/home?today=${D}`)).body;
     expect(home.newUser).toBe(false);
     expect(home.emptyThisPeriod).toBe(false);
-    expect(home.periodIncome).toBe(600);
+    expect(home.periodIncome).toBe(ALLOWANCE);
     expect(home.periodSavings).toBe(100);
     expect(home.periodExpenses).toBeGreaterThan(0);
+  });
+
+  it("starts on Saturday the 16th, with nothing logged before it", async () => {
+    const entries = (await api("/api/transactions?start=2027-01-01&end=2027-01-31")).body;
+    const dates = entries.map((t) => t.date.slice(0, 10)).sort();
+    expect(dates[0]).toBe(FIRST_DAY);
+    expect(entries.find((t) => t.type === "income").date.slice(0, 10)).toBe(FIRST_DAY);
   });
 
   it("has money left on D after a $1.80 kopi, on a streak of 4", async () => {
@@ -117,10 +133,8 @@ describe("the story", () => {
     expect(onD.today.spent).toBe(1.8);
     expect(onD.today.remaining).toBeGreaterThan(0);
     expect(onD.currentStreak).toBe(4);
-    // Only the 15th went over its budget.
-    expect(onD.periodDays.filter((d) => d.status === "break").map((d) => d.date)).toEqual([
-      "2027-01-15",
-    ]);
+    expect(onD.longestStreak).toBe(4);
+    expectNoBrokenDay(onD);
   });
 
   it("gives a higher daily budget on D+1, where the streak of 5 is Bronze", async () => {
@@ -132,6 +146,8 @@ describe("the story", () => {
     expect(next.period.daysLeft).toBe(12);
     expect(Math.round(next.today.budget * 100)).toBeGreaterThan(Math.round(onD.today.budget * 100));
     expect(next.currentStreak).toBe(5);
+    expect(next.longestStreak).toBe(5);
+    expectNoBrokenDay(next);
     expect(badgeFor(onD.currentStreak)).toBeNull();
     expect(badgeFor(next.currentStreak).name).toBe("Bronze");
   });
