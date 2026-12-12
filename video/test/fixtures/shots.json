@@ -138,6 +138,7 @@
     "clip": "generated/shots/home-d1.mp4",
     "durationInFrames": 105,
     "mustShowFrames": 60,
+    "badgeFrame": 18,
     "width": 1170,
     "height": 2532,
     "taps": [],

@@ -206,7 +206,7 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
     return camera;
   };
 
-  const finish = async (shot, camera, { start, durationInFrames, mustShowFrames, taps, figures, previous }) => {
+  const finish = async (shot, camera, { start, durationInFrames, mustShowFrames, badgeFrame, taps, figures, previous }) => {
     await camera.stop();
     setCamera(null);
     failOnProblems();
@@ -220,6 +220,8 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
       durationInFrames,
       // The first this many frames must be on screen for the shot to make sense.
       mustShowFrames,
+      // The clip frame the new badge appears on, where the shot has one.
+      ...(badgeFrame !== undefined && { badgeFrame }),
       width: VIEW.width * VIEW.scale,
       height: VIEW.height * VIEW.scale,
       // Taps and boxes are in clip pixels; `frame` counts from the clip's start.
@@ -361,6 +363,9 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
     durationInFrames: 96,
     // Through the roll, the badge and its burst.
     mustShowFrames: Math.ceil((seen.rolled - begun + 1.4) * FPS),
+    // The badge and its line arrive with the count's roll. A clip frame shows the
+    // last capture at or before it, so round up to the first frame after.
+    badgeFrame: Math.ceil((seen.rolled - begun) * FPS),
     taps: [],
     figures: { day: 'D+1', ...tomorrow },
     previous: { day: 'D', ...after },
