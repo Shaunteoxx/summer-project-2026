@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "music": "node scripts/music/fetch.mjs",
+    "music:preview": "node scripts/music/preview.mjs",
     "record": "node scripts/record/record.mjs",
     "render": "node scripts/render.mjs",
     "story-server": "node story/server.js",
