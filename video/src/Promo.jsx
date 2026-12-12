@@ -9,6 +9,7 @@ import { SfxLayer } from './layers/SfxLayer.jsx';
 import { ShotLayer } from './layers/ShotLayer.jsx';
 import { TapLayer } from './layers/TapLayer.jsx';
 import { VoiceLayer } from './layers/VoiceLayer.jsx';
+import { colour } from './scenes/look.js';
 
 // Bottom to top. A real scene is opaque and covers the placeholder under it.
 const LAYERS = [
@@ -25,7 +26,7 @@ const LAYERS = [
 ];
 
 export const Promo = ({ timeline }) => (
-  <AbsoluteFill style={{ backgroundColor: '#0f1115' }}>
+  <AbsoluteFill style={{ backgroundColor: colour.canvas }}>
     {LAYERS.map((Layer) => (
       <Layer key={Layer.name} timeline={timeline} />
     ))}
