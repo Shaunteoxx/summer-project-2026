@@ -1,0 +1,11 @@
+{
+  "voice": "fixture-voice",
+  "lines": {
+    "hook": { "spoken": "It's the 20th.", "caption": "It's the 20th.", "file": "generated/voice/hook.wav", "seconds": 3.0 },
+    "number": { "spoken": "One number.", "caption": "One number.", "file": "generated/voice/number.wav", "seconds": 1.5 },
+    "kopi": { "spoken": "Grab a kopi.", "caption": "Grab a kopi.", "file": "generated/voice/kopi.wav", "seconds": 4.0 },
+    "tomorrow": { "spoken": "Tomorrow gets more.", "caption": "Tomorrow gets more.", "file": "generated/voice/tomorrow.wav", "seconds": 6.0 },
+    "streak": { "spoken": "Keep your streak.", "caption": "Keep your streak.", "file": "generated/voice/streak.wav", "seconds": 2.0 },
+    "end": { "spoken": "Link in bio.", "caption": "Link in bio.", "file": "generated/voice/end.wav", "seconds": 3.5 }
+  }
+}

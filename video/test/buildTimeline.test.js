@@ -39,7 +39,8 @@ describe('refusals', () => {
   });
 
   it('allows an ordinal date', () => {
-    expect(build(withBeat('number', { spoken: 'The 1st, 2nd, 3rd and 20th.' }))).not.toThrow();
+    const dates = 'The 1st, 2nd, 3rd and 20th.';
+    expect(build(withBeat('number', { spoken: dates, caption: dates }))).not.toThrow();
   });
 });
 

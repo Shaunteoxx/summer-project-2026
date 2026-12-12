@@ -5,7 +5,10 @@
   "scripts": {
     "render": "node scripts/render.mjs",
     "studio": "remotion studio src/index.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "voice": "node scripts/voice/lines.mjs",
+    "voice:samples": "node scripts/voice/samples.mjs",
+    "voice:setup": "python3.12 -m venv .venv && .venv/bin/pip install -r scripts/voice/requirements.txt"
   },
   "dependencies": {
     "@remotion/bundler": "4.0.549",
