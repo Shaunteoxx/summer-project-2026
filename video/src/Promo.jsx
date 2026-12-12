@@ -1,0 +1,33 @@
+import { AbsoluteFill } from 'remotion';
+import { CaptionLayer } from './layers/CaptionLayer.jsx';
+import { CountUpLayer } from './layers/CountUpLayer.jsx';
+import { EndCardLayer } from './layers/EndCardLayer.jsx';
+import { HookLayer } from './layers/HookLayer.jsx';
+import { MusicLayer } from './layers/MusicLayer.jsx';
+import { PlaceholderLayer } from './layers/PlaceholderLayer.jsx';
+import { SfxLayer } from './layers/SfxLayer.jsx';
+import { ShotLayer } from './layers/ShotLayer.jsx';
+import { TapLayer } from './layers/TapLayer.jsx';
+import { VoiceLayer } from './layers/VoiceLayer.jsx';
+
+// Bottom to top. A real scene is opaque and covers the placeholder under it.
+const LAYERS = [
+  PlaceholderLayer,
+  ShotLayer,
+  TapLayer,
+  HookLayer,
+  EndCardLayer,
+  CountUpLayer,
+  CaptionLayer,
+  VoiceLayer,
+  SfxLayer,
+  MusicLayer,
+];
+
+export const Promo = ({ timeline }) => (
+  <AbsoluteFill style={{ backgroundColor: '#0f1115' }}>
+    {LAYERS.map((Layer) => (
+      <Layer key={Layer.name} timeline={timeline} />
+    ))}
+  </AbsoluteFill>
+);

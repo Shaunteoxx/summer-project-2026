@@ -1,0 +1,7 @@
+# Rendered video, stills and other outputs
+out/
+# Generated at build time: recorded clips, voice audio, downloaded music
+public/generated/
+# Local Python environment and model weights
+.venv/
+models/

@@ -1,0 +1,54 @@
+{
+  "voice": null,
+  "music": null,
+  "beats": [
+    {
+      "id": "hook",
+      "spoken": "POV: it's the 20th… and you've no idea what you can still spend.",
+      "caption": "POV: it's the 20th… and you've no idea what you can still spend.",
+      "shot": "hook",
+      "minSeconds": 2.5,
+      "maxSeconds": 3.5
+    },
+    {
+      "id": "number",
+      "spoken": "This app gives you one number: what you can spend today.",
+      "caption": "This app gives you one number: what you can spend today.",
+      "shot": "home-d",
+      "minSeconds": 2.5,
+      "maxSeconds": 3.5
+    },
+    {
+      "id": "kopi",
+      "spoken": "Grab a kopi, log it in a couple of taps…",
+      "caption": "Grab a kopi, log it in a couple of taps…",
+      "shot": "log-kopi",
+      "minSeconds": 5,
+      "maxSeconds": 7
+    },
+    {
+      "id": "tomorrow",
+      "spoken": "Spend less today, and tomorrow gets more.",
+      "caption": "Spend less today, and tomorrow gets more.",
+      "shot": "home-d1",
+      "minSeconds": 5,
+      "maxSeconds": 7
+    },
+    {
+      "id": "streak",
+      "spoken": "Stay under it every day and keep your streak.",
+      "caption": "Stay under it every day and keep your streak.",
+      "shot": "home-d1",
+      "minSeconds": 2.5,
+      "maxSeconds": 3.5
+    },
+    {
+      "id": "end",
+      "spoken": "Broke No More. Free for students in Singapore. Link in bio.",
+      "caption": "Broke No More. Free for students in Singapore. Link in bio.",
+      "shot": "end-card",
+      "minSeconds": 3.5,
+      "maxSeconds": 4.5
+    }
+  ]
+}
