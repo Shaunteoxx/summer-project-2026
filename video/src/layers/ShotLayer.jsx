@@ -1,16 +1,30 @@
 import { AbsoluteFill, Freeze, interpolate, OffthreadVideo, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { cameraAt } from '../timeline/camera.js';
 import { BEZEL, SCREEN } from './phone.js';
 
 // The recorded app in a plain phone frame: no notch, buttons or logo, so it
 // borrows nobody's. The canvas behind it is Promo's.
-export const ShotLayer = ({ timeline }) =>
-  timeline.shots.map((shot, index) => (
-    <Sequence key={shot.beatId} from={shot.startFrame} durationInFrames={shot.endFrame - shot.startFrame}>
-      <Phone enters={index === 0}>
-        <Clip {...shot} />
-      </Phone>
-    </Sequence>
-  ));
+export const ShotLayer = ({ timeline }) => (
+  <Camera zooms={timeline.zooms}>
+    {timeline.shots.map((shot, index) => (
+      <Sequence key={shot.beatId} from={shot.startFrame} durationInFrames={shot.endFrame - shot.startFrame}>
+        <Phone enters={index === 0}>
+          <Clip {...shot} />
+        </Phone>
+      </Sequence>
+    ))}
+  </Camera>
+);
+
+// Zooms and pans the phone as the timeline says.
+const Camera = ({ zooms, children }) => {
+  const { scale, x, y } = cameraAt(zooms, useCurrentFrame());
+  return (
+    <AbsoluteFill style={{ transformOrigin: '0 0', translate: `${x}px ${y}px`, scale: String(scale) }}>
+      {children}
+    </AbsoluteFill>
+  );
+};
 
 // Plays clip frames `from` up to `to`, then holds the last of them.
 const Clip = ({ clip, from, to }) => {
@@ -32,6 +46,9 @@ const Phone = ({ enters, children }) => {
       <div
         style={{
           position: 'absolute',
+          // The bezel goes around the screen: SCREEN is the app's own rect, which
+          // the camera and the ripples are worked out from.
+          boxSizing: 'content-box',
           left: SCREEN.x - BEZEL,
           top: SCREEN.y - BEZEL,
           width: SCREEN.width,
