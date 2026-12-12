@@ -1,9 +1,9 @@
 import { AbsoluteFill, Sequence } from 'remotion';
 
-// A card per beat, inside the 9:16 safe area (centre 80% wide, clear of the top
-// and bottom of the frame).
+// A card per beat that has no recording, inside the 9:16 safe area (centre 80%
+// wide, clear of the top and bottom of the frame).
 export const PlaceholderLayer = ({ timeline }) =>
-  timeline.beats.map((beat, index) => (
+  timeline.beats.map((beat, index) => timeline.shots.some((shot) => shot.beatId === beat.id) ? null : (
     <Sequence key={beat.id} name={beat.id} from={beat.startFrame} durationInFrames={beat.endFrame - beat.startFrame}>
       <AbsoluteFill
         style={{

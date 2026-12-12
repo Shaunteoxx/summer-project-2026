@@ -1,0 +1,5 @@
+{
+  "home-d": { "clip": "generated/shots/home-d.mp4", "durationInFrames": 105, "mustShowFrames": 30 },
+  "log-kopi": { "clip": "generated/shots/log-kopi.mp4", "durationInFrames": 150, "mustShowFrames": 150 },
+  "home-d1": { "clip": "generated/shots/home-d1.mp4", "durationInFrames": 105, "mustShowFrames": 60 }
+}

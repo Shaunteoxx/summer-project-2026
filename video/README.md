@@ -4,6 +4,7 @@ The launch promo, rendered with Remotion. Separate from the app: its own `packag
 
 ```bash
 npm install
+npm run record   # the app's three shots, into public/generated/shots/ (needs npm ci in backend/ and frontend/, Chrome and ffmpeg)
 npm run render   # out/promo.mp4 and out/stills/
 npm run studio   # preview and scrub
 npm test

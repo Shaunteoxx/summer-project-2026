@@ -1,0 +1,23 @@
+// What the app should be showing, worked out from its own API answers, so a
+// recording never goes out with a screen that disagrees with them.
+
+// The app's money format (frontend/src/lib/utils.js formatMoney).
+export function formatMoney(value) {
+  const minus = value < 0 && Math.round(-value * 100) > 0 ? '-' : '';
+  const digits = Math.abs(value).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${minus}$${digits}`;
+}
+
+export const screenText = ({ hero, budget, spent, remaining, streak }) => ({
+  hero: formatMoney(hero),
+  today: `${formatMoney(spent)} of ${formatMoney(budget)}`,
+  remaining: `${formatMoney(remaining)} left to spend today`,
+  count: String(streak),
+});
+
+export function checkScreen(shot, onScreen, figures) {
+  const wrong = Object.entries(screenText(figures))
+    .filter(([name, text]) => onScreen[name] !== text)
+    .map(([name, text]) => `${name} reads "${onScreen[name]}", the app answered "${text}"`);
+  if (wrong.length) throw new Error(`${shot}: ${wrong.join('; ')}`);
+}

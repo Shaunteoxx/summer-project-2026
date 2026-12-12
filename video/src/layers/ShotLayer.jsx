@@ -1,2 +1,51 @@
-// Ticket 03 draws this layer.
-export const ShotLayer = () => null;
+import { AbsoluteFill, Freeze, interpolate, OffthreadVideo, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { BEZEL, SCREEN } from './phone.js';
+
+// The recorded app in a plain phone frame: no notch, buttons or logo, so it
+// borrows nobody's. The canvas behind it is Promo's.
+export const ShotLayer = ({ timeline }) =>
+  timeline.shots.map((shot, index) => (
+    <Sequence key={shot.beatId} from={shot.startFrame} durationInFrames={shot.endFrame - shot.startFrame}>
+      <Phone enters={index === 0}>
+        <Clip {...shot} />
+      </Phone>
+    </Sequence>
+  ));
+
+// Plays clip frames `from` up to `to`, then holds the last of them.
+const Clip = ({ clip, from, to }) => {
+  const frame = useCurrentFrame();
+  return (
+    <Freeze frame={Math.min(from + frame, to - 1)}>
+      <OffthreadVideo src={staticFile(clip)} muted style={{ width: '100%', height: '100%', display: 'block' }} />
+    </Freeze>
+  );
+};
+
+// The first time, the phone rises into place on a spring with no bounce.
+const Phone = ({ enters, children }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const arrived = enters ? spring({ frame, fps, config: { damping: 200 }, durationInFrames: 14 }) : 1;
+  return (
+    <AbsoluteFill>
+      <div
+        style={{
+          position: 'absolute',
+          left: SCREEN.x - BEZEL,
+          top: SCREEN.y - BEZEL,
+          width: SCREEN.width,
+          height: SCREEN.height,
+          padding: BEZEL,
+          borderRadius: SCREEN.radius + BEZEL,
+          background: 'hsl(240 4% 17%)',
+          boxShadow: 'inset 0 0 0 2px hsl(240 4% 30%), 0 40px 90px rgba(0, 0, 0, 0.55)',
+          translate: `0px ${interpolate(arrived, [0, 1], [260, 0])}px`,
+          opacity: arrived,
+        }}
+      >
+        <div style={{ width: '100%', height: '100%', borderRadius: SCREEN.radius, overflow: 'hidden' }}>{children}</div>
+      </div>
+    </AbsoluteFill>
+  );
+};
