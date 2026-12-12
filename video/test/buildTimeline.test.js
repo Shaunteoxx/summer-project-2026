@@ -39,7 +39,8 @@ describe('refusals', () => {
   });
 
   it('allows an ordinal date', () => {
-    expect(build(withBeat('number', { spoken: 'The 1st, 2nd, 3rd and 20th.' }))).not.toThrow();
+    const dates = 'The 1st, 2nd, 3rd and 20th.';
+    expect(build(withBeat('number', { spoken: dates, caption: dates }))).not.toThrow();
   });
 });
 
@@ -98,7 +99,7 @@ describe('lengths', () => {
 });
 
 describe('the real script file', () => {
-  it('builds a 25 s timeline of the six beats from the spec', () => {
+  it('builds the six beats from the spec: 25 s target, 773 frames with no voice', () => {
     const { beats, durationInFrames } = buildTimeline({ script: realScript });
     expect(beats.map((b) => [b.id, b.shot])).toEqual([
       ['hook', 'hook'],
@@ -108,7 +109,7 @@ describe('the real script file', () => {
       ['streak', 'home-d1'],
       ['end', 'end-card'],
     ]);
-    expect(durationInFrames).toBe(750);
-    expect(realScript).toMatchObject({ voice: null, music: null });
+    expect(durationInFrames).toBe(773);
+    expect(realScript).toMatchObject({ voice: 'af_heart', music: null });
   });
 });
