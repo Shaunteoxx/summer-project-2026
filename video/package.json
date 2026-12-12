@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "render": "node scripts/render.mjs",
+    "story-server": "node story/server.js",
     "studio": "remotion studio src/index.js",
     "test": "vitest run"
   },

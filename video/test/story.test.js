@@ -1,0 +1,148 @@
+// The story the recording tells, proven through the app's own API: starts the
+// recording server exactly as the recorder will, then talks to it over HTTP.
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+const SERVER = fileURLToPath(new URL("../story/server.js", import.meta.url));
+const D = "2027-01-19";
+const D1 = "2027-01-20";
+
+// Ports of the server's own choosing, so a test run never meets a running one.
+function startServer(extraEnv = {}) {
+  const env = { ...process.env, STORY_API_PORT: "0", STORY_CONTROL_PORT: "0" };
+  delete env.MONGO_URI;
+  const child = spawn(process.execPath, [SERVER], { env: { ...env, ...extraEnv } });
+  let output = "";
+  child.stderr.on("data", (chunk) => (output += chunk));
+  const ready = new Promise((resolve, reject) => {
+    createInterface({ input: child.stdout }).on("line", (line) => {
+      output += `${line}\n`;
+      if (line.startsWith("{")) resolve(JSON.parse(line));
+    });
+    child.on("exit", (code) => reject(new Error(`server exited ${code}: ${output}`)));
+  });
+  const exited = new Promise((resolve) => child.on("exit", (code) => resolve({ code, output })));
+  return { child, ready, exited };
+}
+
+const stop = async ({ child, exited }) => {
+  child.kill("SIGTERM");
+  await exited;
+};
+
+let server;
+let urls;
+
+const json = async (url, init) => {
+  const res = await fetch(url, init);
+  return { status: res.status, body: await res.json() };
+};
+const control = (path, init) => json(`${urls.control}${path}`, init);
+const moveTo = (day) =>
+  control("/day", { method: "POST", body: JSON.stringify({ day }) });
+
+let token;
+const api = (path, init = {}) =>
+  json(`${urls.api}${path}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+  });
+
+beforeAll(async () => {
+  server = startServer();
+  urls = await server.ready;
+  token = (await control("/token")).body.token;
+}, 60_000);
+
+afterAll(() => server && stop(server));
+
+describe("the control port", () => {
+  it("starts on day D and moves the clock between D and D+1", async () => {
+    expect((await control("/day")).body).toEqual({
+      day: "D",
+      date: D,
+      now: "2027-01-19T02:00:00.000Z",
+    });
+    expect((await moveTo("D+1")).body).toEqual({
+      day: "D+1",
+      date: D1,
+      now: "2027-01-20T02:00:00.000Z",
+    });
+    expect((await control("/day")).body.date).toBe(D1);
+    expect((await moveTo("D")).body.date).toBe(D);
+  });
+
+  it("refuses a day that isn't in the story", async () => {
+    expect((await moveTo("D+2")).status).toBe(400);
+    expect((await control("/day")).body.day).toBe("D");
+  });
+});
+
+// In order: the kopi logged on D is what D+1 builds on.
+describe("the story", () => {
+  let onD;
+
+  it("greets a returning student whose setup is complete and tours are off", async () => {
+    const me = (await api("/api/auth/me")).body;
+    expect(me.displayName).not.toBe("");
+    expect(me.toursOff).toBe(true);
+    expect(me.tours).toContain("setup.complete");
+
+    const home = (await api(`/api/auth/home?today=${D}`)).body;
+    expect(home.newUser).toBe(false);
+    expect(home.emptyThisPeriod).toBe(false);
+    expect(home.periodIncome).toBe(600);
+    expect(home.periodSavings).toBe(100);
+    expect(home.periodExpenses).toBeGreaterThan(0);
+  });
+
+  it("has money left on D after a $1.80 kopi, on a streak of 4", async () => {
+    const saved = await api("/api/transactions", {
+      method: "POST",
+      body: JSON.stringify({
+        description: "Kopi",
+        amount: 1.8,
+        type: "expense",
+        category: "F & B",
+        date: D,
+      }),
+    });
+    expect(saved.status).toBe(201);
+
+    onD = (await api(`/api/streak?today=${D}`)).body;
+    expect(onD.periodStatus).toBe("active");
+    expect(onD.period.daysLeft).toBe(13);
+    expect(onD.today.spent).toBe(1.8);
+    expect(onD.today.remaining).toBeGreaterThan(0);
+    expect(onD.currentStreak).toBe(4);
+    // Only the 15th went over its budget.
+    expect(onD.periodDays.filter((d) => d.status === "break").map((d) => d.date)).toEqual([
+      "2027-01-15",
+    ]);
+  });
+
+  it("gives a higher daily budget on D+1, where the streak of 5 is Bronze", async () => {
+    await moveTo("D+1");
+    const next = (await api(`/api/streak?today=${D1}`)).body;
+    const { badgeFor } = await import("../../frontend/src/lib/streakBadges.js");
+
+    expect(next.periodStatus).toBe("active");
+    expect(next.period.daysLeft).toBe(12);
+    expect(Math.round(next.today.budget * 100)).toBeGreaterThan(Math.round(onD.today.budget * 100));
+    expect(next.currentStreak).toBe(5);
+    expect(badgeFor(onD.currentStreak)).toBeNull();
+    expect(badgeFor(next.currentStreak).name).toBe("Bronze");
+  });
+});
+
+describe("the database", () => {
+  it("is never a real one: a MONGO_URI in the environment stops the server", async () => {
+    const refused = startServer({ MONGO_URI: "mongodb://localhost:27017/brokenomore" });
+    refused.ready.catch(() => {});
+    const { code, output } = await refused.exited;
+    expect(code).not.toBe(0);
+    expect(output).toMatch(/MONGO_URI/);
+  }, 30_000);
+});
