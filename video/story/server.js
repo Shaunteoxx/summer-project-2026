@@ -14,6 +14,7 @@ import { once } from "node:events";
 import { createRequire } from "node:module";
 import { mock } from "node:test";
 import { fileURLToPath } from "node:url";
+import { nameRefusals } from "./refusals.js";
 
 // 10:00 in Singapore, so the UTC date the app files by is the local one too.
 const DAYS = {
@@ -69,14 +70,7 @@ const listen = async (server, port) => {
   return `http://127.0.0.1:${server.address().port}`;
 };
 
-const api = createServer((req, res) => {
-  res.on("finish", () => {
-    if (res.statusCode >= 300 && res.statusCode !== 304) {
-      console.error(`${res.statusCode} ${req.method} ${req.url}`);
-    }
-  });
-  app(req, res);
-});
+const api = createServer(nameRefusals(app, console.error));
 
 const clock = () => ({ day, date: DAYS[day].slice(0, 10), now: DAYS[day] });
 
