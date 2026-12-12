@@ -2,10 +2,16 @@
 stdin, writes each wav and prints one JSON line of lengths and token timings."""
 
 import json
+import os
 import sys
 
+import espeakng_loader
 import numpy as np
 import soundfile
+
+# Set by the Node wrapper; kokoro reads the path as it is imported.
+espeakng_loader.get_data_path = lambda: os.environ["ESPEAK_DATA_DIR"]
+
 from kokoro import KPipeline
 
 RATE = 24000
