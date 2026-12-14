@@ -19,7 +19,7 @@ export function soundNote({ licences, cues, track, music, exports }) {
   const musicLines = track
     ? [
         `- "${track.title}" by ${track.artist}, Mixkit #${track.id}, ${track.page}`,
-        '- Mixkit Stock Music Free License: social posts and online ads, no credit needed; not for Content ID registration.',
+        '- Mixkit Stock Music Free License: social media video posts and online ads allowed, no credit asked for. Not to be registered on any rights management service (so no Content ID). Not for CDs/DVDs, TV/radio, video games or remixes.',
         `- ${rechecked}`,
         `- Starts ${music.startSeconds.toFixed(3)} s into the track. Cut-to-beat error: ${music.cutErrorsMs.map((ms) => `${ms} ms`).join(', ')}.`,
       ]

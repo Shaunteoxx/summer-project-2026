@@ -110,6 +110,6 @@ describe('the real script file', () => {
       ['end', 'end-card'],
     ]);
     expect(durationInFrames).toBe(773);
-    expect(realScript).toMatchObject({ voice: 'af_heart', music: null });
+    expect(realScript).toMatchObject({ voice: 'af_heart', music: '834' });
   });
 });

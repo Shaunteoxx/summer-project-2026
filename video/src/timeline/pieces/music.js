@@ -29,6 +29,7 @@ export const TRACKS = [
     beatSeconds: 0.5457,
     firstBeat: 0.032,
     fromSeconds: 39,
+    licenceChecked: '2026-12-14',
   }),
 ];
 
