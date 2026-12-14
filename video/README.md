@@ -2,14 +2,35 @@
 
 The launch promo, rendered with Remotion. Separate from the app: its own `package.json`.
 
+## Setup, once
+
+Needs Node 24, Python 3.12 (`python3.12`), Google Chrome (or `CHROME_PATH`) and ffmpeg. From the repo root:
+
 ```bash
-npm install
-npm run voice:setup   # once: Kokoro in .venv/ (needs python3.12)
-npm run voice:samples # the hook in four voices, in out/voice-samples/
-npm run voice         # every line in the script's voice; rerun after a line changes
-npm run record   # the app's three shots, into public/generated/shots/ (needs npm ci in backend/ and frontend/, Chrome and ffmpeg)
+(cd backend && npm ci)
+(cd frontend && npm ci)
+(cd video && npm ci && npm run voice:setup)
+```
+
+## Make the video
+
+```bash
+cd video
+npm run make
+```
+
+About 4 minutes. It runs record (story backend, app and headless Chrome), voice, music, timeline and render, stops at the first step that fails and names it, and stops every process it started. The first run also downloads the voice model (to `models/`), the story database and Remotion's headless shell.
+
+In `out/`: `promo-master.mp4`, `promo-no-music.mp4`, `promo.srt` (the captions), `cover.png`, `stills/` (the key moments and the cover), `SOUND.md`. `promo.mp4` is the picture before the mix; don't post it.
+
+## One step at a time
+
+```bash
+npm run record   # the app's three shots, into public/generated/shots/
+npm run voice    # every line in the script's voice; rerun after a line changes
 npm run music    # the 3 shortlisted Mixkit tracks, into public/generated/music/
-npm run render   # out/promo-master.mp4, out/promo-no-music.mp4, out/SOUND.md and out/stills/
+npm run render   # everything in out/, from the three above
+npm run voice:samples # the hook in four voices, in out/voice-samples/
 npm run music:preview # after a render: a master per track, in out/music/
 npm run studio   # preview and scrub
 npm test
@@ -17,11 +38,22 @@ npm test
 
 `script.json` is the source: what is said, what is captioned, which shot plays, each beat's length bounds, the voice and the music (a track id from `src/timeline/pieces/music.js`, or null). A word can be respelled in `spoken` for the voice (one word for one word); the caption keeps the real spelling.
 
-The first `npm run voice` downloads the model to `models/`.
-
 - A timeline concern is one file in `src/timeline/pieces/`.
 - A visual or audio concern is one file in `src/layers/`, stacked in `src/Promo.jsx`.
 - Voice and shot manifests are loaded by `src/inputs/`.
 - A file added to `scripts/outputs/` runs after each render.
 
 Sound: the music sits 12 dB under the effects and dips 10 dB under each voice line, and starts where the cuts fall nearest its beats. Each export is measured on the MP4 and brought to -14 LUFS, true peak at or below -1.5 dBTP. `scripts/music/analyze.py` measures a track's level and beat grid (in a throwaway venv with librosa, scipy, soundfile and matplotlib).
+
+## Another video from this template
+
+A streak, friends or term video is mostly new data and a new script:
+
+1. **Story:** the student's entries in `story/seed.js`, the days in `story/server.js`. `test/story.test.js` checks the story through the real API; write its new expectations first.
+2. **Script:** `script.json`, the lines, captions, shot and length of each beat. Never say an amount. The total must be 23 to 27 s (`src/timeline/pieces/beats.js`).
+3. **Shots:** `scripts/record/record.mjs` drives the app and writes one manifest per shot (taps, boxes to zoom to, figures). A new shot name goes in `src/timeline/checkScript.js`, `src/timeline/pieces/shots.js`, `src/inputs/shots.js` and `scripts/timeline.mjs`.
+4. **Moves:** what the camera does on each shot is in `src/timeline/pieces/zooms.js`. `countUp.js` and `cues.js` expect the shots `home-d1` and `end-card`.
+5. **Hook, end card, cover:** `src/layers/HookLayer.jsx`, `src/scenes/`, `src/layers/EndCardLayer.jsx`, `src/cover/`.
+6. **Stills:** the moments to review are in `src/review/reviewFrames.js`.
+
+Voice and music are picked by ear (`voice:samples`, `music:preview`) and written into `script.json`.

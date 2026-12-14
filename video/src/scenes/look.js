@@ -1,7 +1,7 @@
 import { cancelRender, continueRender, delayRender, Easing, interpolate, staticFile } from 'remotion';
 
-// The app's dark theme (frontend/src/index.css, .dark). No green or red here:
-// in the app they mean money kept and over budget, and these scenes show neither.
+// The app's dark theme (frontend/src/index.css, .dark). `positive` is green for
+// money kept, and only ever that, as in the app.
 export const colour = {
   canvas: 'hsl(240 4% 9%)',
   surface: 'hsl(240 4% 12.5%)',
@@ -11,6 +11,7 @@ export const colour = {
   ink: 'hsl(60 4% 95%)',
   ink2: 'hsl(228 3% 70%)',
   ink3: 'hsl(230 3% 60%)',
+  positive: 'hsl(157 60% 55%)',
 };
 
 export const FONT = 'Geist';

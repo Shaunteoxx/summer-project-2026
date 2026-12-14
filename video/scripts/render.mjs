@@ -27,5 +27,7 @@ console.log(video);
 const outputsDir = path.join(root, 'scripts/outputs');
 for (const file of (await readdir(outputsDir)).filter((f) => f.endsWith('.mjs')).sort()) {
   const { default: write } = await import(path.join(outputsDir, file));
-  await write({ serveUrl, composition, video, outDir });
+  await write({ serveUrl, composition, video, outDir }).catch((error) => {
+    throw new Error(`scripts/outputs/${file} failed: ${error.message}`, { cause: error });
+  });
 }

@@ -1,4 +1,6 @@
-import { Composition } from 'remotion';
+import { Composition, Still } from 'remotion';
+import { Cover } from './cover/Cover.jsx';
+import { coverContent } from './cover/cover.js';
 import script from '../script.json';
 import { loadShots } from './inputs/shots.js';
 import { loadVoice } from './inputs/voice.js';
@@ -10,15 +12,20 @@ const calculateMetadata = async () => {
   return { durationInFrames: timeline.durationInFrames, props: { timeline } };
 };
 
+const coverMetadata = async () => ({ props: { content: coverContent(await loadShots()) } });
+
 export const Root = () => (
-  <Composition
-    id="Promo"
-    component={Promo}
-    width={1080}
-    height={1920}
-    fps={FPS}
-    durationInFrames={1}
-    defaultProps={{ timeline: null }}
-    calculateMetadata={calculateMetadata}
-  />
+  <>
+    <Still id="Cover" component={Cover} width={1080} height={1920} defaultProps={{ content: null }} calculateMetadata={coverMetadata} />
+    <Composition
+      id="Promo"
+      component={Promo}
+      width={1080}
+      height={1920}
+      fps={FPS}
+      durationInFrames={1}
+      defaultProps={{ timeline: null }}
+      calculateMetadata={calculateMetadata}
+    />
+  </>
 );

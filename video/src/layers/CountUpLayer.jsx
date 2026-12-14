@@ -2,9 +2,6 @@ import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { colour, FONT, tween } from '../scenes/look.js';
 import { countAt } from '../timeline/pieces/countUp.js';
 
-// The app's dark-theme --positive: green, because the gain is money kept.
-const KEPT = 'hsl(157 60% 55%)';
-
 // D's daily budget counting up to D+1's over the dimmed phone, then the gain.
 // Everything sits above the captions.
 export const CountUpLayer = ({ timeline }) => {
@@ -26,7 +23,7 @@ export const CountUpLayer = ({ timeline }) => {
           style={{
             fontSize: 110,
             fontWeight: 600,
-            color: KEPT,
+            color: colour.positive,
             opacity: tween(frame, [gainFrame, gainFrame + 6], [0, 1]),
             scale: String(tween(frame, [gainFrame, gainFrame + 8], [0.9, 1])),
           }}

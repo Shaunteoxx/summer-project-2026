@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "make": "node scripts/make.mjs",
     "music": "node scripts/music/fetch.mjs",
     "music:preview": "node scripts/music/preview.mjs",
     "record": "node scripts/record/record.mjs",
