@@ -22,6 +22,18 @@ const SPENDING = [
 
 const SAVINGS_TARGET = 100;
 
+// A repeating entry. The seed writes only the rule; the app writes the entry on
+// the 20th, when it is due.
+const PHONE_PLAN = {
+  description: "Phone plan",
+  amount: 12,
+  type: "expense",
+  category: "Shopping",
+  frequency: "monthly",
+  dayOfMonth: 20,
+  startKey: "2027-01-20",
+};
+
 const entry = (userId, day, type, description, category, amount) => ({
   userId,
   type,
@@ -44,6 +56,7 @@ export async function seedStory() {
     avatar: "cat",
     timezone: "Asia/Singapore",
     savingsByMonth: { "2027-0": SAVINGS_TARGET },
+    recurring: [PHONE_PLAN],
     // Setup done and tours off, so nothing covers a shot.
     tours: ["setup.begun", "setup.savings", "setup.done", "setup.complete"],
     toursOff: true,

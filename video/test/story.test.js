@@ -142,6 +142,31 @@ describe("the story", () => {
     expectNoBrokenDay(onD);
   });
 
+  const phonePlans = async () =>
+    (await api("/api/transactions?start=2027-01-01&end=2027-01-31")).body.filter(
+      (t) => t.description === "Phone plan"
+    );
+
+  it("has no Phone plan entry on D", async () => {
+    await api(`/api/auth/home?today=${D}`);
+    expect(await phonePlans()).toEqual([]);
+  });
+
+  it("has the app write the $12 Phone plan on D+1, once, however often Home loads", async () => {
+    await moveTo("D+1");
+    for (let load = 0; load < 3; load += 1) {
+      expect((await api(`/api/auth/home?today=${D1}`)).status).toBe(200);
+    }
+    const [entry, ...others] = await phonePlans();
+    expect(others).toEqual([]);
+    expect(entry).toMatchObject({ description: "Phone plan", amount: 12, type: "expense" });
+    expect(entry.date.slice(0, 10)).toBe(D1);
+    // What the ledger's Monthly badge is drawn from: the rule that wrote it.
+    const [rule] = (await api("/api/auth/me")).body.recurring;
+    expect(rule).toMatchObject({ description: "Phone plan", frequency: "monthly", dayOfMonth: 20 });
+    expect(entry.recurringId).toBe(rule.id);
+  });
+
   it("gives a higher daily budget on D+1, where the streak of 5 is Bronze", async () => {
     await moveTo("D+1");
     const next = (await api(`/api/streak?today=${D1}`)).body;
@@ -152,6 +177,9 @@ describe("the story", () => {
     expect(Math.round(next.today.budget * 100)).toBeGreaterThan(Math.round(onD.today.budget * 100));
     expect(next.currentStreak).toBe(5);
     expect(next.longestStreak).toBe(5);
+    // The Phone plan's $12 is within the day's budget, so nothing turns red.
+    expect(next.today.spent).toBe(12);
+    expect(next.today.remaining).toBeGreaterThan(0);
     expectNoBrokenDay(next);
     expect(badgeFor(onD.currentStreak)).toBeNull();
     expect(badgeFor(next.currentStreak).name).toBe("Bronze");
