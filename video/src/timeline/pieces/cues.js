@@ -20,6 +20,10 @@ const SOUNDS = {
   pop: [['kit/pop.ogg', 0.113, -18]],
   impact: [['kit/impact.ogg', 0.271, -20]],
   riser: [['kit/riser.ogg', 2.014, -19]],
+  land: [
+    ['impact/kenney-impact-impactsoft-heavy-000.ogg', 0.53, -22],
+    ['impact/kenney-impact-impactsoft-heavy-001.ogg', 0.57, -22],
+  ],
 };
 
 const WHOOSH_LEAD = 2;
@@ -39,7 +43,7 @@ function badges(manifests, shots) {
 
 // Each sound effect, in the order it starts: `frame` is the moment it marks, and
 // it plays from `startFrame` for `durationInFrames`.
-export function cues({ shots: manifests }, { fps, beats, shots, taps, countUp }) {
+export function cues({ shots: manifests }, { fps, beats, shots, taps, countUp, buddy }) {
   const used = {};
   const cue = (type, frame, startFrame) => {
     const takes = SOUNDS[type];
@@ -58,6 +62,10 @@ export function cues({ shots: manifests }, { fps, beats, shots, taps, countUp })
   placed.push(...taps.map(({ frame }) => cue('click', frame, frame)));
   if (countUp) placed.push(cue('pop', countUp.gainFrame, countUp.gainFrame));
   placed.push(...badges(manifests, shots).map((frame) => cue('impact', frame, frame)));
+
+  // The Buddy's feet touching down.
+  const landed = buddy.flatMap((pose, frame) => (pose.stage === 'land' && buddy[frame - 1]?.stage !== 'land' ? [frame] : []));
+  placed.push(...landed.map((frame) => cue('land', frame, frame)));
 
   const endCard = beats.find((beat) => beat.shot === 'end-card');
   if (endCard) {
