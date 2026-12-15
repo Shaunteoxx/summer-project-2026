@@ -59,7 +59,7 @@ describe('peek', () => {
   const peeking = during('peek').filter((p) => p.brows === 'worried');
 
   it('peeks up in the hook, big and worried, from behind the captions’ top edge', () => {
-    expect(buddy[0]).toMatchObject({ action: 'peek', width: 520, brows: 'worried', clipBelow: CAPTION_BAND.top });
+    expect(buddy[0]).toMatchObject({ action: 'peek', width: 400, brows: 'worried', clipBelow: CAPTION_BAND.top });
     expect(peeking.length).toBeGreaterThan(30);
   });
 
@@ -77,7 +77,7 @@ describe('peek', () => {
     expect(walking.length).toBeGreaterThan(8);
     expect(walking.at(-1).x).toBeGreaterThan(walking[0].x + 100);
     const end = buddy[beat('number').showFrom - 1];
-    expect(end.width).toBe(320);
+    expect(end.width).toBe(240);
     expect(end.y).toBeLessThan(CAPTION_BAND.top);
   });
 
@@ -166,7 +166,8 @@ describe('jump', () => {
   it('leaves the ground on the frame the "+$" lands', () => {
     expect(buddy[gainFrame].stage).toBe('launch');
     expect(buddy[gainFrame - 4].stage).toBe('crouch');
-    expect(stages(during('jump'))).toEqual(HOP);
+    // One hop over to its spot, then the jump.
+    expect(stages(during('jump'))).toEqual([...HOP, ...HOP]);
     expect(Math.min(...during('jump').map((p) => p.y))).toBeLessThan(buddy[startFrame].y - 60);
   });
 
@@ -198,11 +199,41 @@ describe('every action', () => {
   });
 });
 
+describe('moving about (v2-23)', () => {
+  const standingIn = (id) => frames.slice(beat(id).showFrom, beat(id).showTo).filter((p) => !p.walking && !p.stage && !p.brows && !p.cup);
+
+  it('is about 240 px wide on the ground, and 400 for the peek', () => {
+    expect(new Set(frames.filter((p) => p.brows).map((p) => p.width))).toEqual(new Set([400]));
+    expect(new Set(standingIn('number').concat(standingIn('tomorrow')).map((p) => p.width))).toEqual(new Set([240]));
+  });
+
+  it('has its own spot in each beat', () => {
+    const spots = ['hook', 'number', 'kopi', 'tomorrow', 'streak', 'end'].map((id) => {
+      const { x, y } = buddy[beat(id).showTo - 1];
+      return `${x},${y}`;
+    });
+    for (let i = 1; i < spots.length; i += 1) expect(spots[i], `beat ${i}`).not.toBe(spots[i - 1]);
+  });
+
+  it('walks to a beat’s spot when the beat has no action of its own', () => {
+    for (const id of ['streak', 'end']) {
+      const moving = frames.slice(beat(id).showFrom, beat(id).showFrom + 15).filter((p) => p.walking);
+      expect(moving.length, id).toBeGreaterThan(5);
+    }
+  });
+
+  it('keeps reacting once it is there', () => {
+    for (const id of ['number', 'kopi', 'streak']) {
+      expect(standingIn(id).some((p) => p.gesture?.startsWith('point')), id).toBe(true);
+    }
+  });
+});
+
 describe('landing sounds', () => {
   const cues = timeline.cues.filter((c) => c.type === 'land');
 
-  it('one on each landing: out of the peek, onto the card, after the toss and the jump', () => {
-    expect(landings).toHaveLength(4);
+  it('one on each landing: out of the peek, onto the card, after the toss, over to the count-up and after the jump', () => {
+    expect(landings).toHaveLength(5);
     expect(cues.map((c) => [c.frame, c.startFrame])).toEqual(landings.map((f) => [f, f]));
   });
 

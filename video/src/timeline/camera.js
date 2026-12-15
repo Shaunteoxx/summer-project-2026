@@ -13,7 +13,7 @@ export const SAFE = { left: 108, right: 972, top: 260, bottom: 1500 };
 // What the scenes drawn in code keep to, so the Buddy under them covers neither:
 // the end card, with it standing, and the hook, with it peeking.
 export const SCENE_BOX = { left: SAFE.left, right: SAFE.right, top: SAFE.top, bottom: 850 };
-export const HOOK_BOX = { ...SCENE_BOX, bottom: 780 };
+export const HOOK_BOX = { ...SCENE_BOX, bottom: 860 };
 
 // The app's one ease-out.
 const ease = Easing.bezier(0.32, 0.72, 0, 1);

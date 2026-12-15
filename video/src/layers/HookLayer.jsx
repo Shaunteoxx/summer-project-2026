@@ -5,7 +5,7 @@ import { colour, FONT, tween } from '../scenes/look.js';
 
 // The content ends above HOOK_BOX's bottom, even at the end of the push in,
 // leaving the peeking Buddy and the captions the room under it.
-const FIT = 0.61;
+const FIT = 0.7;
 
 const Hook = ({ length }) => {
   const frame = useCurrentFrame();

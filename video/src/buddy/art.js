@@ -32,6 +32,9 @@ export const GESTURES = {
   catch: { left: -150, right: 150 },
   throw: { left: -110, right: 60 },
   up: { left: -150, right: 150 },
+  // Up at what the beat is about, on its left or its right.
+  pointLeft: { left: -130, right: 34 },
+  pointRight: { left: -38, right: 130 },
 };
 
 // The box around the Buddy standing still: hands to the sides, the back note on

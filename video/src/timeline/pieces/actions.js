@@ -1,38 +1,64 @@
-// The Buddy's actions, one drawing at a time (12 a second). An action is given
-// its beat and returns { from, at }: the first drawing it takes over on, and the
-// pose on its nth drawing from there. A pose is { x, y, width, walking } and
-// whatever else src/buddy/ draws; `y` is its feet. It returns null when its beat
-// has nothing to act on, and the Buddy stands.
+// The Buddy's actions, one drawing at a time (12 a second). Each beat has its
+// own spot, and the Buddy walks or hops there and keeps reacting. An action is
+// given its beat and `prior`, the spot the one before left it on, and returns
+// { from, at, spot }: the first drawing it takes over on, the pose on its nth
+// drawing from there, and the spot it leaves it on. A pose is { x, y, width,
+// walking } and whatever else src/buddy/ draws; `y` is its feet. It returns null
+// when its beat has nothing to act on, and the Buddy only moves to its spot.
 import { overhead, REST_BOX } from '../../buddy/art.js';
 import { STAGES } from '../../buddy/hop.js';
 import { cameraAt, CAPTION_BAND, SAFE, through } from '../camera.js';
 
 export const DRAWINGS = 12;
-export const REST_WIDTH = 320;
-// Beside the phone's lower right corner: the captions are below, and the figures
-// a zoom centres are all clear of it.
-export const REST_SPOT = { x: SAFE.right - REST_WIDTH / 2, y: CAPTION_BAND.top - 5, width: REST_WIDTH };
+export const REST_WIDTH = 240;
+const GROUND = CAPTION_BAND.top - 5;
+const onGround = (x) => ({ x, y: GROUND, width: REST_WIDTH });
+const LEFT = SAFE.left + 140;
+const RIGHT = SAFE.right - REST_WIDTH / 2;
+// Where it stands with nothing recorded to move about for.
+export const REST_SPOT = onGround(RIGHT);
+// The spot of each beat that has no action of its own, by its shot: they swap
+// sides so it has somewhere to walk. Every figure these show ends above it.
+const SPOTS = {
+  'period-sheet': onGround(LEFT),
+  'phone-plan': onGround(RIGHT),
+  banners: onGround(LEFT),
+  friends: onGround(LEFT),
+  'end-card': onGround(540),
+};
 
-const PEEK_WIDTH = 520;
+const PEEK_WIDTH = 400;
 // Its eyes and open mouth clear the edge, which is the captions' top.
-const PEEK_SPOT = { x: 540, y: CAPTION_BAND.top + 120, width: PEEK_WIDTH, clipBelow: CAPTION_BAND.top };
+const PEEK_SPOT = { x: 540, y: CAPTION_BAND.top + 97, width: PEEK_WIDTH, clipBelow: CAPTION_BAND.top };
 // How far under its peek it is on the first drawings, coming up.
-const RISE = [320, 190, 80, 25];
+const RISE = [260, 150, 65, 20];
 // And how far on the drawings it ducks back down.
-const DUCK = [120, 330];
+const DUCK = [90, 290];
 // Behind the edge at walking size, to hop out from: it changes size unseen.
-const HIDDEN_SPOT = { x: 580, y: CAPTION_BAND.top + 300, width: REST_WIDTH };
-// Where it lands climbing out of the peek, and walks to the rest spot from.
-const OUT_SPOT = { x: 640, y: REST_SPOT.y, width: REST_WIDTH };
+const HIDDEN_SPOT = { x: 560, y: CAPTION_BAND.top + 240, width: REST_WIDTH };
+// Where it lands climbing out of the peek, and walks right from.
+const OUT_SPOT = onGround(600);
 const WALK_DRAWINGS = 9;
-// Narrower and further right than at rest, so the kopi entry's taps are clear.
-const CARD_SPOT = { x: 822, y: 1100, width: 300 };
-const KOPI_SPOT = { ...CARD_SPOT, y: REST_SPOT.y };
-// High enough to be over the "+" button's ripple.
-const APEX = 1010;
-const CUP = 96;
+// On the streak card, under the "left to spend today" line.
+const CARD_SPOT = { x: 660, y: 1060, width: REST_WIDTH };
+// Over the "+" button, high enough to clear its ripple, then down on the right:
+// the kopi entry's other taps are all to the left of it.
+const APEX_SPOT = { x: 820, y: 1010, width: REST_WIDTH };
+const KOPI_SPOT = onGround(SAFE.right - REST_WIDTH / 2);
+// Under the count-up's figures.
+const COUNT_SPOT = onGround(600);
+const CUP = 90;
 
 export const stand = (spot = REST_SPOT) => ({ ...spot, walking: false });
+
+// Standing on a spot since drawing 0, it points at what is above it now and then.
+const POINT_AFTER = 3;
+const POINT_FOR = 6;
+const POINT_EVERY = 14;
+function react(spot, n) {
+  const pointing = n >= POINT_AFTER && (n - POINT_AFTER) % POINT_EVERY < POINT_FOR;
+  return pointing ? { ...stand(spot), gesture: spot.x >= 540 ? 'pointLeft' : 'pointRight' } : stand(spot);
+}
 
 // The drawing on screen on a video frame.
 export const drawingOn = (frame, fps) => Math.floor((frame * DRAWINGS) / fps + 1e-6);
@@ -63,8 +89,23 @@ function hop(from, to, height, n, extra = {}) {
   return staged({ ...ground, y: ground.y - height * up, air: height * up, ...extra }, stage);
 }
 
-// Peeks over the captions' edge, worried, then ducks, hops out and walks to
-// where it will hop onto the phone from, arriving as the hook ends.
+// A walk to a spot, a step or so a drawing, then reacting on it.
+const STRIDE_PX = 45;
+function walk(from, to, n) {
+  const drawings = Math.min(Math.max(Math.round(Math.abs(to.x - from.x) / STRIDE_PX), 4), 12);
+  if (from.x === to.x && from.y === to.y) return react(to, n);
+  if (n >= drawings) return react(to, n - drawings);
+  return { ...along(from, to, (n + 1) / drawings), walking: true };
+}
+
+// The beats with no action of their own: it moves to their spot.
+export function moveTo({ beat, fps, prior }) {
+  const spot = SPOTS[beat.shot] ?? REST_SPOT;
+  return { from: drawingFrom(beat.showFrom, fps), spot, at: (n) => walk(prior, spot, n) };
+}
+
+// Peeks over the captions' edge, worried, then ducks, hops out and walks right,
+// arriving as the hook ends.
 function peek({ beat, fps }) {
   const from = drawingFrom(beat.showFrom, fps);
   const length = drawingFrom(beat.showTo, fps) - from;
@@ -73,28 +114,30 @@ function peek({ beat, fps }) {
   const clipped = { clipBelow: PEEK_SPOT.clipBelow };
   return {
     from,
+    spot: REST_SPOT,
     at: (n) => {
       const peeking = { ...PEEK_SPOT, brows: 'worried', walking: false };
       if (n < duck) return { ...peeking, y: PEEK_SPOT.y + (RISE[n] ?? 0) };
       if (n < out) return { ...peeking, y: PEEK_SPOT.y + DUCK[n - duck] };
       if (n < out + HOP_DRAWINGS) return hop(HIDDEN_SPOT, OUT_SPOT, 90, n - out, clipped);
       const walked = (n - out - HOP_DRAWINGS + 1) / WALK_DRAWINGS;
-      if (walked > 1) return stand();
+      if (walked > 1) return stand(REST_SPOT);
       return { ...along(OUT_SPOT, REST_SPOT, walked), ...clipped, walking: true };
     },
   };
 }
 
 // Hops up onto the streak card as the phone settles.
-function hopOnto({ beat, fps }) {
+function hopOnto({ beat, fps, prior }) {
   const from = drawingFrom(beat.showFrom, fps);
   const takeoff = drawingFrom(beat.showFrom + Math.round(0.33 * fps), fps) - from;
   return {
     from,
+    spot: CARD_SPOT,
     at: (n) => {
-      if (n < takeoff) return stand();
-      if (n < takeoff + HOP_DRAWINGS) return hop(REST_SPOT, CARD_SPOT, 40, n - takeoff);
-      return stand(CARD_SPOT);
+      if (n < takeoff) return stand(prior);
+      if (n < takeoff + HOP_DRAWINGS) return hop(prior, CARD_SPOT, 40, n - takeoff);
+      return react(CARD_SPOT, n - takeoff - HOP_DRAWINGS);
     },
   };
 }
@@ -108,18 +151,18 @@ const THROWN = -2;
 // Falls only once that tap's ripple has gone.
 const FALL = 6;
 
-// A kopi cup flies in; it jumps, catches it and tosses it down into the phone,
-// landing once the first tap has played. It starts ahead of its beat.
-function catchAndToss({ beat, fps, timeline }) {
+// A kopi cup flies in; it jumps across, catches it and tosses it down into the
+// phone, landing once the first tap has played. It starts ahead of its beat.
+function catchAndToss({ beat, fps, timeline, prior }) {
   const tap = timeline.taps.find((t) => t.beatId === beat.id);
   if (!tap) return null;
   const target = through(cameraAt(timeline.zooms, tap.frame), tap);
   const zero = drawingOn(tap.frame, fps);
-  const apex = { ...CARD_SPOT, y: APEX };
-  // Where it is on the drawing it catches the cup, nearly at the top.
-  const caughtAt = { ...CARD_SPOT, y: mix(CARD_SPOT.y, APEX, 0.75) };
+  // Where it is on its way up, and on the drawing it catches the cup.
+  const rising = along(prior, APEX_SPOT, 0.4);
+  const caughtAt = along(prior, APEX_SPOT, 0.8);
   const caught = overhead(caughtAt, CUP);
-  const hand = overhead(apex, CUP);
+  const hand = overhead(APEX_SPOT, CUP);
   const cupOn = (n) => {
     // In from high on the right, on a falling arc.
     const fallen = (n - CUP_IN) / (CAUGHT - CUP_IN);
@@ -129,45 +172,43 @@ function catchAndToss({ beat, fps, timeline }) {
     const p = (n - THROWN + 1) / (1 - THROWN);
     return { cup: { x: mix(hand.x, target.x, p), y: mix(hand.y, target.y, p * p), size: mix(CUP, CUP / 2, p) } };
   };
+  const inAir = (spot, stage, extra) => staged({ ...spot, air: Math.max(prior.y - spot.y, 0), ...extra }, stage);
 
   return {
     from: zero + CUP_IN,
+    spot: KOPI_SPOT,
     at: (i) => {
       const n = i + CUP_IN;
       const cup = cupOn(n);
-      if (n < CROUCH) return { ...stand(CARD_SPOT), ...cup };
+      if (n < CROUCH) return { ...stand(prior), ...cup };
       const gesture = n >= THROWN ? 'throw' : 'catch';
-      if (n === CROUCH) return staged({ ...CARD_SPOT, gesture, ...cup }, 'crouch');
-      if (n <= CAUGHT) {
-        const y = n === CAUGHT ? caughtAt.y : mix(CARD_SPOT.y, APEX, 0.35);
-        return staged({ ...CARD_SPOT, y, air: CARD_SPOT.y - y, gesture, ...cup }, 'launch');
-      }
-      if (n < FALL) return staged({ ...apex, air: CARD_SPOT.y - APEX, gesture, ...cup }, 'top');
-      if (n < FALL + 2) {
-        const y = mix(APEX, KOPI_SPOT.y, n === FALL ? 0.25 : 0.65);
-        return staged({ ...KOPI_SPOT, y, air: KOPI_SPOT.y - y }, 'fall');
-      }
+      if (n === CROUCH) return staged({ ...prior, gesture, ...cup }, 'crouch');
+      if (n <= CAUGHT) return inAir(n === CAUGHT ? caughtAt : rising, 'launch', { gesture, ...cup });
+      if (n < FALL) return inAir(APEX_SPOT, 'top', { gesture, ...cup });
+      if (n < FALL + 2) return inAir(along(APEX_SPOT, KOPI_SPOT, n === FALL ? 0.25 : 0.65), 'fall');
       if (n < FALL + 4) return staged(KOPI_SPOT, n === FALL + 2 ? 'land' : 'settle');
-      return stand(KOPI_SPOT);
+      return react(KOPI_SPOT, n - FALL - 4);
     },
   };
 }
 
-const JUMP = 70;
+const JUMP = 120;
 
-// Jumps on the frame the "+$" lands.
-function jump({ beat, fps, timeline }) {
+// Hops over under the count-up, then jumps on the frame the "+$" lands.
+function jump({ beat, fps, timeline, prior }) {
   if (timeline.countUp?.beatId !== beat.id) return null;
   const from = drawingFrom(beat.showFrom, fps);
   // Two drawings of crouch, so it leaves the ground on the drawing with the gain.
   const crouch = drawingOn(timeline.countUp.gainFrame, fps) - from - 2;
   return {
     from,
+    spot: COUNT_SPOT,
     at: (n) => {
-      if (n < crouch) return stand();
-      if (n === crouch) return hop(REST_SPOT, REST_SPOT, JUMP, 0);
-      if (n < crouch + 1 + HOP_DRAWINGS) return hop(REST_SPOT, REST_SPOT, JUMP, n - crouch - 1, { gesture: 'up' });
-      return stand();
+      if (n < Math.min(HOP_DRAWINGS, crouch)) return hop(prior, COUNT_SPOT, 60, n);
+      if (n < crouch) return stand(COUNT_SPOT);
+      if (n === crouch) return hop(COUNT_SPOT, COUNT_SPOT, JUMP, 0);
+      if (n < crouch + 1 + HOP_DRAWINGS) return hop(COUNT_SPOT, COUNT_SPOT, JUMP, n - crouch - 1, { gesture: 'up' });
+      return stand(COUNT_SPOT);
     },
   };
 }

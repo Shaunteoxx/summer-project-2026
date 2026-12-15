@@ -1,7 +1,7 @@
 // The Buddy track: one pose per video frame. What it looks like drawn is
 // src/buddy/; this says where it stands and what it is doing.
 import { cameraAt, CAPTION_BAND, HOOK_BOX, onPhone, SCENE_BOX, through } from '../camera.js';
-import { ACTIONS, boxOf, DRAWINGS, drawingFrom, REST_SPOT, stand } from './actions.js';
+import { ACTIONS, boxOf, DRAWINGS, drawingFrom, moveTo, REST_SPOT, stand } from './actions.js';
 import { COUNT_UP_BOX } from './countUp.js';
 import { RIPPLE_FRAMES, RIPPLE_RADIUS } from './taps.js';
 
@@ -133,12 +133,15 @@ export function buddy(inputs, timeline) {
   const lines = voiceLines(voice, beats, fps);
 
   // Each beat's action, and the drawing it takes over on. With nothing recorded
-  // there is nothing to act on.
+  // there is nothing to act on or move about for.
+  let prior = REST_SPOT;
   const acts = beats.map((beat) => {
-    const act = manifests && ACTIONS[beat.buddy]?.({ beat, fps, timeline });
-    return act
-      ? { ...act, action: beat.buddy }
-      : { action: 'stand', from: drawingFrom(beat.showFrom, fps), at: () => stand(REST_SPOT) };
+    if (!manifests) return { action: 'stand', from: drawingFrom(beat.showFrom, fps), at: () => stand() };
+    const context = { beat, fps, timeline, prior };
+    const own = ACTIONS[beat.buddy]?.(context);
+    const act = { ...(own ?? moveTo(context)), action: own ? beat.buddy : 'stand' };
+    prior = act.spot;
+    return act;
   });
 
   // The first video frame of each drawing.
