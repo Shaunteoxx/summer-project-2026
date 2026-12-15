@@ -80,6 +80,11 @@ describe("the control port", () => {
     expect((await moveTo("D+2")).status).toBe(400);
     expect((await control("/day")).body.day).toBe("D");
   });
+
+  // The morning job writes what's due, so asking early would add D+1's entries to D.
+  it("gives no notification wording before D+1", async () => {
+    expect((await control("/notifications")).status).toBe(409);
+  });
 });
 
 // The card shows a red cross for a broken day, and offers to restore it.
@@ -150,6 +155,25 @@ describe("the story", () => {
     expectNoBrokenDay(next);
     expect(badgeFor(onD.currentStreak)).toBeNull();
     expect(badgeFor(next.currentStreak).name).toBe("Bronze");
+  });
+
+  it("would ping on the 20th with that day's figure, and at night with the reminder's fixed words", async () => {
+    const { today } = (await api(`/api/streak?today=${D1}`)).body;
+    const { status, body } = await control("/notifications");
+
+    expect(status).toBe(200);
+    // The 20th's message: D's figure differs. No nudge, the kopi was logged on D.
+    expect(today.remaining).not.toBe(onD.today.remaining);
+    expect(body.morning).toEqual({
+      title: `$${today.remaining.toFixed(2)} to spend today`,
+      body: "12 days left in this month.",
+    });
+    expect(body.night).toEqual({
+      title: "Nothing logged today",
+      body: "Add today's spending before the day ends so tomorrow's budget stays right.",
+    });
+    // Asking claims nothing, so it can be asked again.
+    expect((await control("/notifications")).body).toEqual(body);
   });
 });
 

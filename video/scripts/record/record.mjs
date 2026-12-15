@@ -1,8 +1,10 @@
-// Records the three real shots against the throwaway story server:
+// Records the three real shots against the throwaway story server, and saves the
+// notification wording it would send:
 //   home-d    Home on day D
 //   log-kopi  + → 1.80 → F & B → save → Home with lower figures
 //   home-d1   Home on D+1, where the app plays its own new-day animation
-// Writes public/generated/shots/<shot>.mp4 and <shot>.json. Any surprise (a
+// Writes public/generated/shots/<shot>.mp4 and <shot>.json, and
+// public/generated/notifications.json. Any surprise (a
 // refused request, a screen that disagrees with the API, something covering
 // Home) fails the run.
 import { spawn } from 'node:child_process';
@@ -19,6 +21,7 @@ import { d1Segments } from './segments.js';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const frontend = path.join(root, '../frontend');
 const outDir = path.join(root, 'public/generated/shots');
+const notificationsFile = path.join(root, 'public/generated/notifications.json');
 const FPS = 30;
 const KOPI = 1.8;
 const GREETING = 'Welcome back, Wei Ling';
@@ -57,6 +60,7 @@ const failOnProblems = () => {
 async function record() {
   await rm(outDir, { recursive: true, force: true });
   await mkdir(outDir, { recursive: true });
+  await rm(notificationsFile, { force: true });
 
   const serverEnv = { ...process.env, STORY_API_PORT: '0', STORY_CONTROL_PORT: '0' };
   const [line] = await start('story server', process.execPath, ['story/server.js'], { cwd: root, env: serverEnv }, /^\{.*"api".*\}$/);
@@ -376,6 +380,12 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
     figures: { day: 'D+1', ...tomorrow },
     previous: { day: 'D', ...after },
   });
+
+  // ---- What the server would send, asked once D+1's Home has loaded
+  const notifications = await control('/notifications');
+  if (!notifications.morning) throw new Error(`notifications: ${notifications.message}`);
+  await writeFile(notificationsFile, `${JSON.stringify(notifications, null, 2)}\n`);
+  console.log(`notifications: ${JSON.stringify(notifications)}`);
 }
 
 try {

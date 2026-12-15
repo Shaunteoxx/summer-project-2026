@@ -27,7 +27,7 @@ const Camera = ({ zooms, children }) => {
 };
 
 // Plays clip frames `from` up to `to` at `rate`, then holds the last of them.
-const Clip = ({ clip, from, to, rate }) => {
+export const Clip = ({ clip, from, to, rate }) => {
   const frame = useCurrentFrame();
   return (
     <Freeze frame={Math.min(from + Math.floor(frame * rate + 1e-6), to - 1)}>
@@ -37,7 +37,7 @@ const Clip = ({ clip, from, to, rate }) => {
 };
 
 // The first time, the phone rises into place on a spring with no bounce.
-const Phone = ({ enters, children }) => {
+export const Phone = ({ enters, children }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const arrived = enters ? spring({ frame, fps, config: { damping: 200 }, durationInFrames: 14 }) : 1;

@@ -6,6 +6,7 @@
 //     GET  /token           { token }  signs the story student in
 //     GET  /day             { day, date, now }
 //     POST /day {"day"}     "D" or "D+1", answers as GET /day
+//     GET  /notifications   { morning, night }, each { title, body }; on D+1 only
 //
 // When both are listening, one JSON line { api, control } is printed. Every API
 // answer outside 2xx is named on stderr.
@@ -58,6 +59,7 @@ const { app } = await import("../../backend/index.js");
 const { connectDB } = await import("../../backend/config/db.js");
 const { signToken } = await import("../../backend/middleware/auth.js");
 const { seedStory } = await import("./seed.js");
+const { storyNotifications } = await import("./notifications.js");
 
 await connectDB();
 const student = await seedStory();
@@ -98,6 +100,12 @@ const control = createServer(async (req, res) => {
     day = next;
     mock.timers.setTime(Date.parse(DAYS[day]));
     return reply(200, clock());
+  }
+  if (route === "GET /notifications") {
+    // The morning job writes what is due on its day, as opening the app would,
+    // so asked on D it would add D+1's entries early.
+    if (day !== "D+1") return reply(409, { message: "the notifications are worked out on D+1" });
+    return reply(200, await storyNotifications(student));
   }
   return reply(404, { message: "Not found" });
 });
