@@ -32,14 +32,14 @@ const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bot
 
 // What each beat is about: the hook's or end card's scene, the boxes its camera
 // zooms to, and the count-up.
-function focusBoxes(manifests, { beats, shots = [], zooms = [], countUp }) {
+function focusBoxes(manifests, { beats, zooms = [], countUp }) {
   const scenes = beats
     .filter((beat) => beat.shot === 'hook' || beat.shot === 'end-card')
     .map((beat) => ({ beatId: beat.id, name: `the ${beat.shot}`, ...SCENE_BOX }));
   const zoomed = zooms
     .filter((zoom) => zoom.target)
-    .map(({ beatId, target, view }) => {
-      const manifest = manifests[shots.find((shot) => shot.beatId === beatId).shot];
+    .map(({ beatId, shot, target, view }) => {
+      const manifest = manifests[shot];
       const box = manifest.boxes[target];
       const topLeft = through(view, onPhone(manifest, box));
       const bottomRight = through(view, onPhone(manifest, { x: box.x + box.width, y: box.y + box.height }));

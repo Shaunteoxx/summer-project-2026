@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkLeaderboard } from '../scripts/record/figures.js';
+import { REST_BOX } from '../src/buddy/art.js';
 import { reviewFrames } from '../src/review/reviewFrames.js';
 import { buildTimeline } from '../src/timeline/buildTimeline.js';
 import { CAPTION_BAND, cameraAt, onPhone, REST, SAFE, through } from '../src/timeline/camera.js';
@@ -93,6 +94,31 @@ describe('the friends beat', () => {
     expect(() => build({ ...recorded, 'home-d1': { ...shots['home-d1'], segments: { countUp: shots['home-d1'].segments.countUp } } })).toThrow(
       /beat "streak".*segment "badge"/,
     );
+  });
+});
+
+// The Buddy stands beside the phone, and its talking bounce lifts it.
+describe('the Buddy in the friends beat', () => {
+  // Every line at its loudest, so every bounce is the highest it goes.
+  const shouted = {
+    ...voice,
+    lines: Object.fromEntries(
+      Object.entries(voice.lines).map(([id, line]) => [id, { ...line, loudness: Array(Math.round(line.seconds * 30)).fill(1) }]),
+    ),
+  };
+
+  it.each([
+    ['home-d1', 'streakCount'],
+    ['friends', 'leaderboard'],
+  ])('is placed through the %s zoom, without covering its "%s"', (shot, target) => {
+    const timeline = buildTimeline({ script, voice: shouted, shots: recorded });
+    const { view } = timeline.zooms.find((z) => z.target === target && z.beatId === 'streak');
+    const manifest = recorded[shot];
+    const { x, y, width, height } = manifest.boxes[target];
+    const bottom = through(view, onPhone(manifest, { x: x + width, y: y + height })).y;
+    // The highest it reaches anywhere: a line can still be running over this zoom.
+    const tops = timeline.buddy.map((p) => p.y - (p.width * REST_BOX.height) / REST_BOX.width - p.bounce);
+    expect(Math.min(...tops)).toBeGreaterThanOrEqual(bottom);
   });
 });
 
