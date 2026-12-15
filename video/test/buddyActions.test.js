@@ -7,6 +7,7 @@ import script from '../script.json';
 import { KopiCup } from '../src/buddy/KopiCup.jsx';
 import { buildTimeline } from '../src/timeline/buildTimeline.js';
 import { cameraAt, CAPTION_BAND, HOOK_BOX, onPhone, SAFE, through } from '../src/timeline/camera.js';
+import { CLOSE_WIDTH, HOP_REACH, moveTo, REST_WIDTH, SPOTS } from '../src/timeline/pieces/actions.js';
 import { COUNT_UP_BOX } from '../src/timeline/pieces/countUp.js';
 import { RIPPLE_FRAMES, RIPPLE_RADIUS } from '../src/timeline/pieces/taps.js';
 import shots from './fixtures/shots.json';
@@ -166,8 +167,7 @@ describe('jump', () => {
   it('leaves the ground on the frame the "+$" lands', () => {
     expect(buddy[gainFrame].stage).toBe('launch');
     expect(buddy[gainFrame - 4].stage).toBe('crouch');
-    // One hop over to its spot, then the jump.
-    expect(stages(during('jump'))).toEqual([...HOP, ...HOP]);
+    expect(stages(during('jump'))).toEqual(HOP);
     expect(Math.min(...during('jump').map((p) => p.y))).toBeLessThan(buddy[startFrame].y - 60);
   });
 
@@ -229,11 +229,70 @@ describe('moving about (v2-23)', () => {
   });
 });
 
+describe('travelling to a beat’s spot', () => {
+  const beatAt = { shot: 'friends', showFrom: 0, showTo: 90 };
+  const spot = SPOTS.friends;
+  const trip = (away) => {
+    const { at } = moveTo({ beat: beatAt, fps: 30, prior: { ...spot, x: spot.x - away } });
+    return Array.from({ length: 20 }, (_, n) => at(n));
+  };
+
+  it('has one size at rest and one for the close-ups', () => {
+    expect([REST_WIDTH, CLOSE_WIDTH]).toEqual([240, 400]);
+    expect(buddy[0].width).toBe(CLOSE_WIDTH);
+  });
+
+  it('hops when the spot is close', () => {
+    const poses = trip(HOP_REACH);
+    expect(stages(poses)).toEqual(HOP);
+    expect(poses.some((p) => p.walking)).toBe(false);
+    expect(poses.at(-1).x).toBe(spot.x);
+  });
+
+  it('walks when it is further than a hop', () => {
+    const poses = trip(HOP_REACH + 1);
+    expect(poses[0].walking).toBe(true);
+    expect(poses.some((p) => p.stage)).toBe(false);
+    expect(poses.at(-1).x).toBe(spot.x);
+  });
+
+  it('gives every beat’s shot a spot unlike the one before', () => {
+    const shots = ['period-sheet', 'phone-plan', 'banners', 'friends', 'end-card'];
+    for (let i = 1; i < shots.length; i += 1) expect(SPOTS[shots[i]].x).not.toBe(SPOTS[shots[i - 1]].x);
+  });
+});
+
+describe('leaning on a key word', () => {
+  // Each line's last word, from the voice manifest.
+  const lastWord = (id) => {
+    const { start, end } = loud.lines[id].words.at(-1);
+    return frames.slice(beat(id).voice.startFrame + Math.round(start * 30), beat(id).voice.startFrame + Math.round(end * 30));
+  };
+
+  it('leans toward the middle of the screen while it stands', () => {
+    const leaning = frames.filter((p) => p.lean);
+    expect(leaning.length).toBeGreaterThan(0);
+    for (const { x, lean, walking, stage } of leaning) {
+      expect(Math.sign(lean)).toBe(x >= 540 ? -1 : 1);
+      expect(walking || stage).toBeFalsy();
+    }
+    expect(lastWord('number').some((p) => p.lean)).toBe(true);
+  });
+
+  it('leans only on that word', () => {
+    const said = timeline.beats.flatMap((b) => lastWord(b.id).map((p) => p.frame));
+    // A drawing holds up to two frames past the word's end.
+    for (const { frame } of frames.filter((p) => p.lean)) {
+      expect(said.some((f) => frame - f >= 0 && frame - f <= 2), `frame ${frame}`).toBe(true);
+    }
+  });
+});
+
 describe('landing sounds', () => {
   const cues = timeline.cues.filter((c) => c.type === 'land');
 
-  it('one on each landing: out of the peek, onto the card, after the toss, over to the count-up and after the jump', () => {
-    expect(landings).toHaveLength(5);
+  it('one on each landing: out of the peek, onto the card, after the toss and after the jump', () => {
+    expect(landings).toHaveLength(4);
     expect(cues.map((c) => [c.frame, c.startFrame])).toEqual(landings.map((f) => [f, f]));
   });
 

@@ -87,7 +87,8 @@ function checkPlaces(poses, areas, beats) {
   });
 }
 
-// The frames each line is spoken on, its loudness there, and its first word's.
+// The frames each line is spoken on, its loudness there, and its first and last
+// words'.
 function voiceLines(voice, beats, fps) {
   if (!voice) return [];
   return beats.map((beat) => {
@@ -95,9 +96,9 @@ function voiceLines(voice, beats, fps) {
     if (!Array.isArray(line.loudness)) throw new Error(`beat "${beat.id}" has a voice line with no loudness: run npm run voice`);
     const { startFrame, endFrame } = beat.voice;
     // The captions piece has checked the words.
-    const word = line.words[0];
     const at = (seconds) => startFrame + Math.round(seconds * fps);
-    return { startFrame, endFrame, loudness: line.loudness, firstWord: [at(word.start), at(word.end)] };
+    const span = ({ start, end }) => [at(start), at(end)];
+    return { startFrame, endFrame, loudness: line.loudness, firstWord: span(line.words[0]), lastWord: span(line.words.at(-1)) };
   });
 }
 
@@ -106,6 +107,20 @@ function voiceLines(voice, beats, fps) {
 function mouthAt(lines, frame, drawnFrom) {
   const line = lines.find((l) => frame >= l.startFrame && frame < l.endFrame);
   return line && drawnFrom >= line.startFrame ? (line.loudness[drawnFrom - line.startFrame] ?? 0) : 0;
+}
+
+// Leans toward the middle, where the focus is, on each line's last word, if it
+// is standing.
+const LEAN = 7;
+function lean(poses, starts, lines) {
+  starts.forEach((from, tick) => {
+    if (!lines.some(({ lastWord: [a, b] }) => from >= a && from < b)) return;
+    for (let frame = from; frame < Math.min(starts[tick + 1] ?? poses.length, poses.length); frame += 1) {
+      const pose = poses[frame];
+      if (['walking', 'stage', 'brows', 'cup'].some((busy) => pose[busy])) continue;
+      pose.lean = pose.x >= 540 ? -LEAN : LEAN;
+    }
+  });
 }
 
 // Marks blinks on the poses, a drawing at a time: now and then, only while it
@@ -156,6 +171,7 @@ export function buddy(inputs, timeline) {
       poses[frame] = { ...pose, action: act.action, drawing, mouth, bounce: mouth * BOUNCE, blink: false };
     }
   });
+  lean(poses, starts, lines);
   blink(poses, starts, lines);
   checkPlaces(poses, focusAreas(manifests, timeline), beats);
   return { buddy: poses };

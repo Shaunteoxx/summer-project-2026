@@ -133,9 +133,9 @@ describe('the Buddy in the friends beat', () => {
     ),
   };
 
-  // The highest it reaches anywhere: a line can still be running over the figure.
-  const highest = ({ buddy }) =>
-    Math.min(...buddy.map((p) => p.y - (p.width * REST_BOX.height) / REST_BOX.width - p.bounce));
+  // The highest it reaches in the beat: a line can still be running over the figure.
+  const highest = ({ buddy, beats }) =>
+    Math.min(...buddy.slice(beats.find((b) => b.id === 'streak').showFrom).map((p) => p.y - (p.width * REST_BOX.height) / REST_BOX.width - p.bounce));
   const timeline = buildTimeline({ script, voice: shouted, shots: recorded });
 
   it('does not cover the streak it is zoomed to', () => {

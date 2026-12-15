@@ -21,19 +21,22 @@ const { buddy } = timeline;
 const frames = buddy.map((pose, frame) => ({ ...pose, frame }));
 // The frames on which a new drawing starts.
 const changes = frames.filter((p) => p.frame === 0 || p.drawing !== buddy[p.frame - 1].drawing).map((p) => p.frame);
+// The frames of the beats that only stand, from the first drawing after the four that act.
+const standing = buddy.slice(timeline.beats.find((b) => b.id === 'streak').showFrom + 3);
 const line = (frame) => timeline.beats.find((b) => frame >= b.voice.startFrame && frame < b.voice.endFrame);
 
 describe('the Buddy track', () => {
-  it('has the Buddy standing on every frame of every beat', () => {
+  it('has the Buddy standing on every frame of a beat with no action of its own yet', () => {
     expect(buddy).toHaveLength(timeline.durationInFrames);
-    for (const pose of buddy) {
-      expect(pose).toMatchObject({ action: 'stand', walking: false, width: 320 });
+    for (const pose of standing) {
+      expect(pose).toMatchObject({ action: 'stand', width: 240 });
     }
   });
 
-  it('rests in the safe area by the phone’s lower right corner, feet above the captions', () => {
-    for (const { x, y, width } of buddy) {
-      expect(x + width / 2).toBe(SAFE.right);
+  it('stands in the safe area, feet just above the captions', () => {
+    for (const { x, y, width } of standing) {
+      expect(x - width / 2).toBeGreaterThanOrEqual(SAFE.left);
+      expect(x + width / 2).toBeLessThanOrEqual(SAFE.right);
       expect(y).toBeLessThan(CAPTION_BAND.top);
       expect(y).toBeGreaterThan(CAPTION_BAND.top - 20);
     }
@@ -131,7 +134,7 @@ describe('the Buddy and what a beat is about', () => {
   });
 
   it('stays under the figures at the top of its loudest bounce', () => {
-    const highest = restBox(buddy[0]).top - 14;
+    const highest = restBox(standing[0]).top - 14;
     expect(highest).toBeGreaterThanOrEqual(SCENE_BOX.bottom);
     expect(highest).toBeGreaterThanOrEqual(COUNT_UP_BOX.bottom);
   });

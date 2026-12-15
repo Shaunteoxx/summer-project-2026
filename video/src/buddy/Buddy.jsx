@@ -61,7 +61,7 @@ const Mouth = ({ open, worried }) => {
 
 // `air` is how far it is off the ground it casts its shadow on, in grid units;
 // `stage` is the drawing of a hop (hop.js).
-export const Buddy = ({ drawing = 0, walking = false, mouth = 0, blink = false, lift: talkLift = 0, stage, gesture = 'rest', brows, air = 0 }) => {
+export const Buddy = ({ drawing = 0, walking = false, mouth = 0, blink = false, lift: talkLift = 0, stage, gesture = 'rest', brows, air = 0, lean = 0 }) => {
   const { swing, bob, squash, fan, each, lift } = walkPose(walking ? drawing : null);
   const { stretch: [across, up], notes } = STAGES[stage] ?? { stretch: [1, 1], notes: 0 };
   const angles = GESTURES[gesture];
@@ -72,8 +72,8 @@ export const Buddy = ({ drawing = 0, walking = false, mouth = 0, blink = false, 
     <svg viewBox={`${REST_BOX.x} ${REST_BOX.y} ${REST_BOX.width} ${REST_BOX.height}`} width="100%" height="100%" style={{ overflow: 'visible', display: 'block' }}>
       <WalletDefs />
       <ellipse cx="512" cy={946 + air} rx={250 * (1 - 0.4 * height)} ry="22" fill="#000" fillOpacity={0.35 - 0.15 * height} />
-      {/* A hop squashes and stretches the whole figure about its feet. */}
-      <g transform={`translate(504 968) scale(${across} ${up}) translate(-504 -968)`}>
+      {/* A hop squashes and stretches the whole figure, and a lean tips it, about its feet. */}
+      <g transform={`translate(504 968) rotate(${lean}) scale(${across} ${up}) translate(-504 -968)`}>
         <g transform={`translate(0 ${-bob})`}>
           <Leg x={400} angle={swing} />
           <Leg x={630} angle={-swing} />

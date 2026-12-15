@@ -10,7 +10,10 @@ import { STAGES } from '../../buddy/hop.js';
 import { cameraAt, CAPTION_BAND, SAFE, through } from '../camera.js';
 
 export const DRAWINGS = 12;
+// Its two sizes, in canvas pixels: on the ground, and close up (the hook's peek,
+// the end card's hop).
 export const REST_WIDTH = 240;
+export const CLOSE_WIDTH = 400;
 const GROUND = CAPTION_BAND.top - 5;
 const onGround = (x) => ({ x, y: GROUND, width: REST_WIDTH });
 const LEFT = SAFE.left + 140;
@@ -19,17 +22,18 @@ const RIGHT = SAFE.right - REST_WIDTH / 2;
 export const REST_SPOT = onGround(RIGHT);
 // The spot of each beat that has no action of its own, by its shot: they swap
 // sides so it has somewhere to walk. Every figure these show ends above it.
-const SPOTS = {
+export const SPOTS = {
   'period-sheet': onGround(LEFT),
   'phone-plan': onGround(RIGHT),
   banners: onGround(LEFT),
-  friends: onGround(LEFT),
+  friends: onGround(RIGHT),
   'end-card': onGround(540),
 };
 
-const PEEK_WIDTH = 400;
 // Its eyes and open mouth clear the edge, which is the captions' top.
-const PEEK_SPOT = { x: 540, y: CAPTION_BAND.top + 97, width: PEEK_WIDTH, clipBelow: CAPTION_BAND.top };
+// The open mouth reaches grid y 770, and the feet are at 968.
+const PEEK_DEPTH = Math.floor(((968 - 770) * CLOSE_WIDTH) / REST_BOX.width);
+const PEEK_SPOT = { x: 540, y: CAPTION_BAND.top + PEEK_DEPTH, width: CLOSE_WIDTH, clipBelow: CAPTION_BAND.top };
 // How far under its peek it is on the first drawings, coming up.
 const RISE = [260, 150, 65, 20];
 // And how far on the drawings it ducks back down.
@@ -89,11 +93,18 @@ function hop(from, to, height, n, extra = {}) {
   return staged({ ...ground, y: ground.y - height * up, air: height * up, ...extra }, stage);
 }
 
-// A walk to a spot, a step or so a drawing, then reacting on it.
+// As far as one hop takes it, in canvas pixels. Further, it walks.
+export const HOP_REACH = 200;
+const HOP_OVER = 60;
+// A walk covers a step or so a drawing.
 const STRIDE_PX = 45;
-function walk(from, to, n) {
-  const drawings = Math.min(Math.max(Math.round(Math.abs(to.x - from.x) / STRIDE_PX), 4), 12);
-  if (from.x === to.x && from.y === to.y) return react(to, n);
+
+// Travels to a spot, then reacts on it.
+function travel(from, to, n) {
+  const away = Math.hypot(to.x - from.x, to.y - from.y);
+  if (away === 0) return react(to, n);
+  if (away <= HOP_REACH) return n < HOP_DRAWINGS ? hop(from, to, HOP_OVER, n) : react(to, n - HOP_DRAWINGS);
+  const drawings = Math.min(Math.max(Math.round(away / STRIDE_PX), 4), 12);
   if (n >= drawings) return react(to, n - drawings);
   return { ...along(from, to, (n + 1) / drawings), walking: true };
 }
@@ -101,7 +112,7 @@ function walk(from, to, n) {
 // The beats with no action of their own: it moves to their spot.
 export function moveTo({ beat, fps, prior }) {
   const spot = SPOTS[beat.shot] ?? REST_SPOT;
-  return { from: drawingFrom(beat.showFrom, fps), spot, at: (n) => walk(prior, spot, n) };
+  return { from: drawingFrom(beat.showFrom, fps), spot, at: (n) => travel(prior, spot, n) };
 }
 
 // Peeks over the captions' edge, worried, then ducks, hops out and walks right,
@@ -194,7 +205,7 @@ function catchAndToss({ beat, fps, timeline, prior }) {
 
 const JUMP = 120;
 
-// Hops over under the count-up, then jumps on the frame the "+$" lands.
+// Travels under the count-up, then jumps on the frame the "+$" lands.
 function jump({ beat, fps, timeline, prior }) {
   if (timeline.countUp?.beatId !== beat.id) return null;
   const from = drawingFrom(beat.showFrom, fps);
@@ -204,8 +215,7 @@ function jump({ beat, fps, timeline, prior }) {
     from,
     spot: COUNT_SPOT,
     at: (n) => {
-      if (n < Math.min(HOP_DRAWINGS, crouch)) return hop(prior, COUNT_SPOT, 60, n);
-      if (n < crouch) return stand(COUNT_SPOT);
+      if (n < crouch) return travel(prior, COUNT_SPOT, n);
       if (n === crouch) return hop(COUNT_SPOT, COUNT_SPOT, JUMP, 0);
       if (n < crouch + 1 + HOP_DRAWINGS) return hop(COUNT_SPOT, COUNT_SPOT, JUMP, n - crouch - 1, { gesture: 'up' });
       return stand(COUNT_SPOT);
@@ -216,8 +226,10 @@ function jump({ beat, fps, timeline, prior }) {
 export const ACTIONS = { peek, hopOnto, catchAndToss, jump };
 
 // The area a pose takes up, feet down.
-export const boxOf = ({ x, y, width, clipBelow = Infinity, stretch = [1, 1] }) => {
+export const boxOf = ({ x, y, width, clipBelow = Infinity, stretch = [1, 1], lean = 0 }) => {
   const w = width * stretch[0];
   const height = (width * stretch[1] * REST_BOX.height) / REST_BOX.width;
-  return { left: x - w / 2, right: x + w / 2, top: y - height, bottom: Math.min(y, clipBelow) };
+  // A lean swings its top out to one side.
+  const swung = height * Math.sin((lean * Math.PI) / 180);
+  return { left: x - w / 2 + Math.min(swung, 0), right: x + w / 2 + Math.max(swung, 0), top: y - height, bottom: Math.min(y, clipBelow) };
 };
