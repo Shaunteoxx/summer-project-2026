@@ -6,9 +6,12 @@ export const CENTRE_3_4 = { left: 0, right: 1080, top: 240, bottom: 1680 };
 
 const across = { left: 108, width: 864 };
 export const COVER_BOXES = {
-  question: { ...across, top: 430, height: 300 },
-  figure: { ...across, top: 790, height: 300 },
-  label: { ...across, top: 1100, height: 100 },
+  question: { ...across, top: 290, height: 300 },
+  figure: { ...across, top: 620, height: 300 },
+  label: { ...across, top: 930, height: 100 },
+  // The Buddy stands under them, feet on the safe area's bottom edge. The figure
+  // takes the whole width, so there is no room beside it.
+  buddy: { left: 313, width: 454, top: 1060, height: 440 },
 };
 
 // The figure is Home's "left to spend today" on the D shot, so it is one the app

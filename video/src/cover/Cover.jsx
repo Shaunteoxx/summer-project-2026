@@ -1,4 +1,5 @@
 import { AbsoluteFill } from 'remotion';
+import { Buddy } from '../buddy/Buddy.jsx';
 import { colour, FONT } from '../scenes/look.js';
 import { COVER_BOXES } from './cover.js';
 
@@ -36,6 +37,9 @@ export const Cover = ({ content }) => {
       </Box>
       <Box at={COVER_BOXES.label} style={{ fontSize: 68, fontWeight: 500, color: colour.positive }}>
         {label}
+      </Box>
+      <Box at={COVER_BOXES.buddy}>
+        <Buddy mouth={0.6} />
       </Box>
     </AbsoluteFill>
   );

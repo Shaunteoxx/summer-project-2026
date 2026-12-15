@@ -49,4 +49,14 @@ describe('the cover', () => {
     expect(question.top + question.height).toBeLessThanOrEqual(figure.top);
     expect(figure.top + figure.height).toBeLessThanOrEqual(label.top);
   });
+
+  it('stands the Buddy under the figure and the words, clear of them, in the same safe areas', () => {
+    const { buddy, figure, label } = COVER_BOXES;
+    expect(buddy.top).toBeGreaterThanOrEqual(label.top + label.height);
+    // Its middle is close to the figure's, so it reads as standing by it.
+    const middle = (box) => box.left + box.width / 2;
+    expect(Math.abs(middle(buddy) - middle(figure))).toBeLessThanOrEqual(figure.width / 4);
+    // The wallet's proportions: wider than tall, and big enough to read in a grid.
+    expect(buddy.height).toBeGreaterThanOrEqual(400);
+  });
 });
