@@ -1,3 +1,5 @@
+import { MUSIC_LEVELS } from './pieces/music.js';
+
 // The voiceover never says an amount, so any digit outside an ordinal date and
 // any money word is one.
 const ORDINAL = /\b\d{1,2}(st|nd|rd|th)\b/gi;
@@ -16,6 +18,10 @@ const wordCount = (text) => text.trim().split(/\s+/).length;
 
 export function checkScript(script) {
   if (!Array.isArray(script.beats) || script.beats.length === 0) throw new Error('the script has no beats');
+  const level = script.musicLevel ?? null;
+  if (level !== null && !MUSIC_LEVELS.includes(level)) {
+    throw new Error(`the script's music level ${JSON.stringify(level)} is not one of ${MUSIC_LEVELS.join(', ')} or null`);
+  }
   script.beats.forEach((beat, index) => {
     if (isBlank(beat.id)) throw new Error(`beat ${index + 1} has a blank id`);
     for (const field of ['spoken', 'caption', 'shot', 'buddy']) {

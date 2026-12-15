@@ -1,7 +1,7 @@
-// The two files to post, promo-master.mp4 and promo-no-music.mp4, each at
-// TikTok's loudness, and the sound note beside them.
+// The files to post, a master per music level still to choose from (or the one)
+// and promo-no-music.mp4, each at TikTok's loudness, and the sound note.
 import { renderMedia } from '@remotion/renderer';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { TRACKS } from '../../src/timeline/pieces/music.js';
@@ -34,12 +34,16 @@ export const writeNote = async (file, { timeline, exports }) => {
 
 export default async function mix({ serveUrl, composition, video, outDir }) {
   const { timeline } = composition.props;
-  const master = path.join(outDir, 'promo-master.mp4');
   const exports = [];
-  // With no track picked there is no master, and an earlier render's must not stay.
-  await rm(master, { force: true });
-  if (timeline.music) exports.push(await mixExport({ serveUrl, composition, timeline, video, output: master }));
-  else console.log('no master: script.json names no music yet (npm run music:preview renders one per track)');
+  // An earlier render's masters must not stay beside this one's.
+  for (const file of await readdir(outDir)) {
+    if (/^promo-master.*\.mp4$/.test(file)) await rm(path.join(outDir, file));
+  }
+  if (timeline.masters.length === 0) console.log('no master: script.json names no music yet (npm run music:preview renders one per track)');
+  for (const { name, music } of timeline.masters) {
+    const output = path.join(outDir, name);
+    exports.push(await mixExport({ serveUrl, composition, timeline: { ...timeline, music }, video, output }));
+  }
   const silentBed = { ...timeline, music: null };
   const output = path.join(outDir, 'promo-no-music.mp4');
   exports.push(await mixExport({ serveUrl, composition, timeline: silentBed, video, output }));

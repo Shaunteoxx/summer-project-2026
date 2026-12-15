@@ -21,14 +21,14 @@ npm run make
 
 About 4 minutes. It runs record (story backend, app and headless Chrome), voice, music, timeline and render, stops at the first step that fails and names it, and stops every process it started. The first run also downloads the voice model (to `models/`), the story database and Remotion's headless shell.
 
-In `out/`: `promo-master.mp4`, `promo-no-music.mp4`, `promo.srt` (the captions), `cover.png`, `stills/` (the key moments and the cover), `SOUND.md`. `promo.mp4` is the picture before the mix; don't post it.
+In `out/`: `promo-master-8db.mp4`, `-11db` and `-14db` (one `promo-master.mp4` once the script picks a `musicLevel`), `promo-no-music.mp4`, `promo.srt` (the captions), `cover.png`, `stills/` (the key moments and the cover), `SOUND.md`. `promo.mp4` is the picture before the mix; don't post it.
 
 ## One step at a time
 
 ```bash
 npm run record   # the app's three shots, into public/generated/shots/
 npm run voice    # every line in the script's voice; rerun after a line changes
-npm run music    # the 3 shortlisted Mixkit tracks, into public/generated/music/
+npm run music    # the 3 shortlisted Mixkit tracks and the quieter copies that play, into public/generated/music/
 npm run render   # everything in out/, from the three above
 npm run voice:samples # the hook in four voices, in out/voice-samples/
 npm run music:preview # after a render: a master per track, in out/music/
@@ -36,7 +36,7 @@ npm run studio   # preview and scrub
 npm test
 ```
 
-`script.json` is the source: what is said, what is captioned, which shot plays (and which `segment` of it), the Buddy's action, each beat's maximum length, the voice and the music (a track id from `src/timeline/pieces/music.js`, or null). A word can be respelled in `spoken` for the voice (one word for one word); the caption keeps the real spelling.
+`script.json` is the source: what is said, what is captioned, which shot plays (and which `segment` of it), the Buddy's action, each beat's maximum length, the voice and the music (a track id from `src/timeline/pieces/music.js`, or null) and `musicLevel` (8, 11 or 14, or null). A word can be respelled in `spoken` for the voice (one word for one word); the caption keeps the real spelling.
 
 - A timeline concern is one file in `src/timeline/pieces/`.
 - A visual or audio concern is one file in `src/layers/`, stacked in `src/Promo.jsx`.
@@ -44,7 +44,7 @@ npm test
 - Voice and shot manifests are loaded by `src/inputs/`.
 - A file added to `scripts/outputs/` runs after each render.
 
-Sound: the music sits 12 dB under the effects and dips 10 dB under each voice line, and starts where the cuts fall nearest its beats. Each export is measured on the MP4 and brought to -14 LUFS, true peak at or below -1.5 dBTP. `scripts/music/analyze.py` measures a track's level and beat grid (in a throwaway venv with librosa, scipy, soundfile and matplotlib).
+Sound: during each voice line the music sits `musicLevel` dB under the voice (the voice manifest's line levels taken together), comes up 4 dB between lines, and starts where the cuts fall nearest its beats. Each export is measured on the MP4 and brought to -14 LUFS, true peak at or below -1.5 dBTP. `scripts/music/analyze.py` measures a track's level and beat grid (in a throwaway venv with librosa, scipy, soundfile and matplotlib).
 
 ## Another video from this template
 

@@ -115,7 +115,7 @@ const spoken = (beat) => {
   const texts = beat.caption.split(' ');
   const each = 2.5 / texts.length;
   const words = texts.map((text, i) => ({ text, start: i * each, end: (i + 1) * each }));
-  return { spoken: beat.spoken, caption: beat.caption, file: 'a.wav', seconds: 2.5, words, loudness: [] };
+  return { spoken: beat.spoken, caption: beat.caption, file: 'a.wav', seconds: 2.5, words, loudness: [], levelDb: -20 };
 };
 
 describe('the real script file', () => {

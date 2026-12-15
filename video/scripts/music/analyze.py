@@ -66,11 +66,9 @@ for path in sorted(source.glob("*.mp3")):
     second = y[: len(y) // SR * SR].reshape(-1, SR)
     loud = np.sqrt((second**2).mean(1))
     begin = int(np.argmax(loud >= 0.7 * np.median(loud)))
-    # 50 ms windows while playing, the same measure as the voice and effects.
-    seg = y[begin * SR : (begin + 40) * SR]
-    win = SR // 20
-    rms = np.sqrt((seg[: len(seg) // win * win].reshape(-1, win) ** 2).mean(1))
-    rms_db = 20 * np.log10(np.median(rms[rms > 1e-4]))
+    # The mean square over both channels, as the voice lines' levels are.
+    stereo, _ = librosa.load(path, sr=SR, mono=False, offset=begin, duration=30)
+    rms_db = 10 * np.log10(np.mean(stereo**2))
 
     print(path.stem, json.dumps({
         "rmsDb": round(float(rms_db), 1),

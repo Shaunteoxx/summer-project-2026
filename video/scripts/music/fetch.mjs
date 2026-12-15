@@ -1,9 +1,11 @@
 // Downloads the shortlisted Mixkit tracks into public/generated/music/, which git
 // ignores: the Mixkit licence allows them in a video, not handed on by themselves.
+import { execFile } from 'node:child_process';
 import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { TRACKS } from '../../src/timeline/pieces/music.js';
+import { promisify } from 'node:util';
+import { COPY_TRIM_DB, quietCopy, TRACKS } from '../../src/timeline/pieces/music.js';
 
 const hasBytes = (file) => stat(file).then((s) => s.size > 0, () => false);
 
@@ -34,8 +36,17 @@ export async function fetchMusic({ tracks = TRACKS, dir, fetch = globalThis.fetc
   }
 }
 
+// The copy of each track the video plays (see COPY_TRIM_DB).
+export async function quietCopies({ tracks = TRACKS, dir }) {
+  for (const track of tracks) {
+    const file = path.join(dir, `${track.id}.mp3`);
+    await promisify(execFile)('ffmpeg', ['-y', '-v', 'error', '-i', file, '-af', `volume=${COPY_TRIM_DB}dB`, quietCopy(file)]);
+  }
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../public/generated/music');
   await fetchMusic({ dir });
+  await quietCopies({ dir });
   for (const track of TRACKS) console.log(path.join(dir, `${track.id}.mp3`), `"${track.title}" by ${track.artist}`);
 }
