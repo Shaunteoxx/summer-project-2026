@@ -7,6 +7,9 @@ const GAIN_AFTER = 6;
 // How long the "+$" wants to be on screen. A shorter beat hurries the count.
 const GAIN_HOLD = 21;
 
+// Where the overlay draws its figures: above the captions and the Buddy.
+export const COUNT_UP_BOX = { left: 200, right: 880, top: 360, bottom: 850 };
+
 // Whole cents of the figure as the app shows it.
 const shownCents = (value) => Math.round(Number(formatMoney(value).replace(/[$,]/g, '')) * 100);
 

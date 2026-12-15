@@ -7,7 +7,7 @@ export const PlaceholderLayer = ({ timeline }) =>
     <Sequence key={beat.id} name={beat.id} from={beat.showFrom} durationInFrames={beat.showTo - beat.showFrom}>
       <AbsoluteFill
         style={{
-          padding: '260px 108px 420px',
+          padding: '260px 108px 1070px',
           justifyContent: 'center',
           alignItems: 'center',
           textAlign: 'center',

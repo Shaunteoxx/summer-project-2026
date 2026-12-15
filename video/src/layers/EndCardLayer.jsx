@@ -14,9 +14,10 @@ const Rise = ({ delay, from = 1, children }) => {
   );
 };
 
-// The content ends above y 1130, leaving the captions the band under it.
+// The content ends above y 850 (SCENE_BOX), leaving the Buddy and the captions
+// the room under it.
 const EndCard = () => (
-  <AbsoluteFill style={{ background: colour.canvas, fontFamily: FONT, alignItems: 'center', textAlign: 'center', paddingTop: 420 }}>
+  <AbsoluteFill style={{ background: colour.canvas, fontFamily: FONT, alignItems: 'center', textAlign: 'center', paddingTop: 300 }}>
     <Rise delay={0} from={0.94}>
       {/* The app's own icon file, copied from frontend/public/icons/. */}
       <Img src={staticFile('icon-512.png')} style={{ width: 360, height: 360, display: 'block', filter: 'drop-shadow(0 0 1px rgb(255 255 255 / 0.28)) drop-shadow(0 32px 56px rgb(0 0 0 / 0.5))' }} />

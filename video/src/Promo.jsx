@@ -1,4 +1,5 @@
 import { AbsoluteFill } from 'remotion';
+import { BuddyLayer } from './layers/BuddyLayer.jsx';
 import { CaptionLayer } from './layers/CaptionLayer.jsx';
 import { CountUpLayer } from './layers/CountUpLayer.jsx';
 import { EndCardLayer } from './layers/EndCardLayer.jsx';
@@ -19,6 +20,7 @@ const LAYERS = [
   HookLayer,
   EndCardLayer,
   CountUpLayer,
+  BuddyLayer,
   CaptionLayer,
   VoiceLayer,
   SfxLayer,

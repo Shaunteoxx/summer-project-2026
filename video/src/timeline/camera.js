@@ -10,6 +10,10 @@ export const CAPTION_BAND = { left: 108, right: 972, top: 1180, bottom: 1440 };
 // The 9:16 safe area: the middle 80% across, clear of TikTok's top and bottom.
 export const SAFE = { left: 108, right: 972, top: 260, bottom: 1500 };
 
+// What the scenes drawn in code (the hook and the end card) keep to, so the
+// Buddy standing under them covers neither.
+export const SCENE_BOX = { left: SAFE.left, right: SAFE.right, top: SAFE.top, bottom: 850 };
+
 // The app's one ease-out.
 const ease = Easing.bezier(0.32, 0.72, 0, 1);
 

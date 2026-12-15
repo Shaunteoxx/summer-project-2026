@@ -1,0 +1,72 @@
+// One frame of the Buddy: the icon's wallet with dot eyes, a smile, stubby legs
+// and noodle arms. `drawing` counts the drawings of the action it is doing.
+import { LIMB, REST_BOX, SHOE, TAB_INK } from './art.js';
+import { walkPose } from './walk.js';
+import { Wallet, WalletDefs } from './Wallet.jsx';
+
+const rad = (deg) => (deg * Math.PI) / 180;
+
+// An arm from `from`, `len` long at `angle` degrees off straight down (positive
+// is to the right), bent by `bend` at its middle, with a round hand.
+const Arm = ({ from: [x, y], angle, len, bend }) => {
+  const ex = x + len * Math.sin(rad(angle));
+  const ey = y + len * Math.cos(rad(angle));
+  const mx = (x + ex) / 2 + bend * Math.cos(rad(angle));
+  const my = (y + ey) / 2 - bend * Math.sin(rad(angle));
+  return (
+    <g>
+      <path d={`M ${x} ${y} Q ${mx} ${my} ${ex} ${ey}`} stroke={LIMB} strokeWidth="26" strokeLinecap="round" fill="none" />
+      <circle cx={ex} cy={ey} r="34" fill={SHOE} />
+    </g>
+  );
+};
+
+const Leg = ({ x, angle }) => (
+  <g transform={`rotate(${angle} ${x} 790)`}>
+    <rect x={x - 32} y="790" width="64" height="140" rx="32" fill={LIMB} />
+    <ellipse cx={x + 18} cy="932" rx="56" ry="30" fill={SHOE} />
+  </g>
+);
+
+const Eye = ({ cx, shut }) => (
+  <g>
+    <ellipse cx={cx} cy="592" rx="30" ry={shut ? 5 : 38} fill={TAB_INK} />
+    {!shut && <circle cx={cx + 9} cy="579" r="10" fill="#FFF" />}
+  </g>
+);
+
+// Shut, it smiles; speaking, it opens as far as the voice is loud.
+const Mouth = ({ open }) => {
+  if (open < 0.12) return <path d="M 424 672 Q 462 704 500 672" stroke={TAB_INK} strokeWidth="14" strokeLinecap="round" fill="none" />;
+  const depth = 24 + 76 * Math.min(open, 1);
+  return (
+    <>
+      <path d={`M 418 668 Q 462 ${668 + 2 * depth} 506 668 Z`} fill={TAB_INK} stroke={TAB_INK} strokeWidth="10" strokeLinejoin="round" />
+      {depth > 50 && <ellipse cx="462" cy={662 + depth * 0.82} rx="22" ry="10" fill="#4A4B52" />}
+    </>
+  );
+};
+
+export const Buddy = ({ drawing = 0, walking = false, mouth = 0, blink = false }) => {
+  const { swing, bob, squash, fan, each, lift } = walkPose(walking ? drawing : null);
+  // A talking squash on top of the walk's, small enough to stay in the box.
+  const tall = squash * (1 - 0.03 * mouth);
+  return (
+    <svg viewBox={`${REST_BOX.x} ${REST_BOX.y} ${REST_BOX.width} ${REST_BOX.height}`} width="100%" height="100%" style={{ overflow: 'visible', display: 'block' }}>
+      <WalletDefs />
+      <ellipse cx="512" cy="946" rx="250" ry="22" fill="#000" fillOpacity="0.35" />
+      <g transform={`translate(0 ${-bob})`}>
+        <Leg x={400} angle={swing} />
+        <Leg x={630} angle={-swing} />
+        <g transform={`translate(512 810) scale(${2 - squash} ${tall}) translate(-512 -810)`}>
+          <Arm from={[222, 650]} angle={-38 - swing * 1.3} len={150} bend={-30} />
+          <Arm from={[800, 720]} angle={34 + swing * 1.3} len={140} bend={30} />
+          <Wallet fan={fan} each={each} lift={lift} />
+          <Eye cx={398} shut={blink} />
+          <Eye cx={526} shut={blink} />
+          <Mouth open={mouth} />
+        </g>
+      </g>
+    </svg>
+  );
+};
