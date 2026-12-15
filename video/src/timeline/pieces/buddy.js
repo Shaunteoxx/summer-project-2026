@@ -2,6 +2,7 @@
 // src/buddy/; this says where it stands and what it is doing.
 import { bannerBoxes } from '../banner.js';
 import { cameraAt, CAPTION_BAND, HOOK_BOX, onPhone, SCENE_BOX, through } from '../camera.js';
+import { END_TITLE_BOX } from '../endCard.js';
 import { ACTIONS, boxOf, DRAWINGS, drawingFrom, moveTo, REST_SPOT, stand } from './actions.js';
 import { COUNT_UP_BOX } from './countUp.js';
 import { flyingAt } from './flyingCards.js';
@@ -60,7 +61,8 @@ export function focusAreas(manifests, timeline) {
       name: `the ${shot}`,
       from: showFrom,
       to: showTo,
-      box: () => (shot === 'hook' ? HOOK_BOX : SCENE_BOX),
+      // The end card's tile is where the Buddy lands: only its title is kept clear.
+      box: () => (shot === 'hook' ? HOOK_BOX : END_TITLE_BOX),
     }));
   const zoomed = zooms.flatMap(({ beatId, shot, target, view, endFrame }, i) => {
     if (!target) return [];
@@ -198,7 +200,7 @@ function lean(poses, starts, lines, areas) {
     if (!lines.some(({ lastWord: [a, b] }) => from >= a && from < b)) return;
     for (let frame = from; frame < Math.min(starts[tick + 1] ?? poses.length, poses.length); frame += 1) {
       const pose = poses[frame];
-      if (['walking', 'stage', 'brows', 'cup'].some((busy) => pose[busy])) continue;
+      if (['walking', 'stage', 'brows', 'cup', 'pull'].some((busy) => pose[busy])) continue;
       const leant = { ...pose, lean: pose.x >= 540 ? -LEAN : LEAN };
       const box = boxOf(leant);
       const drawn = { ...box, top: box.top - pose.bounce };
@@ -212,7 +214,7 @@ function lean(poses, starts, lines, areas) {
 // stands still, and never in a line's first word.
 function blink(poses, starts, lines) {
   const free = (frame) =>
-    ['walking', 'stage', 'brows', 'cup'].every((busy) => !poses[frame][busy]) &&
+    ['walking', 'stage', 'brows', 'cup', 'pull'].every((busy) => !poses[frame][busy]) &&
     !lines.some(({ firstWord: [from, to] }) => frame >= from && frame < to);
   let due = FIRST_BLINK;
   let count = 0;

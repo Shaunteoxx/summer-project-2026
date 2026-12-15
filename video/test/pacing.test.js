@@ -30,7 +30,8 @@ describe('an app action longer than its beat', () => {
     const timeline = build(acting('log-kopi', 200));
     expect(beat(timeline, 'tomorrow').voice.startFrame).toBe(321);
     expect(timeline.beats.map((b) => b.startFrame)).toEqual([0, 99, 189, 318, 507, 576]);
-    expect(timeline.durationInFrames).toBe(690);
+    // The end beat holds 1 s after the Buddy lands, so it is 139 frames, not 114.
+    expect(timeline.durationInFrames).toBe(715);
   });
 
   it('overlaps by at most 1 s, then plays at the lowest rate that fits', () => {
@@ -61,7 +62,7 @@ describe('an app action longer than its beat', () => {
   });
 
   it('has no next line to run into on the last beat', () => {
-    const script = { ...voiced, beats: voiced.beats.map((b) => (b.id === 'end' ? { ...b, shot: 'home-d' } : b)) };
+    const script = { ...voiced, beats: voiced.beats.map((b) => (b.id === 'end' ? { ...b, shot: 'home-d', buddy: 'stand' } : b)) };
     const faster = shot(build(acting('home-d', 150), script), 'end');
     expect(faster).toMatchObject({ endFrame: 690 });
     expect(faster.rate).toBeCloseTo(150 / 114, 10);

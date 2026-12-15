@@ -42,6 +42,9 @@ function pagesFor(beat, words) {
     startFrame: group[0].startFrame,
     endFrame: groups[i + 1]?.[0].startFrame ?? beat.endFrame,
     words: group,
+    // The end card says its line as its title, so it has no page of its own; the
+    // SRT keeps the line.
+    onScreen: beat.shot !== 'end-card',
   }));
 }
 

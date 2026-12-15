@@ -1,8 +1,12 @@
+import { drawingFrom, frameOfDrawing } from '../fps.js';
+
 const MIN_SECONDS = 23;
 const MAX_SECONDS = 27;
 // Silence around a voice line, so it doesn't start or end on a cut.
 const VOICE_LEAD = 0.1;
 const VOICE_TAIL = 0.2;
+// How long the end card holds after the Buddy has landed in it, in seconds.
+const END_HOLD = 1;
 
 function checkTotal(placed, total, fps) {
   if (total >= MIN_SECONDS * fps && total <= MAX_SECONDS * fps) return;
@@ -32,7 +36,11 @@ function voiced(voice, beat, startFrame, fps) {
   const line = voiceLine(voice, beat);
   const lead = framesFor(VOICE_LEAD, fps);
   const lineFrames = framesFor(line.seconds, fps);
-  const length = lead + lineFrames + framesFor(VOICE_TAIL, fps);
+  // The end card has the Buddy land in the icon as the line finishes, and holds
+  // the card for a second after that, where no line plays.
+  const landing = frameOfDrawing(drawingFrom(startFrame + lead + lineFrames, fps), fps);
+  const length =
+    beat.buddy === 'hopIntoIcon' ? landing + framesFor(END_HOLD, fps) - startFrame : lead + lineFrames + framesFor(VOICE_TAIL, fps);
   if (length > maxFrames(beat, fps)) {
     throw new Error(
       `beat "${beat.id}": its voice line of ${line.seconds.toFixed(2)} s plus padding does not fit the ${beat.maxSeconds} s maximum`,

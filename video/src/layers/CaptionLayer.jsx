@@ -20,7 +20,7 @@ if (typeof document !== 'undefined') {
 
 export const CaptionLayer = ({ timeline }) => {
   const frame = useCurrentFrame();
-  const page = timeline.captions.find((p) => frame >= p.startFrame && frame < p.endFrame);
+  const page = timeline.captions.find((p) => p.onScreen !== false && frame >= p.startFrame && frame < p.endFrame);
   if (!page) return null;
   return (
     <AbsoluteFill>
