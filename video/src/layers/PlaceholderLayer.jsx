@@ -4,7 +4,7 @@ import { AbsoluteFill, Sequence } from 'remotion';
 // wide, clear of the top and bottom of the frame).
 export const PlaceholderLayer = ({ timeline }) =>
   timeline.beats.map((beat, index) => timeline.shots.some((shot) => shot.beatId === beat.id) ? null : (
-    <Sequence key={beat.id} name={beat.id} from={beat.startFrame} durationInFrames={beat.endFrame - beat.startFrame}>
+    <Sequence key={beat.id} name={beat.id} from={beat.showFrom} durationInFrames={beat.showTo - beat.showFrom}>
       <AbsoluteFill
         style={{
           padding: '260px 108px 420px',

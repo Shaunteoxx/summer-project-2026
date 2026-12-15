@@ -26,11 +26,11 @@ const Camera = ({ zooms, children }) => {
   );
 };
 
-// Plays clip frames `from` up to `to`, then holds the last of them.
-const Clip = ({ clip, from, to }) => {
+// Plays clip frames `from` up to `to` at `rate`, then holds the last of them.
+const Clip = ({ clip, from, to, rate }) => {
   const frame = useCurrentFrame();
   return (
-    <Freeze frame={Math.min(from + frame, to - 1)}>
+    <Freeze frame={Math.min(from + Math.floor(frame * rate + 1e-6), to - 1)}>
       <OffthreadVideo src={staticFile(clip)} muted style={{ width: '100%', height: '100%', display: 'block' }} />
     </Freeze>
   );

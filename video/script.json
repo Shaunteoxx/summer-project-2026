@@ -7,48 +7,73 @@
       "spoken": "POV: it's the 20th… and you've no idea what you can still spend.",
       "caption": "POV: it's the 20th… and you've no idea what you can still spend.",
       "shot": "hook",
-      "minSeconds": 2.5,
+      "buddy": "peek",
       "maxSeconds": 5
     },
     {
       "id": "number",
-      "spoken": "This app gives you one number: what you can spend today.",
-      "caption": "This app gives you one number: what you can spend today.",
+      "spoken": "I give you one number: what you can spend today.",
+      "caption": "I give you one number: what you can spend today.",
       "shot": "home-d",
-      "minSeconds": 2.5,
-      "maxSeconds": 3.5
+      "buddy": "hopOnto",
+      "maxSeconds": 4
     },
     {
       "id": "kopi",
-      "spoken": "Grab a kopi, log it in a couple of taps…",
-      "caption": "Grab a kopi, log it in a couple of taps…",
+      "spoken": "Grab a kopi, log it in seconds.",
+      "caption": "Grab a kopi, log it in seconds.",
       "shot": "log-kopi",
-      "minSeconds": 5,
-      "maxSeconds": 7
+      "buddy": "catchAndToss",
+      "maxSeconds": 3.5
     },
     {
       "id": "tomorrow",
       "spoken": "Spend less today, and tomorrow gets more.",
       "caption": "Spend less today, and tomorrow gets more.",
       "shot": "home-d1",
-      "minSeconds": 5,
-      "maxSeconds": 7
-    },
-    {
-      "id": "streak",
-      "spoken": "Stay under it every day and keep your streak.",
-      "caption": "Stay under it every day and keep your streak.",
-      "shot": "home-d1",
-      "minSeconds": 2.5,
+      "segment": "countUp",
+      "buddy": "jump",
       "maxSeconds": 3.5
     },
     {
-      "id": "end",
-      "spoken": "Broke No More. Free for students in Singapore. Link in bio.",
-      "caption": "Broke No More. Free for students in Singapore. Link in bio.",
-      "shot": "end-card",
-      "minSeconds": 3.5,
+      "id": "allowance",
+      "spoken": "Allowance paid in one go? I'll spread it over the months.",
+      "caption": "Allowance paid in one go? I'll spread it over the months.",
+      "shot": "period-sheet",
+      "buddy": "stand",
       "maxSeconds": 4.5
+    },
+    {
+      "id": "bills",
+      "spoken": "Bills that repeat? I add them for you.",
+      "caption": "Bills that repeat? I add them for you.",
+      "shot": "phone-plan",
+      "buddy": "stand",
+      "maxSeconds": 3.5
+    },
+    {
+      "id": "notifications",
+      "spoken": "I'll ping you each morning, and nudge you at night.",
+      "caption": "I'll ping you each morning, and nudge you at night.",
+      "shot": "banners",
+      "buddy": "ringBell",
+      "maxSeconds": 4
+    },
+    {
+      "id": "friends",
+      "spoken": "Keep your streak, and see which friend saves the most.",
+      "caption": "Keep your streak, and see which friend saves the most.",
+      "shot": "friends",
+      "buddy": "wave",
+      "maxSeconds": 4
+    },
+    {
+      "id": "end",
+      "spoken": "Broke No More.",
+      "caption": "Broke No More.",
+      "shot": "end-card",
+      "buddy": "hopIntoIcon",
+      "maxSeconds": 3
     }
   ]
 }

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { buildTimeline } from '../src/timeline/buildTimeline.js';
 import { musicGainDb, TRACKS } from '../src/timeline/pieces/music.js';
-import script from './fixtures/script.json';
 import voice from './fixtures/voice.json';
+import { voiced } from './fixtures/voiced.js';
 
 const build = (track, lines = voice) =>
-  buildTimeline({ script: { ...script, voice: lines.voice, music: track }, voice: lines });
+  buildTimeline({ script: { ...voiced, voice: lines.voice, music: track }, voice: lines });
 const ids = TRACKS.map((t) => t.id);
 
 // The music's gain below its own resting level on a frame.
@@ -47,18 +47,9 @@ describe('the music bed', () => {
     }
   });
 
-  it('follows the voice manifest: a shorter line lets the music back up sooner', () => {
-    // The streak beat is held at its minimum, so only its line gets shorter.
-    const shorter = { ...voice, lines: { ...voice.lines, streak: { ...voice.lines.streak, seconds: 1, words: [
-      { text: 'Keep', start: 0, end: 0.3 }, { text: 'your', start: 0.3, end: 0.6 }, { text: 'streak.', start: 0.6, end: 1 },
-    ] } } };
-    const line = (timeline) => timeline.beats.find((b) => b.id === 'streak').voice;
-    const long = build(ids[0]);
-    const short = build(ids[0], shorter);
-    const after = line(short).endFrame + 20;
-    expect(after).toBeLessThan(line(long).endFrame);
-    expect(dipAt(long.music, after)).toBeGreaterThanOrEqual(8);
-    expect(dipAt(short.music, after)).toBe(0);
+  it('follows the voice manifest: it dips under each line where the line falls', () => {
+    const { music, beats } = build(ids[0]);
+    expect(music.ducks).toEqual(beats.map((b) => [b.voice.startFrame, b.voice.endFrame]));
   });
 
   it('moves in steps small enough not to click, and fades out at the end', () => {

@@ -39,7 +39,7 @@ const aboveCaptions = (beatTaps) => {
 export function zooms(inputs, timeline) {
   const { shots: manifests } = inputs;
   const tapped = taps(inputs, timeline).taps;
-  const moves = timeline.shots.flatMap(({ beatId, shot, startFrame, endFrame, to }) => {
+  const moves = timeline.shots.flatMap(({ beatId, shot, segment, startFrame, endFrame }) => {
     const manifest = manifests[shot];
     const move = (target, start, view, by = Infinity) => ({
       beatId,
@@ -60,8 +60,8 @@ export function zooms(inputs, timeline) {
         zoom('homeHero', beatTaps.at(-1).frame + RIPPLE_FRAMES),
       ];
     }
-    // The D+1 beat that only holds a frame is the count-up's: the whole phone.
-    if (to === 1) return [move(null, startFrame, REST)];
+    // The count-up is drawn over the whole phone.
+    if (segment === 'countUp') return [move(null, startFrame, REST)];
     return [zoom('streakCount', startFrame)];
   });
   return { zooms: moves };

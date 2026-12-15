@@ -36,7 +36,7 @@ npm run studio   # preview and scrub
 npm test
 ```
 
-`script.json` is the source: what is said, what is captioned, which shot plays, each beat's length bounds, the voice and the music (a track id from `src/timeline/pieces/music.js`, or null). A word can be respelled in `spoken` for the voice (one word for one word); the caption keeps the real spelling.
+`script.json` is the source: what is said, what is captioned, which shot plays (and which `segment` of it), the Buddy's action, each beat's maximum length, the voice and the music (a track id from `src/timeline/pieces/music.js`, or null). A word can be respelled in `spoken` for the voice (one word for one word); the caption keeps the real spelling.
 
 - A timeline concern is one file in `src/timeline/pieces/`.
 - A visual or audio concern is one file in `src/layers/`, stacked in `src/Promo.jsx`.
@@ -50,9 +50,9 @@ Sound: the music sits 12 dB under the effects and dips 10 dB under each voice li
 A streak, friends or term video is mostly new data and a new script:
 
 1. **Story:** the student's entries in `story/seed.js`, the days in `story/server.js`. `test/story.test.js` checks the story through the real API; write its new expectations first.
-2. **Script:** `script.json`, the lines, captions, shot and length of each beat. Never say an amount. The total must be 23 to 27 s (`src/timeline/pieces/beats.js`).
+2. **Script:** `script.json`, the lines, captions, shot, Buddy action and maximum length of each beat. A beat lasts its line plus 0.3 s; an app action that is longer runs up to 1 s into the next beat, then plays up to 1.5× faster. Never say an amount. The total must be 23 to 27 s (`src/timeline/pieces/beats.js`).
 3. **Shots:** `scripts/record/record.mjs` drives the app and writes one manifest per shot (taps, boxes to zoom to, figures). A new shot name goes in `src/timeline/checkScript.js`, `src/timeline/pieces/shots.js`, `src/inputs/shots.js` and `scripts/timeline.mjs`.
-4. **Moves:** what the camera does on each shot is in `src/timeline/pieces/zooms.js`. `countUp.js` and `cues.js` expect the shots `home-d1` and `end-card`.
+4. **Moves:** what the camera does on each shot is in `src/timeline/pieces/zooms.js`. `countUp.js` and `cues.js` expect the segments `countUp` and `badge` (`scripts/record/segments.js`) and the shot `end-card`.
 5. **Hook, end card, cover:** `src/layers/HookLayer.jsx`, `src/scenes/`, `src/layers/EndCardLayer.jsx`, `src/cover/`.
 6. **Stills:** the moments to review are in `src/review/reviewFrames.js`.
 

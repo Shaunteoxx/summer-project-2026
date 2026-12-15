@@ -14,6 +14,7 @@ import { capture, encode } from './clip.mjs';
 import { launchChrome, VIEW } from './chrome.mjs';
 import { checkScreen, formatMoney } from './figures.js';
 import { toClipBox } from './retime.js';
+import { d1Segments } from './segments.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const frontend = path.join(root, '../frontend');
@@ -206,7 +207,7 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
     return camera;
   };
 
-  const finish = async (shot, camera, { start, durationInFrames, mustShowFrames, badgeFrame, taps, figures, previous }) => {
+  const finish = async (shot, camera, { start, durationInFrames, actionFrames, segments, badgeFrame, taps, figures, previous }) => {
     await camera.stop();
     setCamera(null);
     failOnProblems();
@@ -218,8 +219,11 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
       clip: `generated/shots/${shot}.mp4`,
       fps: FPS,
       durationInFrames,
-      // The first this many frames must be on screen for the shot to make sense.
-      mustShowFrames,
+      // How long the app's action runs from the clip's start: the timeline plays
+      // it under the next line, or faster, when its beat is shorter.
+      actionFrames,
+      // Named moments a beat can play on their own.
+      ...(segments && { segments }),
       // The clip frame the new badge appears on, where the shot has one.
       ...(badgeFrame !== undefined && { badgeFrame }),
       width: VIEW.width * VIEW.scale,
@@ -252,7 +256,7 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
   await finish('home-d', camera, {
     start: begun,
     durationInFrames: 105,
-    mustShowFrames: 30,
+    actionFrames: 0,
     taps: [],
     figures: { day: 'D', ...before },
   });
@@ -314,7 +318,7 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
   await finish('log-kopi', camera, {
     start: begun,
     durationInFrames: kopiFrames,
-    mustShowFrames: kopiFrames,
+    actionFrames: kopiFrames,
     taps,
     figures: { day: 'D', ...after },
     previous: { day: 'D', ...before },
@@ -358,11 +362,13 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
   const tomorrow = figuresFrom();
   const caption = await evaluate(`document.querySelector('[data-line="caption"]').innerText.trim()`);
   if (caption !== 'New badge: Bronze') throw new Error(`home-d1: the streak reads "${caption}", not the Bronze badge`);
+  // Through the roll, the badge and its burst.
+  const rollFrames = Math.ceil((seen.rolled - begun + 1.4) * FPS);
   await finish('home-d1', camera, {
     start: begun,
     durationInFrames: 96,
-    // Through the roll, the badge and its burst.
-    mustShowFrames: Math.ceil((seen.rolled - begun + 1.4) * FPS),
+    actionFrames: rollFrames,
+    segments: d1Segments({ durationInFrames: 96, actionFrames: rollFrames }),
     // The badge and its line arrive with the count's roll. A clip frame shows the
     // last capture at or before it, so round up to the first frame after.
     badgeFrame: Math.ceil((seen.rolled - begun) * FPS),

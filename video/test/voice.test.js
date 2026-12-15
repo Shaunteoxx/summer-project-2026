@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildTimeline } from '../src/timeline/buildTimeline.js';
 import script from './fixtures/script.json';
 import voice from './fixtures/voice.json';
+import { voiced } from './fixtures/voiced.js';
 
 const withBeat = (base, id, changes) => ({
   ...base,
@@ -20,47 +21,48 @@ describe('respellings', () => {
   });
 });
 
-const voiced = { ...script, voice: 'fixture-voice' };
 const withLine = (id, changes) => ({ ...voice, lines: { ...voice.lines, [id]: { ...voice.lines[id], ...changes } } });
 const build = (s, v = voice) => () => buildTimeline({ script: s, voice: v });
 
 describe('beats sized from their voice lines', () => {
-  it('last as long as the line plus 0.1 s before and 0.2 s after, never under the minimum', () => {
+  it('last exactly 0.1 s, the line, then 0.2 s, in order with no gaps', () => {
     const { beats, durationInFrames } = buildTimeline({ script: voiced, voice });
-    // hook: 3 + 90 + 6 frames; number's 54 frames are under its 2.5 s minimum
-    expect(beats.map((b) => [b.id, b.endFrame - b.startFrame])).toEqual([
-      ['hook', 99],
-      ['number', 75],
-      ['kopi', 150],
-      ['tomorrow', 189],
-      ['streak', 75],
-      ['end', 114],
+    // 3 frames, the line's, then 6
+    expect(beats.map((b) => [b.id, b.startFrame, b.endFrame])).toEqual([
+      ['hook', 0, 99],
+      ['number', 99, 189],
+      ['kopi', 189, 318],
+      ['tomorrow', 318, 507],
+      ['streak', 507, 576],
+      ['end', 576, 690],
     ]);
-    expect(durationInFrames).toBe(702);
+    expect(durationInFrames).toBe(690);
   });
 
   it('places each line inside its beat, 0.1 s after the beat starts', () => {
     const { beats } = buildTimeline({ script: voiced, voice });
-    expect(beats[1].voice).toEqual({ file: 'generated/voice/number.wav', startFrame: 102, endFrame: 147 });
+    expect(beats[1].voice).toEqual({ file: 'generated/voice/number.wav', startFrame: 102, endFrame: 183 });
     for (const beat of beats) {
       expect(beat.voice.startFrame).toBe(beat.startFrame + 3);
-      expect(beat.voice.endFrame).toBeLessThanOrEqual(beat.endFrame);
+      expect(beat.voice.endFrame).toBe(beat.endFrame - 6);
     }
   });
 
+  const hookMax = { ...voiced, beats: voiced.beats.map((b) => (b.id === 'hook' ? { ...b, maxSeconds: 3.5 } : b)) };
+
   it('fits a line that fills the maximum exactly', () => {
     // 3.5 s is 105 frames: 3 + 96 + 6
-    const { beats } = buildTimeline({ script: voiced, voice: withLine('hook', { seconds: 3.2 }) });
+    const { beats } = buildTimeline({ script: hookMax, voice: withLine('hook', { seconds: 3.2 }) });
     expect(beats[0].endFrame).toBe(105);
   });
 
-  it('refuses a line that does not fit its beat, naming the beat', () => {
-    expect(build(voiced, withLine('hook', { seconds: 3.21 }))).toThrow(/beat "hook".*3\.21 s.*3\.5 s maximum/);
+  it.each([3.21, 60])('refuses a line of %s s that does not fit its beat, naming the beat', (seconds) => {
+    expect(build(hookMax, withLine('hook', { seconds }))).toThrow(/beat "hook".*3\.5 s maximum/);
   });
 
   it('still refuses a total outside 23–27 s', () => {
     const short = Object.fromEntries(Object.entries(voice.lines).map(([id, line]) => [id, { ...line, seconds: 1 }]));
-    expect(build(voiced, { ...voice, lines: short })).toThrow(/total 21\.0 s is outside/);
+    expect(build(voiced, { ...voice, lines: short })).toThrow(/total 7\.8 s is outside/);
   });
 });
 

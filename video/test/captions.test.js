@@ -3,19 +3,17 @@ import { buildTimeline } from '../src/timeline/buildTimeline.js';
 import { PEAK, wordScale } from '../src/captions/emphasis.js';
 import script from './fixtures/script.json';
 import voice from './fixtures/voice.json';
+import { voiced } from './fixtures/voiced.js';
 
-const voiced = { ...script, voice: 'fixture-voice' };
-
-// The real script's captions, each word 0.3 s long, 0.3 s apart, in a
-// 23–27 s set of beats.
+// A line with each word 0.3 s long, lasting 6 s so the beats stay a 23–27 s set.
 const speak = (caption, seconds) => {
   const words = caption.split(' ').map((text, i) => ({ text, start: i * 0.3, end: (i + 1) * 0.3 }));
-  return { spoken: caption, caption, file: 'a.wav', seconds: seconds ?? words.at(-1).end, words };
+  return { spoken: caption, caption, file: 'a.wav', seconds: seconds ?? Math.max(6, words.at(-1).end), words };
 };
 const withCaption = (id, caption, line = speak(caption)) => ({
   script: {
     ...voiced,
-    beats: voiced.beats.map((b) => (b.id === id ? { ...b, spoken: caption, caption, minSeconds: 6, maxSeconds: 9 } : b)),
+    beats: voiced.beats.map((b) => (b.id === id ? { ...b, spoken: caption, caption } : b)),
   },
   voice: { ...voice, lines: { ...voice.lines, [id]: line } },
 });
@@ -61,7 +59,7 @@ describe('caption pages', () => {
 
 describe('caption timing', () => {
   const line = {
-    ...speak('Link in bio, today.', 2.6),
+    ...speak('Link in bio, today.'),
     words: [
       { text: 'Link', start: 0.1, end: 0.4 },
       { text: 'in', start: 0.4, end: 0.6 },

@@ -7,7 +7,7 @@ describe('beats', () => {
   it('play in script order with no gaps or overlaps, at 30 fps', () => {
     const { fps, beats, durationInFrames } = buildTimeline({ script });
     expect(fps).toBe(30);
-    // 3, 3, 6, 6, 3 and 4 seconds: the spec's table
+    // With no voice a beat lasts its maximum: 3, 3, 6, 6, 3 and 4 seconds
     expect(beats.map((b) => [b.id, b.startFrame, b.endFrame])).toEqual([
       ['hook', 0, 90],
       ['number', 90, 180],
@@ -45,7 +45,7 @@ describe('refusals', () => {
 });
 
 describe('blank beats and unknown shots', () => {
-  it.each(['spoken', 'caption', 'shot'])('refuses a blank %s, naming the beat', (field) => {
+  it.each(['spoken', 'caption', 'shot', 'buddy'])('refuses a blank %s, naming the beat', (field) => {
     for (const value of ['   ', '', undefined, ['a'], 7]) {
       expect(build(withBeat('kopi', { [field]: value }))).toThrow(new RegExp(`beat "kopi".*${field}`));
     }
@@ -60,37 +60,49 @@ describe('blank beats and unknown shots', () => {
   });
 });
 
+describe('the Buddy action', () => {
+  it.each(['peek', 'hopOnto', 'catchAndToss', 'jump', 'stand', 'ringBell', 'wave', 'hopIntoIcon'])(
+    'allows %s and keeps it on the beat',
+    (buddy) => {
+      expect(buildTimeline({ script: withBeat('kopi', { buddy }) }).beats[2].buddy).toBe(buddy);
+    },
+  );
+
+  it.each(['fly', 'Peek', 'constructor'])('refuses the unknown action %s, naming the beat', (buddy) => {
+    expect(build(withBeat('kopi', { buddy }))).toThrow(/beat "kopi".*unknown Buddy action/);
+  });
+});
+
+describe('segments', () => {
+  it.each([
+    ['tomorrow', 'countdown'],
+    ['tomorrow', ''],
+    ['number', 'badge'],
+    ['tomorrow', 7],
+  ])('refuses a segment the shot does not have, naming the beat: %s %o', (id, segment) => {
+    expect(build(withBeat(id, { segment }))).toThrow(new RegExp(`beat "${id}".*segment`));
+  });
+});
+
 describe('lengths', () => {
-  it.each([
-    [{ minSeconds: undefined }],
-    [{ maxSeconds: '7' }],
-    [{ minSeconds: 0 }],
-    [{ minSeconds: 7, maxSeconds: 5 }],
-    // 180.3 to 180.6 frames: no whole frame is inside
-    [{ minSeconds: 6.01, maxSeconds: 6.02 }],
-  ])('refuses bounds a beat cannot fit, naming the beat: %o', (bounds) => {
-    expect(build(withBeat('kopi', bounds))).toThrow(/beat "kopi".*length/);
-  });
-
-  it('keeps a beat inside bounds that hold only one whole frame', () => {
-    const { beats } = buildTimeline({ script: withBeat('kopi', { minSeconds: 5.99, maxSeconds: 6.01 }) });
-    expect(beats[2].endFrame - beats[2].startFrame).toBe(180);
+  it.each([[undefined], ['7'], [0], [-1]])('refuses a maximum of %o, naming the beat', (maxSeconds) => {
+    expect(build(withBeat('kopi', { maxSeconds }))).toThrow(/beat "kopi".*maximum/);
   });
 
   it.each([
-    ['under 23 s', { minSeconds: 3, maxSeconds: 3 }, '22.0'],
-    ['over 27 s', { minSeconds: 8.1, maxSeconds: 9 }, '27.6'],
-  ])('refuses a total %s, naming each beat and its length', (_, bounds, total) => {
-    const s = withBeat('kopi', bounds);
+    ['under 23 s', 3, '22.0'],
+    ['over 27 s', 8.6, '27.6'],
+  ])('refuses a total %s, naming each beat and its length', (_, maxSeconds, total) => {
+    const s = withBeat('kopi', { maxSeconds });
     expect(build(s)).toThrow(`total ${total} s is outside 23–27 s`);
-    expect(build(s)).toThrow(/hook 3\.0 s, number 3\.0 s, kopi \d\.\d s, tomorrow 6\.0 s, streak 3\.0 s, end 4\.0 s/);
+    expect(build(s)).toThrow(/hook 3\.0 s, number 3\.0 s, kopi \d+\.\d s, tomorrow 6\.0 s, streak 3\.0 s, end 4\.0 s/);
   });
 
   it.each([
-    [{ minSeconds: 4, maxSeconds: 4 }, 690],
-    [{ minSeconds: 8, maxSeconds: 8 }, 810],
-  ])('accepts a total on the limit: %o', (bounds, frames) => {
-    expect(buildTimeline({ script: withBeat('kopi', bounds) }).durationInFrames).toBe(frames);
+    [4, 690],
+    [8, 810],
+  ])('accepts a total on the limit: kopi %s s', (maxSeconds, frames) => {
+    expect(buildTimeline({ script: withBeat('kopi', { maxSeconds }) }).durationInFrames).toBe(frames);
   });
 
   it.each([[[]], [undefined], ['hook']])('refuses a script with no beats: %o', (beats) => {
@@ -98,18 +110,48 @@ describe('lengths', () => {
   });
 });
 
+// Each real line at 2.5 s, with a word every quarter of a second or less.
+const spoken = (beat) => {
+  const texts = beat.caption.split(' ');
+  const each = 2.5 / texts.length;
+  const words = texts.map((text, i) => ({ text, start: i * each, end: (i + 1) * each }));
+  return { spoken: beat.spoken, caption: beat.caption, file: 'a.wav', seconds: 2.5, words };
+};
+
 describe('the real script file', () => {
-  it('builds the six beats from the spec: 25 s target, 773 frames with no voice', () => {
-    const { beats, durationInFrames } = buildTimeline({ script: realScript });
-    expect(beats.map((b) => [b.id, b.shot])).toEqual([
-      ['hook', 'hook'],
-      ['number', 'home-d'],
-      ['kopi', 'log-kopi'],
-      ['tomorrow', 'home-d1'],
-      ['streak', 'home-d1'],
-      ['end', 'end-card'],
-    ]);
-    expect(durationInFrames).toBe(773);
+  const rows = [
+    ['hook', "POV: it's the 20th… and you've no idea what you can still spend.", 'hook', undefined, 'peek'],
+    ['number', 'I give you one number: what you can spend today.', 'home-d', undefined, 'hopOnto'],
+    ['kopi', 'Grab a kopi, log it in seconds.', 'log-kopi', undefined, 'catchAndToss'],
+    ['tomorrow', 'Spend less today, and tomorrow gets more.', 'home-d1', 'countUp', 'jump'],
+    ['allowance', "Allowance paid in one go? I'll spread it over the months.", 'period-sheet', undefined, 'stand'],
+    ['bills', 'Bills that repeat? I add them for you.', 'phone-plan', undefined, 'stand'],
+    ['notifications', "I'll ping you each morning, and nudge you at night.", 'banners', undefined, 'ringBell'],
+    ['friends', 'Keep your streak, and see which friend saves the most.', 'friends', undefined, 'wave'],
+    ['end', 'Broke No More.', 'end-card', undefined, 'hopIntoIcon'],
+  ];
+
+  it("holds the spec's nine beats, word for word", () => {
+    expect(realScript.beats.map((b) => [b.id, b.spoken, b.shot, b.segment, b.buddy])).toEqual(rows);
+    for (const beat of realScript.beats) {
+      expect(beat.caption).toBe(beat.spoken);
+      expect(beat).not.toHaveProperty('minSeconds');
+    }
     expect(realScript).toMatchObject({ voice: 'af_heart', music: '834' });
+  });
+
+  it('builds with a line for each beat', () => {
+    const lines = Object.fromEntries(realScript.beats.map((b) => [b.id, spoken(b)]));
+    const { beats } = buildTimeline({ script: realScript, voice: { voice: 'af_heart', lines } });
+    expect(beats.map((b) => b.endFrame - b.startFrame)).toEqual(Array(9).fill(84));
+  });
+
+  it('keeps each caption word’s punctuation on screen', () => {
+    const lines = Object.fromEntries(realScript.beats.map((b) => [b.id, spoken(b)]));
+    const { captions } = buildTimeline({ script: realScript, voice: { voice: 'af_heart', lines } });
+    for (const beat of realScript.beats) {
+      const shown = captions.filter((p) => p.beatId === beat.id).flatMap((p) => p.words.map((w) => w.text));
+      expect(shown.join(' ')).toBe(beat.caption);
+    }
   });
 });

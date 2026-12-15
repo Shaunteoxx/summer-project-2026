@@ -21,9 +21,9 @@ const Hook = ({ length }) => {
 export const HookLayer = ({ timeline }) => {
   const beat = timeline.beats.find((b) => b.shot === 'hook');
   if (!beat) return null;
-  const length = beat.endFrame - beat.startFrame;
+  const length = beat.showTo - beat.showFrom;
   return (
-    <Sequence name="hook scene" from={beat.startFrame} durationInFrames={length}>
+    <Sequence name="hook scene" from={beat.showFrom} durationInFrames={length}>
       <Hook length={length} />
     </Sequence>
   );

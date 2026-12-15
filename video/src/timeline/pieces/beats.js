@@ -26,26 +26,25 @@ function voiceLine(voice, beat) {
   return line;
 }
 
-// The beat lasts as long as its line plus padding, never under its minimum.
-// A line is never sped up or cut off to fit.
+// The beat lasts its line plus the padding, and no longer. A line is never sped
+// up or cut off to fit.
 function voiced(voice, beat, startFrame, fps) {
   const line = voiceLine(voice, beat);
   const lead = framesFor(VOICE_LEAD, fps);
   const lineFrames = framesFor(line.seconds, fps);
-  const needed = lead + lineFrames + framesFor(VOICE_TAIL, fps);
-  if (needed > Math.floor(beat.maxSeconds * fps)) {
+  const length = lead + lineFrames + framesFor(VOICE_TAIL, fps);
+  if (length > maxFrames(beat, fps)) {
     throw new Error(
       `beat "${beat.id}": its voice line of ${line.seconds.toFixed(2)} s plus padding does not fit the ${beat.maxSeconds} s maximum`,
     );
   }
-  return {
-    length: Math.max(needed, Math.ceil(beat.minSeconds * fps)),
-    voice: { file: line.file, startFrame: startFrame + lead, endFrame: startFrame + lead + lineFrames },
-  };
+  return { length, voice: { file: line.file, startFrame: startFrame + lead, endFrame: startFrame + lead + lineFrames } };
 }
 
-// With no voice, a beat lasts the middle of its bounds.
-const unvoiced = (beat, fps) => ({ length: Math.round(((beat.minSeconds + beat.maxSeconds) / 2) * fps) });
+const maxFrames = (beat, fps) => Math.floor(beat.maxSeconds * fps + 1e-6);
+
+// With no voice there is no line to size a beat by, so it lasts its maximum.
+const unvoiced = (beat, fps) => ({ length: maxFrames(beat, fps) });
 
 export function beats({ script, voice }, { fps }) {
   if (voice && voice.voice !== script.voice) {
@@ -54,7 +53,8 @@ export function beats({ script, voice }, { fps }) {
   let startFrame = 0;
   const placed = script.beats.map((beat) => {
     const { length, ...rest } = voice ? voiced(voice, beat, startFrame, fps) : unvoiced(beat, fps);
-    const result = { id: beat.id, shot: beat.shot, caption: beat.caption, startFrame, endFrame: startFrame + length, ...rest };
+    const { id, shot, segment, buddy, caption } = beat;
+    const result = { id, shot, segment, buddy, caption, startFrame, endFrame: startFrame + length, ...rest };
     startFrame = result.endFrame;
     return result;
   });

@@ -2,7 +2,7 @@
   "voice": "fixture-voice",
   "lines": {
     "hook": { "spoken": "It's the 20th.", "caption": "It's the 20th.", "file": "generated/voice/hook.wav", "seconds": 3.0, "words": [{ "text": "It's", "start": 0, "end": 1 }, { "text": "the", "start": 1, "end": 2 }, { "text": "20th.", "start": 2, "end": 3 }] },
-    "number": { "spoken": "One number.", "caption": "One number.", "file": "generated/voice/number.wav", "seconds": 1.5, "words": [{ "text": "One", "start": 0, "end": 0.75 }, { "text": "number.", "start": 0.75, "end": 1.5 }] },
+    "number": { "spoken": "One number.", "caption": "One number.", "file": "generated/voice/number.wav", "seconds": 2.7, "words": [{ "text": "One", "start": 0, "end": 0.75 }, { "text": "number.", "start": 0.75, "end": 1.5 }] },
     "kopi": { "spoken": "Grab a kopi.", "caption": "Grab a kopi.", "file": "generated/voice/kopi.wav", "seconds": 4.0, "words": [{ "text": "Grab", "start": 0, "end": 1.333 }, { "text": "a", "start": 1.333, "end": 2.667 }, { "text": "kopi.", "start": 2.667, "end": 4 }] },
     "tomorrow": { "spoken": "Tomorrow gets more.", "caption": "Tomorrow gets more.", "file": "generated/voice/tomorrow.wav", "seconds": 6.0, "words": [{ "text": "Tomorrow", "start": 0, "end": 2 }, { "text": "gets", "start": 2, "end": 4 }, { "text": "more.", "start": 4, "end": 6 }] },
     "streak": { "spoken": "Keep your streak.", "caption": "Keep your streak.", "file": "generated/voice/streak.wav", "seconds": 2.0, "words": [{ "text": "Keep", "start": 0, "end": 0.667 }, { "text": "your", "start": 0.667, "end": 1.333 }, { "text": "streak.", "start": 1.333, "end": 2 }] },

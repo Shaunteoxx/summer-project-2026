@@ -2,11 +2,11 @@
   "voice": null,
   "music": null,
   "beats": [
-    { "id": "hook", "spoken": "It's the 20th.", "caption": "It's the 20th.", "shot": "hook", "minSeconds": 2.5, "maxSeconds": 3.5 },
-    { "id": "number", "spoken": "One number.", "caption": "One number.", "shot": "home-d", "minSeconds": 2.5, "maxSeconds": 3.5 },
-    { "id": "kopi", "spoken": "Grab a kopi.", "caption": "Grab a kopi.", "shot": "log-kopi", "minSeconds": 5, "maxSeconds": 7 },
-    { "id": "tomorrow", "spoken": "Tomorrow gets more.", "caption": "Tomorrow gets more.", "shot": "home-d1", "minSeconds": 5, "maxSeconds": 7 },
-    { "id": "streak", "spoken": "Keep your streak.", "caption": "Keep your streak.", "shot": "home-d1", "minSeconds": 2.5, "maxSeconds": 3.5 },
-    { "id": "end", "spoken": "Link in bio.", "caption": "Link in bio.", "shot": "end-card", "minSeconds": 3.5, "maxSeconds": 4.5 }
+    { "id": "hook", "spoken": "It's the 20th.", "caption": "It's the 20th.", "shot": "hook", "buddy": "peek", "maxSeconds": 3 },
+    { "id": "number", "spoken": "One number.", "caption": "One number.", "shot": "home-d", "buddy": "hopOnto", "maxSeconds": 3 },
+    { "id": "kopi", "spoken": "Grab a kopi.", "caption": "Grab a kopi.", "shot": "log-kopi", "buddy": "catchAndToss", "maxSeconds": 6 },
+    { "id": "tomorrow", "spoken": "Tomorrow gets more.", "caption": "Tomorrow gets more.", "shot": "home-d1", "segment": "countUp", "buddy": "jump", "maxSeconds": 6 },
+    { "id": "streak", "spoken": "Keep your streak.", "caption": "Keep your streak.", "shot": "home-d1", "segment": "badge", "buddy": "wave", "maxSeconds": 3 },
+    { "id": "end", "spoken": "Link in bio.", "caption": "Link in bio.", "shot": "end-card", "buddy": "hopIntoIcon", "maxSeconds": 4 }
   ]
 }

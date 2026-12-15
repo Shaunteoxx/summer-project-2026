@@ -1,25 +1,34 @@
+import { APP_SHOTS } from '../timeline/pieces/shots.js';
+
 // The moments saved as stills after each render, to check the video at a glance.
 
 // Long enough for the badge's burst, the "+$" and the zoomed line to settle.
 const SETTLE = 20;
 
-export function reviewFrames({ beats, zooms, countUp, cues }) {
+export function reviewFrames({ beats, shots, zooms, countUp, cues }) {
   const beat = (shot) => beats.find((b) => b.shot === shot);
   const zoom = zooms.find((z) => z.target === 'remainingLine');
   const badge = cues.find((c) => c.type === 'impact');
-  const last = (b) => b && b.endFrame - 1;
-  // A moment after `frame` that is still in the beat it belongs to.
-  const after = (frame, b) => b && Math.min(frame + SETTLE, last(b));
-  const inBeat = (frame) => beats.find((b) => frame >= b.startFrame && frame < b.endFrame);
+  const last = (s) => s && s.endFrame - 1;
+  const inBeat = (frame) => beats.find((b) => frame >= b.showFrom && frame < b.showTo);
+  // A moment after `frame` that is still in the visuals of the beat it falls in.
+  const after = (frame) => Math.min(frame + SETTLE, inBeat(frame).showTo - 1);
+  const middle = (b) => Math.floor((b.showFrom + b.showTo) / 2);
+  // Beats still drawn as placeholder cards.
+  const placeholders = beats.filter((b) => !['hook', 'end-card', ...APP_SHOTS].includes(b.shot));
 
   const hook = beat('hook');
   const moments = {
-    '01-hook': hook && Math.floor((hook.startFrame + hook.endFrame) / 2),
-    '02-today-zoom': zoom && after(zoom.endFrame, inBeat(zoom.startFrame)),
-    '03-after-kopi': last(beat('log-kopi')),
-    '04-gain': countUp ? after(countUp.gainFrame, countUp) : undefined,
-    '05-bronze': badge && after(badge.frame, inBeat(badge.frame)),
-    '06-end-card': last(beat('end-card')),
+    '01-hook': hook && middle(hook),
+    '02-today-zoom': zoom && after(zoom.endFrame),
+    '03-after-kopi': last(shots.find((s) => s.shot === 'log-kopi')),
+    '04-gain': countUp ? Math.min(countUp.gainFrame + SETTLE, countUp.endFrame - 6) : undefined,
+    // Only where the video plays the badge.
+    ...(shots.some((s) => s.segment === 'badge') && {
+      '05-bronze': badge && after(badge.frame),
+    }),
+    ...Object.fromEntries(placeholders.map((b) => [`05-${b.id}`, middle(b)])),
+    '06-end-card': beat('end-card') && beat('end-card').showTo - 1,
   };
   return Object.entries(moments).map(([name, frame]) => {
     if (frame === undefined) throw new Error(`the video has no frame for the review still ${name}`);

@@ -28,9 +28,4 @@ describe('shots', () => {
     const { 'log-kopi': _, ...missing } = shots;
     expect(() => build(missing)).toThrow(/beat "kopi".*log-kopi/);
   });
-
-  it('refuses a beat too short to show what its clip must show', () => {
-    const long = { ...shots, 'log-kopi': { ...shots['log-kopi'], durationInFrames: 200, mustShowFrames: 181 } };
-    expect(() => build(long)).toThrow(/beat "kopi" is 6.00 s.*log-kopi.*6.03 s/);
-  });
 });

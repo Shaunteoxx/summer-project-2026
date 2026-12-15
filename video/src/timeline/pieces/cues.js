@@ -1,3 +1,5 @@
+import { videoFrameOf } from './shots.js';
+
 // Real recorded CC0 sounds from the sound-effects skill's library, copied into
 // public/sfx/ (licences in public/sfx/LICENSES.md). Each take is its file, its
 // length in seconds, and its gain in dB against the voice (which plays at 0).
@@ -22,17 +24,16 @@ const SOUNDS = {
 
 const WHOOSH_LEAD = 2;
 
-// The video frame the new badge arrives on: in the home-d1 beat that plays the
-// app's animation, not the one holding its first frame.
+// The video frame the new badge arrives on, in each beat that plays it.
 function badges(manifests, shots) {
   return shots
-    .filter((shot) => shot.shot === 'home-d1' && shot.to > 1)
-    .map(({ startFrame, from, to }) => {
-      const { badgeFrame } = manifests['home-d1'];
-      if (!(badgeFrame >= from && badgeFrame < to)) {
+    .filter((shot) => shot.segment === 'badge')
+    .map((shot) => {
+      const { badgeFrame } = manifests[shot.shot];
+      if (!(badgeFrame >= shot.from && badgeFrame < shot.to)) {
         throw new Error('shot "home-d1" never shows its new badge: run npm run record');
       }
-      return startFrame + badgeFrame - from;
+      return shot.startFrame + videoFrameOf(shot, badgeFrame);
     });
 }
 
@@ -49,14 +50,14 @@ export function cues({ shots: manifests }, { fps, beats, shots, taps, countUp })
   };
 
   const cuts = beats.filter((beat, i) => i > 0 && beat.shot !== beats[i - 1].shot);
-  const placed = cuts.map(({ startFrame }) => cue('whoosh', startFrame, startFrame - WHOOSH_LEAD));
+  const placed = cuts.map(({ showFrom }) => cue('whoosh', showFrom, showFrom - WHOOSH_LEAD));
   placed.push(...taps.map(({ frame }) => cue('click', frame, frame)));
   if (countUp) placed.push(cue('pop', countUp.gainFrame, countUp.gainFrame));
   placed.push(...badges(manifests, shots).map((frame) => cue('impact', frame, frame)));
 
   const endCard = beats.find((beat) => beat.shot === 'end-card');
   if (endCard) {
-    const riser = cue('riser', endCard.startFrame, endCard.startFrame);
+    const riser = cue('riser', endCard.showFrom, endCard.showFrom);
     // The nearest whole frame: rounding up would leave a gap before the hit.
     riser.durationInFrames = Math.round(SOUNDS.riser[0][1] * fps);
     riser.startFrame -= riser.durationInFrames;
