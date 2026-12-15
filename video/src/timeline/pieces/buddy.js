@@ -4,6 +4,7 @@ import { bannerBoxes } from '../banner.js';
 import { cameraAt, CAPTION_BAND, HOOK_BOX, onPhone, SCENE_BOX, through } from '../camera.js';
 import { ACTIONS, boxOf, DRAWINGS, drawingFrom, moveTo, REST_SPOT, stand } from './actions.js';
 import { COUNT_UP_BOX } from './countUp.js';
+import { flyingAt } from './flyingCards.js';
 import { RIPPLE_FRAMES, RIPPLE_RADIUS } from './taps.js';
 
 
@@ -44,8 +45,8 @@ function sheetAreas(manifests, { shots = [], zooms = [], taps = [] }) {
 // the box a zoom has pushed in on until the camera moves off, the count-up, a
 // card, the banners, the row that drops in, the line under a new badge, the
 // period sheet's pill and Allowance line, and each tap's ripple.
-function focusAreas(manifests, timeline) {
-  const { beats, shots = [], zooms = [], countUp, cards = [], banners = [], drops = [], taps = [] } = timeline;
+export function focusAreas(manifests, timeline) {
+  const { beats, shots = [], zooms = [], countUp, cards = [], banners = [], drops = [], taps = [], flyingCards = [], kinetic = [] } = timeline;
   // A clip box of a recording on the canvas, as a view shows it.
   const shown = (manifest, box, view) => {
     const topLeft = through(view, onPhone(manifest, box));
@@ -118,7 +119,36 @@ function focusAreas(manifests, timeline) {
       return { left: at.x - RIPPLE_RADIUS, right: at.x + RIPPLE_RADIUS, top: at.y - RIPPLE_RADIUS, bottom: at.y + RIPPLE_RADIUS };
     },
   }));
-  return [...scenes, ...dropped, ...zoomed, ...counted, ...carded, ...bannered, ...badged, ...tapped, ...sheetAreas(manifests, timeline)];
+  const flown = flyingCards.map((card) => ({
+    beatId: card.beatId,
+    name: 'the flying card',
+    from: card.startFrame,
+    to: card.endFrame,
+    box: (on) => {
+      const at = flyingAt(card, on);
+      return { left: at.left, top: at.top, right: at.left + at.width, bottom: at.top + at.height };
+    },
+  }));
+  const worded = kinetic.map(({ beatId, text, startFrame, endFrame, box }) => ({
+    beatId,
+    name: `the word "${text}"`,
+    from: startFrame,
+    to: endFrame,
+    box: () => box,
+  }));
+  return [...scenes, ...flown, ...worded, ...dropped, ...zoomed, ...counted, ...carded, ...bannered, ...badged, ...tapped, ...sheetAreas(manifests, timeline)];
+}
+
+// What the Buddy draws on a frame: itself at the top of its bounce, and its cup.
+export function drawnBoxes(pose) {
+  const box = boxOf(pose);
+  const drawn = [{ what: 'the Buddy', box: { ...box, top: box.top - pose.bounce } }];
+  const { cup } = pose;
+  if (cup) {
+    const half = cup.size / 2;
+    drawn.push({ what: "the Buddy's cup", box: { left: cup.x - half, right: cup.x + half, top: cup.y - half, bottom: cup.y + half } });
+  }
+  return drawn;
 }
 
 // Refused if the Buddy, at the top of its bounce, or its cup would cover the
@@ -126,13 +156,7 @@ function focusAreas(manifests, timeline) {
 function checkPlaces(poses, areas, beats) {
   const captions = { name: 'the captions', from: 0, to: Infinity, box: () => CAPTION_BAND };
   poses.forEach((pose, frame) => {
-    const box = boxOf(pose);
-    const drawn = [{ what: 'the Buddy', box: { ...box, top: box.top - pose.bounce } }];
-    const { cup } = pose;
-    if (cup) {
-      const half = cup.size / 2;
-      drawn.push({ what: "the Buddy's cup", box: { left: cup.x - half, right: cup.x + half, top: cup.y - half, bottom: cup.y + half } });
-    }
+    const drawn = drawnBoxes(pose);
     for (const area of [captions, ...areas]) {
       if (frame < area.from || frame >= area.to) continue;
       // The cup is thrown at the button its tap is on.

@@ -1,12 +1,12 @@
 import { AbsoluteFill, Freeze, interpolate, OffthreadVideo, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import { cameraAt } from '../timeline/camera.js';
+import { cameraAt, tiltAt } from '../timeline/camera.js';
 import { dropAt } from '../timeline/pieces/drop.js';
 import { BEZEL, SCREEN } from './phone.js';
 
 // The recorded app in a plain phone frame: no notch, buttons or logo, so it
 // borrows nobody's. The canvas behind it is Promo's.
 export const ShotLayer = ({ timeline }) => (
-  <Camera zooms={timeline.zooms}>
+  <Camera zooms={timeline.zooms} tilts={timeline.tilts}>
     {onPhoneShots(timeline).map((shot, index) => (
       <Sequence key={`${shot.beatId} ${shot.shot}`} from={shot.startFrame} durationInFrames={shot.endFrame - shot.startFrame}>
         <Phone enters={index === 0}>
@@ -27,11 +27,16 @@ const onPhoneShots = ({ shots, cards }) =>
   shots.filter((shot) => !cards.some((card) => card.beatId === shot.beatId && card.shot === shot.shot));
 
 // Zooms and pans the phone as the timeline says.
-const Camera = ({ zooms, children }) => {
-  const { scale, x, y } = cameraAt(zooms, useCurrentFrame());
+const Camera = ({ zooms, tilts, children }) => {
+  const frame = useCurrentFrame();
+  const { scale, x, y } = cameraAt(zooms, frame);
+  const tilt = tiltAt(tilts, frame);
+  // The tilt turns the whole phone about the middle of its screen, in 3D; it is
+  // flat (and so the same as no wrapper) whenever a zoom target is in focus.
+  const turn = tilt.x === 0 && tilt.y === 0 ? 'none' : `perspective(1800px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`;
   return (
-    <AbsoluteFill style={{ transformOrigin: '0 0', translate: `${x}px ${y}px`, scale: String(scale) }}>
-      {children}
+    <AbsoluteFill style={{ transformOrigin: `540px ${SCREEN.y + SCREEN.height / 2}px`, transform: turn }}>
+      <AbsoluteFill style={{ transformOrigin: '0 0', translate: `${x}px ${y}px`, scale: String(scale) }}>{children}</AbsoluteFill>
     </AbsoluteFill>
   );
 };

@@ -35,3 +35,15 @@ export const cameraAt = (zooms, frame) =>
     const mix = (key) => from[key] + (view[key] - from[key]) * p;
     return { scale: mix('scale'), x: mix('x'), y: mix('y') };
   }, REST);
+
+// The phone's 3D tilt in degrees about the screen's centre: each tilt eases from
+// its own angles to flat over its frames, and is flat after. Tilts must not
+// overlap, and must be flat by the time a zoom target comes into focus.
+export const tiltAt = (tilts, frame) =>
+  tilts.reduce(
+    (sum, { startFrame, endFrame, from }) => {
+      const p = frame >= endFrame ? 1 : frame <= startFrame ? 0 : ease((frame - startFrame) / (endFrame - startFrame));
+      return { x: sum.x + from.x * (1 - p), y: sum.y + from.y * (1 - p) };
+    },
+    { x: 0, y: 0 },
+  );
