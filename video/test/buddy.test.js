@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildTimeline } from '../src/timeline/buildTimeline.js';
-import { CAPTION_BAND, onPhone, SAFE, through } from '../src/timeline/camera.js';
+import { CAPTION_BAND, onPhone, SAFE, SCENE_BOX, through } from '../src/timeline/camera.js';
+import { COUNT_UP_BOX } from '../src/timeline/pieces/countUp.js';
 import shots from './fixtures/shots.json';
 import voice from './fixtures/voice.json';
 import script from './fixtures/script.json';
@@ -127,6 +128,12 @@ describe('the Buddy and what a beat is about', () => {
       const focus = { left: a.x, top: a.y, right: b.x, bottom: b.y };
       expect(overlaps(restBox(buddy[zoom.endFrame]), focus)).toBe(false);
     }
+  });
+
+  it('stays under the figures at the top of its loudest bounce', () => {
+    const highest = restBox(buddy[0]).top - 14;
+    expect(highest).toBeGreaterThanOrEqual(SCENE_BOX.bottom);
+    expect(highest).toBeGreaterThanOrEqual(COUNT_UP_BOX.bottom);
   });
 
   it('refuses a zoom target it would cover, naming the beat', () => {

@@ -23,7 +23,8 @@ const Arm = ({ from: [x, y], angle, len, bend }) => {
 
 const Leg = ({ x, angle }) => (
   <g transform={`rotate(${angle} ${x} 790)`}>
-    <rect x={x - 32} y="790" width="64" height="140" rx="32" fill={LIMB} />
+    {/* Starts up behind the body, so a talking bounce opens no gap. */}
+    <rect x={x - 32} y="750" width="64" height="180" rx="32" fill={LIMB} />
     <ellipse cx={x + 18} cy="932" rx="56" ry="30" fill={SHOE} />
   </g>
 );
@@ -47,10 +48,8 @@ const Mouth = ({ open }) => {
   );
 };
 
-export const Buddy = ({ drawing = 0, walking = false, mouth = 0, blink = false }) => {
+export const Buddy = ({ drawing = 0, walking = false, mouth = 0, blink = false, lift: talkLift = 0 }) => {
   const { swing, bob, squash, fan, each, lift } = walkPose(walking ? drawing : null);
-  // A talking squash on top of the walk's, small enough to stay in the box.
-  const tall = squash * (1 - 0.03 * mouth);
   return (
     <svg viewBox={`${REST_BOX.x} ${REST_BOX.y} ${REST_BOX.width} ${REST_BOX.height}`} width="100%" height="100%" style={{ overflow: 'visible', display: 'block' }}>
       <WalletDefs />
@@ -58,13 +57,16 @@ export const Buddy = ({ drawing = 0, walking = false, mouth = 0, blink = false }
       <g transform={`translate(0 ${-bob})`}>
         <Leg x={400} angle={swing} />
         <Leg x={630} angle={-swing} />
-        <g transform={`translate(512 810) scale(${2 - squash} ${tall}) translate(-512 -810)`}>
-          <Arm from={[222, 650]} angle={-38 - swing * 1.3} len={150} bend={-30} />
-          <Arm from={[800, 720]} angle={34 + swing * 1.3} len={140} bend={30} />
-          <Wallet fan={fan} each={each} lift={lift} />
-          <Eye cx={398} shut={blink} />
-          <Eye cx={526} shut={blink} />
-          <Mouth open={mouth} />
+        {/* Talking bounces the body; the feet and the shadow stay planted. */}
+        <g transform={`translate(0 ${-talkLift})`}>
+          <g transform={`translate(512 810) scale(${2 - squash} ${squash}) translate(-512 -810)`}>
+            <Arm from={[222, 650]} angle={-38 - swing * 1.3} len={150} bend={-30} />
+            <Arm from={[800, 720]} angle={34 + swing * 1.3} len={140} bend={30} />
+            <Wallet fan={fan} each={each} lift={lift} />
+            <Eye cx={398} shut={blink} />
+            <Eye cx={526} shut={blink} />
+            <Mouth open={mouth} />
+          </g>
         </g>
       </g>
     </svg>

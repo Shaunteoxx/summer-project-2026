@@ -9,7 +9,7 @@ const DRAWINGS = 12;
 export const REST_WIDTH = 320;
 // Beside the phone's lower right corner: the captions are below, and the figures
 // a zoom centres, and the money line before its zoom, are all clear of it.
-const REST_SPOT = { x: SAFE.right - REST_WIDTH / 2, y: CAPTION_BAND.top - 10, width: REST_WIDTH };
+const REST_SPOT = { x: SAFE.right - REST_WIDTH / 2, y: CAPTION_BAND.top - 5, width: REST_WIDTH };
 // How far the loudest syllable lifts it, in canvas pixels.
 const BOUNCE = 14;
 // A blink lasts two drawings, and comes this many drawings after the last.

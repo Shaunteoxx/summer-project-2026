@@ -8,10 +8,12 @@ export const BuddyLayer = ({ timeline }) => {
   if (!pose) return null;
   const { x, y, width, bounce, ...drawn } = pose;
   const height = (width * REST_BOX.height) / REST_BOX.width;
+  // The bounce in the drawing's own units.
+  const lift = (bounce * REST_BOX.width) / width;
   return (
     <AbsoluteFill>
-      <div style={{ position: 'absolute', left: x - width / 2, top: y - height - bounce, width, height }}>
-        <Buddy {...drawn} />
+      <div style={{ position: 'absolute', left: x - width / 2, top: y - height, width, height }}>
+        <Buddy {...drawn} lift={lift} />
       </div>
     </AbsoluteFill>
   );
