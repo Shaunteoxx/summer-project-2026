@@ -1,7 +1,7 @@
 {
   "voice": "af_heart",
   "music": "834",
-  "musicLevel": null,
+  "musicLevel": 8,
   "beats": [
     {
       "id": "hook",
