@@ -8,7 +8,7 @@ import { voiced } from './fixtures/voiced.js';
 // A line with each word 0.3 s long, lasting 6 s so the beats stay a 23–27 s set.
 const speak = (caption, seconds) => {
   const words = caption.split(' ').map((text, i) => ({ text, start: i * 0.3, end: (i + 1) * 0.3 }));
-  return { spoken: caption, caption, file: 'a.wav', seconds: seconds ?? Math.max(6, words.at(-1).end), words };
+  return { spoken: caption, caption, file: 'a.wav', seconds: seconds ?? Math.max(6, words.at(-1).end), words, loudness: [] };
 };
 const withCaption = (id, caption, line = speak(caption)) => ({
   script: {

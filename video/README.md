@@ -40,6 +40,7 @@ npm test
 
 - A timeline concern is one file in `src/timeline/pieces/`.
 - A visual or audio concern is one file in `src/layers/`, stacked in `src/Promo.jsx`.
+- The Buddy: `src/timeline/pieces/buddy.js` places it (one entry in `ACTIONS` per action; an action not there yet stands), `src/buddy/` draws it. Its wallet is the app icon's; `test/buddyIcon.test.js` fails if either changes alone. Scenes drawn in code stay inside `SCENE_BOX` (`src/timeline/camera.js`), above where it stands.
 - Voice and shot manifests are loaded by `src/inputs/`.
 - A file added to `scripts/outputs/` runs after each render.
 

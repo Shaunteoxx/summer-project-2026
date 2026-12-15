@@ -1,5 +1,6 @@
 import { AbsoluteFill } from 'remotion';
 import { BannerLayer } from './layers/BannerLayer.jsx';
+import { BuddyLayer } from './layers/BuddyLayer.jsx';
 import { CaptionLayer } from './layers/CaptionLayer.jsx';
 import { CountUpLayer } from './layers/CountUpLayer.jsx';
 import { EndCardLayer } from './layers/EndCardLayer.jsx';
@@ -21,6 +22,7 @@ const LAYERS = [
   EndCardLayer,
   CountUpLayer,
   BannerLayer,
+  BuddyLayer,
   CaptionLayer,
   VoiceLayer,
   SfxLayer,

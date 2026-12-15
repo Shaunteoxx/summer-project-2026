@@ -1,9 +1,9 @@
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { colour, FONT, tween } from '../scenes/look.js';
-import { countAt } from '../timeline/pieces/countUp.js';
+import { COUNT_UP_BOX, countAt } from '../timeline/pieces/countUp.js';
 
 // D's daily budget counting up to D+1's over the dimmed phone, then the gain.
-// Everything sits above the captions.
+// Everything sits above the captions and the Buddy.
 export const CountUpLayer = ({ timeline }) => {
   const frame = useCurrentFrame();
   const { countUp } = timeline;
@@ -14,7 +14,7 @@ export const CountUpLayer = ({ timeline }) => {
     <AbsoluteFill style={{ opacity: shown, fontFamily: FONT, fontVariantNumeric: 'tabular-nums', textAlign: 'center' }}>
       {/* Home stays there behind, too soft to read against the figures. */}
       <AbsoluteFill style={{ backgroundColor: 'hsla(240, 4%, 9%, 0.86)', backdropFilter: 'blur(18px)' }} />
-      <div style={{ position: 'absolute', top: 500, width: '100%' }}>
+      <div style={{ position: 'absolute', top: COUNT_UP_BOX.top, width: '100%' }}>
         <div style={{ fontSize: 56, fontWeight: 500, color: colour.ink2 }}>Your daily budget</div>
         <div style={{ fontSize: 210, fontWeight: 600, color: colour.ink, lineHeight: 1.3, letterSpacing: '-0.02em' }}>
           {countAt(countUp, frame)}
