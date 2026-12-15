@@ -26,7 +26,7 @@ In `out/`: `promo-master-8db.mp4`, `-11db` and `-14db` (one `promo-master.mp4` o
 ## One step at a time
 
 ```bash
-npm run record   # the app's four shots, into public/generated/shots/, and the server's notification words
+npm run record   # the app's shots, into public/generated/shots/, and the server's notification words
 npm run voice    # every line in the script's voice; rerun after a line changes
 npm run music    # the 3 shortlisted Mixkit tracks and the quieter copies that play, into public/generated/music/
 npm run render   # everything in out/, from the three above

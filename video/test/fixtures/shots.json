@@ -190,5 +190,23 @@
         "actionFrames": 60
       }
     }
+  },
+  "period-sheet": {
+    "clip": "generated/shots/period-sheet.mp4",
+    "durationInFrames": 91,
+    "width": 1170,
+    "height": 2532,
+    "taps": [
+      { "frame": 18, "x": 240, "y": 2100, "target": "Month" },
+      { "frame": 30, "x": 585, "y": 2100, "target": "Days" },
+      { "frame": 48, "x": 930, "y": 1719, "target": "Allowance" }
+    ],
+    "boxes": {
+      "pill": { "x": 760, "y": 1653, "width": 341, "height": 133 },
+      "allowanceLine": { "x": 96, "y": 1896, "width": 774, "height": 52 },
+      "periodModes": { "x": 60, "y": 1644, "width": 1050, "height": 304 }
+    },
+    "figures": { "day": "D+1", "mode": "month" },
+    "actionFrames": 67
   }
 }

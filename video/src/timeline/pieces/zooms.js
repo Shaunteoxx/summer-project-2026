@@ -1,5 +1,7 @@
 import { SCREEN } from '../../layers/phone.js';
-import { CAPTION_BAND, onPhone, REST, SAFE } from '../camera.js';
+import { CAPTION_BAND, onPhone, REST, SAFE, through } from '../camera.js';
+import { boxOf, REST_SPOT } from './actions.js';
+import { BOUNCE } from './buddy.js';
 import { RIPPLE_FRAMES, RIPPLE_RADIUS, taps } from './taps.js';
 
 export const ZOOM_FRAMES = 14;
@@ -33,6 +35,13 @@ const aboveCaptions = (beatTaps) => {
   return { ...REST, y: -lift };
 };
 
+// Lifts a view until the lowest tap's ripple ends above the Buddy, standing.
+const aboveBuddy = (view, beatTaps) => {
+  const limit = boxOf(REST_SPOT).top - BOUNCE - RIPPLE_RADIUS - AIR;
+  const lowest = Math.max(...beatTaps.map((tap) => through(view, tap).y));
+  return { ...view, y: view.y - Math.max(0, lowest - limit) };
+};
+
 // The camera's moves, in order: { target, startFrame, endFrame, view }. `target`
 // names the manifest box pushed in on, or is null for a move that isn't a zoom.
 export function zooms(inputs, timeline) {
@@ -63,6 +72,13 @@ export function zooms(inputs, timeline) {
     }
     // The friends are shown on a card (pieces/cards.js), not on the phone.
     if (shot === 'friends') return [];
+    // Pushed in on the tabs and the line, before the first tap. The tabs sit
+    // lower until the line under them grows the sheet, so the view is lifted
+    // for the first taps.
+    if (shot === 'period-sheet') {
+      const view = onBox(manifest, shot, 'periodModes');
+      return [move('periodModes', startFrame, aboveBuddy(view, tapped.filter((tap) => tap.beatId === beatId)))];
+    }
     // Pushed in on the row before it drops in (pieces/drop.js).
     if (shot === 'phone-plan') return [zoom('phonePlanRow', startFrame)];
     // The count-up is drawn over the whole phone.

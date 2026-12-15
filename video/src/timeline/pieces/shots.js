@@ -1,5 +1,5 @@
 // The shots drawn as recordings of the app; the rest are drawn in code.
-export const APP_SHOTS = ['home-d', 'log-kopi', 'home-d1', 'phone-plan', 'friends'];
+export const APP_SHOTS = ['home-d', 'log-kopi', 'home-d1', 'period-sheet', 'phone-plan', 'friends'];
 
 // A shot whose beat first plays a segment of another recording. `holdSeconds`
 // is how long the shot itself, a still, stays up to be read.

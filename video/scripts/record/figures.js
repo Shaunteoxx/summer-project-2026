@@ -49,3 +49,20 @@ export function checkRepeatRow(onScreen, entries, rules) {
   });
   if (seen !== answered) throw new Error(`phone-plan: the row reads "${seen}", the app answered "${answered}"`);
 }
+
+// The budget period sheet as the video holds it: on the Allowance tab, under the
+// app's own line.
+const ALLOWANCE_LINE = 'One lump sum, spread over several months.';
+
+export function checkPeriodSheet({ pressed, line }) {
+  if (pressed !== 'Allowance') throw new Error(`period-sheet: the sheet is on ${pressed}, not Allowance`);
+  if (line !== ALLOWANCE_LINE) throw new Error(`period-sheet: the line reads "${line}", not "${ALLOWANCE_LINE}"`);
+}
+
+// For a shot that must change nothing: any request that could write fails it.
+export function checkNoWrites(shot, sent) {
+  const writes = sent.filter(({ method }) => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method));
+  if (!writes.length) return;
+  const named = writes.map(({ method, url }) => `${method} ${new URL(url).pathname}`).join(', ');
+  throw new Error(`${shot}: the shot sent ${named}`);
+}

@@ -1,9 +1,11 @@
-// Records the five real shots against the throwaway story server, and saves the
+// Records the six real shots against the throwaway story server, and saves the
 // notification wording it would send:
 //   home-d    Home on day D
 //   log-kopi  + → 1.80 → F & B → save → Home with lower figures
 //   home-d1   Home on D+1, where the app plays its own new-day animation
 //   phone-plan  Transactions on D+1, with the Phone plan the app wrote
+//   period-sheet  the budget period sheet on D+1: Month, Days, Allowance, then
+//             closed with nothing saved
 //   friends   the Friends leaderboard on D+1
 // Writes public/generated/shots/<shot>.mp4 and <shot>.json, and
 // public/generated/notifications.json. Any surprise (a
@@ -16,7 +18,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { capture, encode } from './clip.mjs';
 import { launchChrome, VIEW } from './chrome.mjs';
-import { checkLeaderboard, checkRepeatRow, checkScreen, formatMoney } from './figures.js';
+import { checkLeaderboard, checkNoWrites, checkPeriodSheet, checkRepeatRow, checkScreen, formatMoney } from './figures.js';
 import { toClipBox } from './retime.js';
 import { d1Segments } from './segments.js';
 
@@ -84,11 +86,16 @@ async function record() {
   // Every write the app sent, with the answer's status.
   const writes = [];
   const methods = new Map();
+  // Every request the app sent, as it sent it.
+  const sent = [];
   let camera;
   const chrome = await launchChrome((method, params) => {
     if (method === 'Page.screencastFrame') camera?.onFrame(params);
     if (method === 'Runtime.exceptionThrown') problems.push(`page error: ${params.exceptionDetails.exception?.description}`);
-    if (method === 'Network.requestWillBeSent') methods.set(params.requestId, params.request.method);
+    if (method === 'Network.requestWillBeSent') {
+      methods.set(params.requestId, params.request.method);
+      sent.push({ method: params.request.method, url: params.request.url });
+    }
     if (method === 'Network.responseReceived') {
       const { status, url } = params.response;
       const { pathname } = new URL(url);
@@ -110,13 +117,13 @@ async function record() {
   });
 
   try {
-    await shoot({ chrome, control, token, appUrl, apiUrl: urls.api, answers, writes, setCamera: (next) => (camera = next) });
+    await shoot({ chrome, control, token, appUrl, apiUrl: urls.api, answers, writes, sent, setCamera: (next) => (camera = next) });
   } finally {
     await chrome.close();
   }
 }
 
-async function shoot({ chrome, control, token, appUrl, apiUrl, answers, writes, setCamera }) {
+async function shoot({ chrome, control, token, appUrl, apiUrl, answers, writes, sent, setCamera }) {
   const evaluate = async (expression) => {
     const { result, exceptionDetails } = await chrome.send('Runtime.evaluate', {
       expression,
@@ -251,6 +258,33 @@ async function shoot({ chrome, control, token, appUrl, apiUrl, answers, writes, 
     console.log(`${shot}: ${(durationInFrames / FPS).toFixed(2)} s, ${camera.frames.length} captures, ${JSON.stringify(screen)}`);
   };
 
+  // A finger down and up on a point of the page.
+  const touch = async (point) => {
+    await chrome.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await sleep(60);
+    await chrome.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  // Taps the element once it is on screen and has stopped moving, no sooner
+  // than `at` seconds after `begun`, and notes it in `taps`.
+  const tapper = (shot, begun, taps = []) => async (target, find, at = 0) => {
+    const centre = `(() => { const el = ${find}; if (!el) return null; const r = el.getBoundingClientRect();
+      return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()`;
+    let point = await waitFor(centre, target);
+    for (;;) {
+      await sleep(50);
+      const next = await waitFor(centre, target);
+      if (next.x === point.x && next.y === point.y) break;
+      point = next;
+    }
+    const wait = begun + at - (await epoch());
+    if (wait > 0) await sleep(wait * 1000);
+    const hit = await evaluate(`(() => { const el = ${find}; return el.contains(document.elementFromPoint(${point.x}, ${point.y})); })()`);
+    if (!hit) throw new Error(`${shot}: ${target} is off screen or covered`);
+    const time = await epoch();
+    await touch(point);
+    taps.push({ time, ...point, target });
+  };
+
   // ---- Home on D
   await chrome.send('Page.navigate', { url: `${appUrl}/` });
   await waitFor(loaded, 'Home on D');
@@ -274,28 +308,7 @@ async function shoot({ chrome, control, token, appUrl, apiUrl, answers, writes, 
   camera = await startCamera();
   begun = camera.frames[0].time;
   const taps = [];
-  // Taps the element once it is on screen and has stopped moving, no sooner
-  // than `at` seconds into the clip.
-  const tap = async (target, find, at) => {
-    const centre = `(() => { const el = ${find}; if (!el) return null; const r = el.getBoundingClientRect();
-      return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()`;
-    let point = await waitFor(centre, target);
-    for (;;) {
-      await sleep(50);
-      const next = await waitFor(centre, target);
-      if (next.x === point.x && next.y === point.y) break;
-      point = next;
-    }
-    const wait = begun + at - (await epoch());
-    if (wait > 0) await sleep(wait * 1000);
-    const hit = await evaluate(`(() => { const el = ${find}; return el.contains(document.elementFromPoint(${point.x}, ${point.y})); })()`);
-    if (!hit) throw new Error(`log-kopi: ${target} is off screen or covered`);
-    const time = await epoch();
-    await chrome.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-    await sleep(60);
-    await chrome.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    taps.push({ time, ...point, target });
-  };
+  const tap = tapper('log-kopi', begun, taps);
   const button = (text) =>
     `[...document.querySelectorAll('[role="dialog"] button')].find((b) => b.innerText.trim() === ${JSON.stringify(text)})`;
   const labelled = (label) => `document.querySelector('[aria-label=${JSON.stringify(label)}]')`;
@@ -431,8 +444,79 @@ async function shoot({ chrome, control, token, appUrl, apiUrl, answers, writes, 
     surface,
   });
 
+  // ---- The budget period sheet on D+1, looked through and closed unsaved
+  const unsentFrom = sent.length;
+  const open = tapper('period-sheet', await epoch());
+  await open('More', `document.querySelector('a[href="/more"]')`);
+  const ROW_PERIOD = `[...document.querySelectorAll('button')].find((b) => b.innerText.trim().startsWith('Budget Period'))`;
+  await waitFor(`location.pathname === '/more' && !document.querySelector('.animate-pulse') && !!(${ROW_PERIOD})`, 'More');
+  // The page's own entrance, then the row where a finger can reach it.
+  await sleep(600);
+  await evaluate(`${ROW_PERIOD}.scrollIntoView({ block: 'center' })`);
+  await open('Budget Period', ROW_PERIOD);
+  const MODES = '[role="dialog"] [aria-label="Budget period mode"]';
+  await waitFor(
+    `document.querySelectorAll('${MODES} button').length === 3 && !document.querySelector('.animate-pulse')
+      && document.fonts.status === 'loaded'`,
+    'the budget period sheet and its tabs'
+  );
+  // Past the sheet's spring.
+  await sleep(1200);
+  const inFront = await evaluate(`document.querySelectorAll('[data-tour-card], [data-toast-id]').length`);
+  if (inFront) throw new Error('period-sheet: a tour or a toast covers the sheet');
+  const pressed = () => evaluate(`document.querySelector('${MODES} [aria-pressed="true"]').innerText.trim()`);
+  if ((await pressed()) !== 'Month') throw new Error(`period-sheet: the sheet opens on ${await pressed()}, not Month`);
+  camera = await startCamera();
+  begun = camera.frames[0].time;
+  const picks = [];
+  const pick = tapper('period-sheet', begun, picks);
+  const mode = (name) => `document.querySelector('[data-tour="period.${name}"]')`;
+  // Once the video's zoom has arrived.
+  await pick('Month', mode('month'), 0.6);
+  await pick('Days', mode('days'), 1);
+  await pick('Allowance', mode('term'), 1.6);
+  const picked = picks.at(-1).time;
+  await sleep((picked + 1.5 - (await epoch())) * 1000);
+  const tab = await evaluate(`(() => {
+    const group = document.querySelector('${MODES}');
+    const line = group.nextElementSibling.querySelector('p');
+    const text = document.createRange();
+    text.selectNodeContents(line);
+    const plain = ({ x, y, width, height }) => ({ x, y, width, height });
+    return {
+      line: line.innerText.trim(),
+      pill: plain(group.querySelector('[aria-hidden="true"]').getBoundingClientRect()),
+      lineBox: plain(text.getBoundingClientRect()),
+      group: plain(group.getBoundingClientRect()),
+    };
+  })()`);
+  const sheet = { pressed: await pressed(), line: tab.line };
+  checkPeriodSheet(sheet);
+  // The tabs and the line under them, which the video zooms to.
+  const left = Math.min(tab.group.x, tab.lineBox.x);
+  const right = Math.max(tab.group.x + tab.group.width, tab.lineBox.x + tab.lineBox.width);
+  const modes = { x: left, y: tab.group.y, width: right - left, height: tab.lineBox.y + tab.lineBox.height - tab.group.y };
+  await finish('period-sheet', camera, {
+    start: begun,
+    durationInFrames: Math.ceil((picked + 1.4 - begun) * FPS),
+    // Until the pill has landed; the rest is the hold.
+    actionFrames: Math.ceil((picked + 0.6 - begun) * FPS),
+    taps: picks,
+    figures: { day: 'D+1', ...sheet },
+    boxed: {
+      pill: toClipBox(tab.pill, VIEW.scale),
+      allowanceLine: toClipBox(tab.lineBox, VIEW.scale),
+      periodModes: toClipBox(modes, VIEW.scale),
+    },
+  });
+  // Closed without saving.
+  await open('Close', `document.querySelector('[role="dialog"] [aria-label="Close dialog"]')`);
+  await waitFor(`!document.querySelector('[role="dialog"]')`, 'the sheet to close');
+  await sleep(500);
+  failOnProblems();
+  checkNoWrites('period-sheet', sent.slice(unsentFrom));
+
   // ---- The Friends leaderboard on D+1
-  await evaluate(`document.querySelector('a[href="/more"]').click()`);
   // More's shortcuts are buttons, not links.
   const shortcut = `[...document.querySelectorAll('button')].find((b) => b.innerText.trim().startsWith('Friends'))`;
   await waitFor(`!!${shortcut}`, 'More');
