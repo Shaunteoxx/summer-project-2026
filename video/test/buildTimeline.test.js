@@ -137,7 +137,7 @@ describe('the real script file', () => {
       expect(beat.caption).toBe(beat.spoken);
       expect(beat).not.toHaveProperty('minSeconds');
     }
-    expect(realScript).toMatchObject({ voice: 'af_heart', music: '834' });
+    expect(realScript).toMatchObject({ voice: 'af_heart', music: '834', musicLevel: 8 });
   });
 
   it('builds with a line for each beat', () => {
