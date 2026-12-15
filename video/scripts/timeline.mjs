@@ -15,7 +15,7 @@ try {
   const voice = script.voice ? await read('public/generated/voice/manifest.json') : null;
   const shots = Object.fromEntries(
     await Promise.all(
-      ['home-d', 'log-kopi', 'home-d1'].map(async (shot) => [shot, await read(`public/generated/shots/${shot}.json`)])
+      ['home-d', 'log-kopi', 'home-d1', 'friends'].map(async (shot) => [shot, await read(`public/generated/shots/${shot}.json`)])
     )
   );
   // A missing file is refused by the timeline, which names the beat.

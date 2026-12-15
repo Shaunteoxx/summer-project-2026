@@ -3,8 +3,8 @@
 const ORDINAL = /\b\d{1,2}(st|nd|rd|th)\b/gi;
 const AMOUNT = /\d|\$|\b(dollars?|cents?|bucks?|sgd)\b/i;
 
-// period-sheet, phone-plan, banners and friends aren't recorded or drawn yet:
-// their beats show a placeholder card.
+// period-sheet and phone-plan aren't recorded yet: their beats show a
+// placeholder card.
 const SHOTS = ['hook', 'home-d', 'log-kopi', 'home-d1', 'period-sheet', 'phone-plan', 'banners', 'friends', 'end-card'];
 // The moments of a recording a beat can name (scripts/record/segments.js).
 const SEGMENTS = { 'home-d1': ['countUp', 'badge'] };

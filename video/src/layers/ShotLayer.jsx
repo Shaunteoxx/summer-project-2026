@@ -7,7 +7,7 @@ import { BEZEL, SCREEN } from './phone.js';
 export const ShotLayer = ({ timeline }) => (
   <Camera zooms={timeline.zooms}>
     {timeline.shots.map((shot, index) => (
-      <Sequence key={shot.beatId} from={shot.startFrame} durationInFrames={shot.endFrame - shot.startFrame}>
+      <Sequence key={`${shot.beatId} ${shot.shot}`} from={shot.startFrame} durationInFrames={shot.endFrame - shot.startFrame}>
         <Phone enters={index === 0}>
           <Clip {...shot} />
         </Phone>

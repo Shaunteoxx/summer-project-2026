@@ -26,7 +26,7 @@ In `out/`: `promo-master.mp4`, `promo-no-music.mp4`, `promo.srt` (the captions),
 ## One step at a time
 
 ```bash
-npm run record   # the app's three shots, into public/generated/shots/, and the server's notification words
+npm run record   # the app's four shots, into public/generated/shots/, and the server's notification words
 npm run voice    # every line in the script's voice; rerun after a line changes
 npm run music    # the 3 shortlisted Mixkit tracks, into public/generated/music/
 npm run render   # everything in out/, from the three above

@@ -59,10 +59,12 @@ const { app } = await import("../../backend/index.js");
 const { connectDB } = await import("../../backend/config/db.js");
 const { signToken } = await import("../../backend/middleware/auth.js");
 const { seedStory } = await import("./seed.js");
+const { seedFriends } = await import("./friends.js");
 const { storyNotifications } = await import("./notifications.js");
 
 await connectDB();
 const student = await seedStory();
+await seedFriends(student);
 // Unique indexes are built in the background; wait, as a long-running app would have.
 await student.constructor.init();
 

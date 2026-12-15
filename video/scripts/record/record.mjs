@@ -1,8 +1,9 @@
-// Records the three real shots against the throwaway story server, and saves the
+// Records the four real shots against the throwaway story server, and saves the
 // notification wording it would send:
 //   home-d    Home on day D
 //   log-kopi  + → 1.80 → F & B → save → Home with lower figures
 //   home-d1   Home on D+1, where the app plays its own new-day animation
+//   friends   the Friends leaderboard on D+1
 // Writes public/generated/shots/<shot>.mp4 and <shot>.json, and
 // public/generated/notifications.json. Any surprise (a
 // refused request, a screen that disagrees with the API, something covering
@@ -14,7 +15,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { capture, encode } from './clip.mjs';
 import { launchChrome, VIEW } from './chrome.mjs';
-import { checkScreen, formatMoney } from './figures.js';
+import { checkLeaderboard, checkScreen, formatMoney } from './figures.js';
 import { toClipBox } from './retime.js';
 import { d1Segments } from './segments.js';
 
@@ -211,12 +212,13 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
     return camera;
   };
 
-  const finish = async (shot, camera, { start, durationInFrames, actionFrames, segments, badgeFrame, taps, figures, previous }) => {
+  const finish = async (shot, camera, { start, durationInFrames, actionFrames, segments, badgeFrame, taps, figures, previous, boxed }) => {
     await camera.stop();
     setCamera(null);
     failOnProblems();
-    const screen = await readScreen();
-    checkScreen(shot, screen, figures);
+    // Home's shots are checked line by line; another page brings its own check and boxes.
+    const screen = boxed ? figures : await readScreen();
+    if (!boxed) checkScreen(shot, screen, figures);
     await encode(camera.frames, { start, durationInFrames, fps: FPS, file: path.join(outDir, `${shot}.mp4`) });
     const manifest = {
       shot,
@@ -239,7 +241,7 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
         y: y * VIEW.scale,
         target,
       })),
-      boxes: await boxes(),
+      boxes: boxed ?? (await boxes()),
       figures,
       ...(previous && { previous }),
     };
@@ -379,6 +381,48 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
     taps: [],
     figures: { day: 'D+1', ...tomorrow },
     previous: { day: 'D', ...after },
+  });
+
+  // ---- The Friends leaderboard on D+1
+  await evaluate(`document.querySelector('a[href="/more"]').click()`);
+  // More's shortcuts are buttons, not links.
+  const shortcut = `[...document.querySelectorAll('button')].find((b) => b.innerText.trim().startsWith('Friends'))`;
+  await waitFor(`!!${shortcut}`, 'More');
+  await evaluate(`${shortcut}.click()`);
+  const ROWS = '[data-tour="friends.leaderboard"] li';
+  await waitFor(
+    `location.pathname === '/friends' && !document.querySelector('.animate-pulse')
+      && document.querySelectorAll('${ROWS}').length === 4 && document.fonts.status === 'loaded'`,
+    'the Friends leaderboard'
+  );
+  // The rows come in one after another.
+  await sleep(2000);
+  const over = await covering();
+  if (over) throw new Error(`friends: something covers the leaderboard: ${over}`);
+  camera = await startCamera();
+  begun = camera.frames[0].time;
+  await sleep(2400);
+  const board = answers.get('/api/friends/comparison');
+  if (!board) throw new Error('friends: the app never received its leaderboard');
+  const drawn = await evaluate(`[...document.querySelectorAll('${ROWS}')].map((li) => {
+    const [rank, , names, rate] = li.children;
+    const { x, y, width, height } = li.getBoundingClientRect();
+    return { rank: rank.innerText.trim(), name: names.firstElementChild.innerText.trim(),
+      you: names.children.length > 1, rate: rate.innerText.trim(), box: { x, y, width, height } };
+  })`);
+  checkLeaderboard(drawn, board.leaderboard);
+  const rows = drawn.map(({ box }) => toClipBox(box, VIEW.scale));
+  const [first, last] = [rows[0], rows.at(-1)];
+  await finish('friends', camera, {
+    start: begun,
+    durationInFrames: 60,
+    actionFrames: 0,
+    taps: [],
+    figures: { day: 'D+1', leaderboard: drawn.map(({ box, ...row }) => row) },
+    boxed: {
+      leaderboard: { ...first, height: last.y + last.height - first.y },
+      ...Object.fromEntries(rows.map((box, i) => [`leaderboardRow${i + 1}`, box])),
+    },
   });
 
   // ---- What the server would send, asked once D+1's Home has loaded

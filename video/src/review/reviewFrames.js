@@ -34,6 +34,9 @@ export function reviewFrames({ beats, shots, zooms, countUp, cues, banners }) {
     ...(shots.some((s) => s.segment === 'badge') && {
       '05-bronze': badge && after(badge.frame),
     }),
+    ...(shots.some((s) => s.shot === 'friends') && {
+      '05-leaderboard': last(shots.find((s) => s.shot === 'friends')),
+    }),
     ...Object.fromEntries(placeholders.map((b) => [`05-${b.id}`, middle(b)])),
     ...Object.fromEntries(landed),
     '06-end-card': beat('end-card') && beat('end-card').showTo - 1,
