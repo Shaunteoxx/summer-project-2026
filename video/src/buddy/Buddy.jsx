@@ -10,7 +10,7 @@ const rad = (deg) => (deg * Math.PI) / 180;
 
 // An arm from `from`, `len` long at `angle` degrees off straight down (positive
 // is to the right), bent by `bend` at its middle, with a round hand.
-const Arm = ({ from: [x, y], angle, length: len, bend }) => {
+const Arm = ({ from: [x, y], angle, length: len, bend, hand = 34 }) => {
   const ex = x + len * Math.sin(rad(angle));
   const ey = y + len * Math.cos(rad(angle));
   const mx = (x + ex) / 2 + bend * Math.cos(rad(angle));
@@ -18,7 +18,7 @@ const Arm = ({ from: [x, y], angle, length: len, bend }) => {
   return (
     <g>
       <path d={`M ${x} ${y} Q ${mx} ${my} ${ex} ${ey}`} stroke={LIMB} strokeWidth="26" strokeLinecap="round" fill="none" />
-      <circle cx={ex} cy={ey} r="34" fill={SHOE} />
+      <circle cx={ex} cy={ey} r={hand} fill={SHOE} />
     </g>
   );
 };
@@ -64,7 +64,9 @@ const Mouth = ({ open, worried }) => {
 
 // `air` is how far it is off the ground it casts its shadow on, in grid units;
 // `stage` is the drawing of a hop (hop.js).
-export const Buddy = ({ drawing = 0, walking = false, mouth = 0, blink = false, lift: talkLift = 0, stage, gesture = 'rest', bell, wave, brows, air = 0, lean = 0 }) => {
+// `pull` is how far its limbs and face have pulled in, 0 to 1: at 1 it is the
+// icon's wallet and nothing else.
+export const Buddy = ({ drawing = 0, walking = false, mouth = 0, blink = false, lift: talkLift = 0, stage, gesture = 'rest', bell, wave, brows, air = 0, lean = 0, pull = 0 }) => {
   const { swing, bob, squash, fan, each, lift } = walkPose(walking ? drawing : null);
   const { stretch: [across, up], notes } = STAGES[stage] ?? { stretch: [1, 1], notes: 0 };
   const angles = GESTURES[gesture];
@@ -74,27 +76,45 @@ export const Buddy = ({ drawing = 0, walking = false, mouth = 0, blink = false, 
     if (wave?.side === side) return { ...ARMS[side], angle: wave.angle, length: WAVE_LENGTH };
     return { ...ARMS[side], angle: angles[side] + (bell && side === 'right' ? 0 : stride) };
   };
+  // Pulled in, an arm is a shorter one with a smaller hand.
+  const drawn = (side, stride) => {
+    const held = arm(side, stride);
+    return { ...held, length: held.length * (1 - pull), hand: 34 * (1 - pull) };
+  };
+  const icon = pull >= 1;
   // The shadow shrinks and fades as it leaves the ground.
   const height = Math.min(air / 400, 1);
   return (
     <svg viewBox={`${REST_BOX.x} ${REST_BOX.y} ${REST_BOX.width} ${REST_BOX.height}`} width="100%" height="100%" style={{ overflow: 'visible', display: 'block' }}>
       <WalletDefs />
-      <ellipse cx="512" cy={946 + air} rx={250 * (1 - 0.4 * height)} ry="22" fill="#000" fillOpacity={0.35 - 0.15 * height} />
+      {!icon && <ellipse cx="512" cy={946 + air} rx={250 * (1 - 0.4 * height)} ry="22" fill="#000" fillOpacity={(0.35 - 0.15 * height) * (1 - pull)} />}
       {/* A hop squashes and stretches the whole figure, and a lean tips it, about its feet. */}
       <g transform={`translate(504 968) rotate(${lean}) scale(${across} ${up}) translate(-504 -968)`}>
         <g transform={`translate(0 ${-bob})`}>
-          <Leg x={400} angle={swing} />
-          <Leg x={630} angle={-swing} />
+          {/* Pulled in, the legs tuck up behind the body. */}
+          {!icon && (
+            <g transform={`translate(0 790) scale(1 ${1 - pull}) translate(0 -790)`}>
+              <Leg x={400} angle={swing} />
+              <Leg x={630} angle={-swing} />
+            </g>
+          )}
           {/* Talking bounces the body; the feet and the shadow stay planted. */}
           <g transform={`translate(0 ${-talkLift})`}>
             <g transform={`translate(512 810) scale(${2 - squash} ${squash}) translate(-512 -810)`}>
-              <Arm {...arm('left', -swing * 1.3)} />
-              <Arm {...arm('right', swing * 1.3)} />
-              <Wallet fan={fan + notes} each={each} lift={lift} />
-              <Eye cx={398} shut={blink} />
-              <Eye cx={526} shut={blink} />
-              {worried && <Worried />}
-              <Mouth open={mouth} worried={worried} />
+              {!icon && <Arm {...drawn('left', -swing * 1.3)} />}
+              {!icon && <Arm {...drawn('right', swing * 1.3)} />}
+              {/* The icon lifts its wallet off the tile with a soft shadow. */}
+              <g filter={pull > 0 ? 'url(#buddy-lift)' : undefined}>
+                <Wallet fan={fan + notes} each={each} lift={lift} />
+              </g>
+              {!icon && (
+                <g opacity={1 - pull}>
+                  <Eye cx={398} shut={blink} />
+                  <Eye cx={526} shut={blink} />
+                  {worried && <Worried />}
+                  <Mouth open={mouth} worried={worried} />
+                </g>
+              )}
               {bell && <Bell hand={handOf(arm('right', 0))} {...bell} />}
             </g>
           </g>

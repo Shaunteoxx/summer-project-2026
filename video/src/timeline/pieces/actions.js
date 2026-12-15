@@ -9,8 +9,10 @@
 import { BELL_SWING, overhead, REST_BOX, shoulderOf } from '../../buddy/art.js';
 import { STAGES } from '../../buddy/hop.js';
 import { cameraAt, CAPTION_BAND, SAFE, through } from '../camera.js';
+import { iconSpot } from '../endCard.js';
+import { DRAWINGS, drawingFrom } from '../fps.js';
 
-export const DRAWINGS = 12;
+export { DRAWINGS, drawingFrom };
 // Its two sizes, in canvas pixels: on the ground, and close up (the hook's peek,
 // the end card's hop).
 export const REST_WIDTH = 240;
@@ -67,8 +69,6 @@ function react(spot, n) {
 
 // The drawing on screen on a video frame.
 export const drawingOn = (frame, fps) => Math.floor((frame * DRAWINGS) / fps + 1e-6);
-// The first drawing that starts on or after it.
-export const drawingFrom = (frame, fps) => Math.ceil((frame * DRAWINGS) / fps - 1e-6);
 
 const mix = (a, b, p) => a + (b - a) * p;
 const along = (from, to, p) => ({ x: mix(from.x, to.x, p), y: mix(from.y, to.y, p), width: mix(from.width, to.width, p) });
@@ -277,7 +277,36 @@ function wave({ beat, fps, timeline, prior, previous }) {
   };
 }
 
-export const ACTIONS = { peek, hopOnto, catchAndToss, jump, ringBell, wave };
+// How high it hops over the line from its spot to the tile.
+const ICON_HOP = 110;
+// The drawing it lands on, counted from its crouch.
+const LAND = AIR.length + 1;
+// How far the limbs and face have pulled in on each drawing from the landing; the
+// drawing after the last is the icon art itself.
+const PULL = [0.4, 0.8];
+
+// Crouches and hops into the icon's tile on the line's last word, landing as the
+// voice finishes, then pulls its limbs and face in until it is the icon art.
+function hopIntoIcon({ beat, fps, prior }) {
+  const from = drawingFrom(beat.showFrom, fps);
+  const spot = iconSpot(CLOSE_WIDTH);
+  // With no voice the beat is its maximum, and the card holds the last second.
+  const landing = drawingFrom(beat.voice?.endFrame ?? beat.endFrame - fps, fps);
+  const crouch = landing - LAND - from;
+  return {
+    from,
+    spot,
+    done: from + crouch + LAND + PULL.length,
+    at: (n) => {
+      const k = n - crouch;
+      if (k < 0) return stand(prior);
+      if (k <= LAND + PULL.length - 1) return hop(prior, spot, ICON_HOP, Math.min(k, HOP_DRAWINGS - 1), k >= LAND ? { pull: PULL[k - LAND] } : {});
+      return { ...stand(spot), pull: 1 };
+    },
+  };
+}
+
+export const ACTIONS = { peek, hopOnto, catchAndToss, jump, ringBell, wave, hopIntoIcon };
 
 // The area a pose takes up, feet down.
 export const boxOf = ({ x, y, width, clipBelow = Infinity, stretch = [1, 1], lean = 0 }) => {

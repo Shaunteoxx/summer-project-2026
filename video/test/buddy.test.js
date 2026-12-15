@@ -22,7 +22,8 @@ const frames = buddy.map((pose, frame) => ({ ...pose, frame }));
 // The frames on which a new drawing starts.
 const changes = frames.filter((p) => p.frame === 0 || p.drawing !== buddy[p.frame - 1].drawing).map((p) => p.frame);
 // The frames of the beats that only stand, from the first drawing after the four that act.
-const standing = buddy.slice(timeline.beats.find((b) => b.id === 'streak').showFrom + 3);
+// The end beat hops into the icon instead (test/ending.test.js).
+const standing = buddy.slice(timeline.beats.find((b) => b.id === 'streak').showFrom + 3, timeline.beats.find((b) => b.id === 'end').showFrom);
 const line = (frame) => timeline.beats.find((b) => frame >= b.voice.startFrame && frame < b.voice.endFrame);
 
 describe('the Buddy track', () => {

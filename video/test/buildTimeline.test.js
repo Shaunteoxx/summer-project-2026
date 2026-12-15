@@ -143,7 +143,8 @@ describe('the real script file', () => {
   it('builds with a line for each beat', () => {
     const lines = Object.fromEntries(realScript.beats.map((b) => [b.id, spoken(b)]));
     const { beats } = buildTimeline({ script: realScript, voice: { voice: 'af_heart', lines } });
-    expect(beats.map((b) => b.endFrame - b.startFrame)).toEqual(Array(9).fill(84));
+    // The last beat holds 1 s after the hop lands, in place of the 0.2 s tail.
+    expect(beats.map((b) => b.endFrame - b.startFrame)).toEqual([...Array(8).fill(84), 108]);
   });
 
   it('keeps each caption word’s punctuation on screen', () => {

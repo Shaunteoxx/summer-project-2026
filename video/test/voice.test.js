@@ -34,18 +34,23 @@ describe('beats sized from their voice lines', () => {
       ['kopi', 189, 318],
       ['tomorrow', 318, 507],
       ['streak', 507, 576],
-      ['end', 576, 690],
+      // The end beat's hop lands as its line finishes and the card holds 1 s.
+      ['end', 576, 715],
     ]);
-    expect(durationInFrames).toBe(690);
+    expect(durationInFrames).toBe(715);
   });
 
   it('places each line inside its beat, 0.1 s after the beat starts', () => {
     const { beats } = buildTimeline({ script: voiced, voice });
     expect(beats[1].voice).toEqual({ file: 'generated/voice/number.wav', startFrame: 102, endFrame: 183 });
-    for (const beat of beats) {
+    for (const beat of beats.filter((b) => b.id !== 'end')) {
       expect(beat.voice.startFrame).toBe(beat.startFrame + 3);
       expect(beat.voice.endFrame).toBe(beat.endFrame - 6);
     }
+    // The end beat holds 1 s after its landing instead of the 0.2 s tail.
+    const end = beats.find((b) => b.id === 'end');
+    expect(end.voice.startFrame).toBe(end.startFrame + 3);
+    expect(end.endFrame - end.voice.endFrame).toBe(31);
   });
 
   const hookMax = { ...voiced, beats: voiced.beats.map((b) => (b.id === 'hook' ? { ...b, maxSeconds: 3.5 } : b)) };
@@ -62,7 +67,7 @@ describe('beats sized from their voice lines', () => {
 
   it('still refuses a total outside 23–27 s', () => {
     const short = Object.fromEntries(Object.entries(voice.lines).map(([id, line]) => [id, { ...line, seconds: 1 }]));
-    expect(build(voiced, { ...voice, lines: short })).toThrow(/total 7\.8 s is outside/);
+    expect(build(voiced, { ...voice, lines: short })).toThrow(/total 8\.7 s is outside/);
   });
 });
 

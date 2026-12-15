@@ -14,6 +14,10 @@ export const WalletDefs = () => (
         <stop offset="1" stopColor={bottom} />
       </linearGradient>
     ))}
+    {/* The icon's own lift (frontend/scripts/icon-art.mjs), from the tile's units into the wallet's. */}
+    <filter id="buddy-lift" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy={14 / 0.94} stdDeviation={20 / 0.94} floodColor="#000" floodOpacity="0.38" />
+    </filter>
     <filter id="buddy-soften" x="-50%" y="-50%" width="200%" height="200%">
       <feGaussianBlur stdDeviation="12" />
     </filter>

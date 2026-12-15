@@ -216,7 +216,7 @@ describe('moving about (v2-23)', () => {
   });
 
   it('walks to a beat’s spot when the beat has no action of its own', () => {
-    for (const id of ['streak', 'end']) {
+    for (const id of ['streak']) {
       const moving = frames.slice(beat(id).showFrom, beat(id).showFrom + 15).filter((p) => p.walking);
       expect(moving.length, id).toBeGreaterThan(5);
     }
@@ -291,8 +291,8 @@ describe('leaning on a key word', () => {
 describe('landing sounds', () => {
   const cues = timeline.cues.filter((c) => c.type === 'land');
 
-  it('one on each landing: out of the peek, onto the card, after the toss and after the jump', () => {
-    expect(landings).toHaveLength(4);
+  it('one on each landing: out of the peek, onto the card, after the toss, after the jump and into the icon', () => {
+    expect(landings).toHaveLength(5);
     expect(cues.map((c) => [c.frame, c.startFrame])).toEqual(landings.map((f) => [f, f]));
   });
 
