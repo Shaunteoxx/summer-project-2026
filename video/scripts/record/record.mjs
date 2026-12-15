@@ -17,7 +17,8 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { capture, encode } from './clip.mjs';
-import { launchChrome, VIEW } from './chrome.mjs';
+import { CALL_LIMIT_MS, launchChrome, VIEW } from './chrome.mjs';
+import { withTimeout } from './timeout.js';
 import { checkLeaderboard, checkNoWrites, checkPeriodSheet, checkRepeatRow, checkScreen, formatMoney } from './figures.js';
 import { toClipBox } from './retime.js';
 import { d1Segments } from './segments.js';
@@ -77,7 +78,7 @@ async function record() {
     /Local:\s+(http:\/\/\S+?)\/?$/
   );
 
-  const control = async (route, init) => (await fetch(`${urls.control}${route}`, init)).json();
+  const control = async (route, init) => (await fetch(`${urls.control}${route}`, { ...init, signal: AbortSignal.timeout(CALL_LIMIT_MS) })).json();
   const { token } = await control('/token');
 
   // The app's own answers, newest per path, as the browser received them.
@@ -89,6 +90,8 @@ async function record() {
   // Every request the app sent, as it sent it.
   const sent = [];
   let camera;
+  // The shot being recorded, for the error of a call that hangs.
+  const where = { shot: 'home-d' };
   const chrome = await launchChrome((method, params) => {
     if (method === 'Page.screencastFrame') camera?.onFrame(params);
     if (method === 'Runtime.exceptionThrown') problems.push(`page error: ${params.exceptionDetails.exception?.description}`);
@@ -114,16 +117,16 @@ async function record() {
     if (method === 'Network.loadingFailed' && requests.has(params.requestId)) {
       problems.push(`request failed: ${requests.get(params.requestId).pathname} ${params.errorText}`);
     }
-  });
+  }, () => where.shot);
 
   try {
-    await shoot({ chrome, control, token, appUrl, apiUrl: urls.api, answers, writes, sent, setCamera: (next) => (camera = next) });
+    await shoot({ chrome, control, token, appUrl, apiUrl: urls.api, answers, writes, sent, where, setCamera: (next) => (camera = next) });
   } finally {
     await chrome.close();
   }
 }
 
-async function shoot({ chrome, control, token, appUrl, apiUrl, answers, writes, sent, setCamera }) {
+async function shoot({ chrome, control, token, appUrl, apiUrl, answers, writes, sent, where, setCamera }) {
   const evaluate = async (expression) => {
     const { result, exceptionDetails } = await chrome.send('Runtime.evaluate', {
       expression,
@@ -173,6 +176,7 @@ async function shoot({ chrome, control, token, appUrl, apiUrl, answers, writes, 
     evaluate(`[...document.querySelectorAll('[role="dialog"], [data-tour-card], [data-tour="quest.card"], [data-toast-id]')]
       .map((el) => el.getAttribute('data-tour') || el.getAttribute('role') || 'tour').join(', ')`);
   const confirmHome = async (shot) => {
+    where.shot = shot;
     const greeting = await evaluate(`document.querySelector('[data-line="greeting"]')?.innerText.trim()`);
     if (greeting !== GREETING) throw new Error(`${shot}: Home greets "${greeting}", not "${GREETING}"`);
     const over = await covering();
@@ -227,7 +231,11 @@ async function shoot({ chrome, control, token, appUrl, apiUrl, answers, writes, 
     // Home's shots are checked line by line; another page brings its own check and boxes.
     const screen = boxed ? figures : await readScreen();
     if (!boxed) checkScreen(shot, screen, figures);
-    await encode(camera.frames, { start, durationInFrames, fps: FPS, file: path.join(outDir, `${shot}.mp4`) });
+    await withTimeout(
+      encode(camera.frames, { start, durationInFrames, fps: FPS, file: path.join(outDir, `${shot}.mp4`) }),
+      120_000,
+      () => `${shot}: encoding the clip`
+    );
     const manifest = {
       shot,
       clip: `generated/shots/${shot}.mp4`,

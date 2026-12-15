@@ -5,13 +5,17 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
+import { withTimeout } from './timeout.js';
 
+// No call to Chrome takes this long; one that does is hung.
+export const CALL_LIMIT_MS = 30_000;
 export const VIEW = { width: 390, height: 844, scale: 3 };
 const CHROME = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const USER_AGENT =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
 
-export async function launchChrome(onEvent) {
+// `where` names what the recorder is doing, for the error of a call that hangs.
+export async function launchChrome(onEvent, where = () => 'Chrome') {
   const profile = await mkdtemp(path.join(os.tmpdir(), 'bnm-record-'));
   const child = spawn(CHROME, [
     '--headless=new',
@@ -48,10 +52,14 @@ export async function launchChrome(onEvent) {
   let id = 0;
   const pending = new Map();
   const send = (method, params = {}) =>
-    new Promise((resolve, reject) => {
-      pending.set(++id, { resolve, reject, method });
-      socket.send(JSON.stringify({ id, method, params, sessionId }));
-    });
+    withTimeout(
+      new Promise((resolve, reject) => {
+        pending.set(++id, { resolve, reject, method });
+        socket.send(JSON.stringify({ id, method, params, sessionId }));
+      }),
+      CALL_LIMIT_MS,
+      () => `${where()}: ${method}`
+    );
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
     if (!message.id) return onEvent(message.method, message.params);
