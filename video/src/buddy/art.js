@@ -20,6 +20,26 @@ export const NOTES = [
 export const LIMB = '#D3D3CE';
 export const SHOE = '#F4F4F1';
 
+// The arms: where each leaves the body, how long it is, and the angle it holds
+// for each gesture, in degrees off straight down (positive is to the right).
+export const ARMS = {
+  left: { from: [222, 650], length: 150, bend: -30 },
+  right: { from: [800, 720], length: 140, bend: 30 },
+};
+export const GESTURES = {
+  rest: { left: -38, right: 34 },
+  // Both hands up and out, to take the cup overhead.
+  catch: { left: -150, right: 150 },
+  throw: { left: -110, right: 60 },
+  up: { left: -150, right: 150 },
+};
+
 // The box around the Buddy standing still: hands to the sides, the back note on
 // top and the shoes underneath.
 export const REST_BOX = { x: 96, y: 177, width: 816, height: 791 };
+
+// Where the middle of something balanced on its notes is on the canvas, for a
+// pose standing at (x, y): `size` across.
+export function overhead({ x, y, width }, size) {
+  return { x, y: y - (width * REST_BOX.height) / REST_BOX.width - size * 0.25 };
+}
