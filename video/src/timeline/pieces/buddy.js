@@ -8,7 +8,7 @@ import { RIPPLE_FRAMES, RIPPLE_RADIUS } from './taps.js';
 
 
 // How far the loudest syllable lifts it, in canvas pixels.
-const BOUNCE = 14;
+export const BOUNCE = 14;
 // A blink lasts two drawings, and comes this many drawings after the last.
 const BLINK_DRAWINGS = 2;
 const BLINK_GAPS = [34, 27, 41];
@@ -16,11 +16,36 @@ const FIRST_BLINK = 18;
 
 const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
+// The period sheet's pill and its Allowance line, from the tap that shows them.
+function sheetAreas(manifests, { shots = [], zooms = [], taps = [] }) {
+  return shots
+    .filter((shot) => shot.shot === 'period-sheet')
+    .flatMap(({ beatId, shot, startFrame, endFrame }) => {
+      const manifest = manifests[shot];
+      const from = taps.find((t) => t.beatId === beatId && t.target === 'Allowance')?.frame ?? startFrame;
+      return [
+        ['pill', 'the pill'],
+        ['allowanceLine', 'the Allowance line'],
+      ].map(([key, name]) => {
+        const at = manifest.boxes?.[key];
+        if (!at) throw new Error(`shot "${shot}" has no box "${key}": run npm run record`);
+        const box = (on) => {
+          const view = cameraAt(zooms, on);
+          const topLeft = through(view, onPhone(manifest, at));
+          const bottomRight = through(view, onPhone(manifest, { x: at.x + at.width, y: at.y + at.height }));
+          return { left: topLeft.x, top: topLeft.y, right: bottomRight.x, bottom: bottomRight.y };
+        };
+        return { beatId, name, from, to: endFrame, box };
+      });
+    });
+}
+
 // What each beat is about, and the frames it is: the hook's or end card's scene,
 // the box a zoom has pushed in on until the camera moves off, the count-up, a
-// card, the banners, the row that drops in, the line under a new badge, and each
-// tap's ripple.
-function focusAreas(manifests, { beats, shots = [], zooms = [], countUp, cards = [], banners = [], drops = [], taps = [] }) {
+// card, the banners, the row that drops in, the line under a new badge, the
+// period sheet's pill and Allowance line, and each tap's ripple.
+function focusAreas(manifests, timeline) {
+  const { beats, shots = [], zooms = [], countUp, cards = [], banners = [], drops = [], taps = [] } = timeline;
   // A clip box of a recording on the canvas, as a view shows it.
   const shown = (manifest, box, view) => {
     const topLeft = through(view, onPhone(manifest, box));
@@ -93,7 +118,7 @@ function focusAreas(manifests, { beats, shots = [], zooms = [], countUp, cards =
       return { left: at.x - RIPPLE_RADIUS, right: at.x + RIPPLE_RADIUS, top: at.y - RIPPLE_RADIUS, bottom: at.y + RIPPLE_RADIUS };
     },
   }));
-  return [...scenes, ...dropped, ...zoomed, ...counted, ...carded, ...bannered, ...badged, ...tapped];
+  return [...scenes, ...dropped, ...zoomed, ...counted, ...carded, ...bannered, ...badged, ...tapped, ...sheetAreas(manifests, timeline)];
 }
 
 // Refused if the Buddy, at the top of its bounce, or its cup would cover the

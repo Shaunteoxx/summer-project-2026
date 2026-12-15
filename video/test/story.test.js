@@ -217,6 +217,14 @@ describe("the story", () => {
     expect(board[0].isMe).toBe(false);
     expect(board.map((p) => p.username)).toEqual(["maegan", "shaun", "junhao", "weiling"]);
   });
+
+  // The video only looks through the period sheet: nothing about it changes.
+  it("budgets by calendar month on D and on D+1", async () => {
+    for (const [day, date] of [["D", D], ["D+1", D1]]) {
+      await moveTo(day);
+      expect((await api(`/api/period?today=${date}`)).body.mode).toBe("month");
+    }
+  });
 });
 
 describe("the database", () => {

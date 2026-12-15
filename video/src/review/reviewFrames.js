@@ -34,6 +34,8 @@ export function reviewFrames({ beats, shots, zooms, countUp, cues, banners, drop
     ...(shots.some((s) => s.segment === 'badge') && {
       '05-bronze': badge && after(badge.frame),
     }),
+    // The Allowance tab, held.
+    ...Object.fromEntries(shots.filter((s) => s.shot === 'period-sheet').map((s) => [`05-${s.beatId}`, last(s)])),
     ...Object.fromEntries(
       drops.map((d) => ['05-phone-plan', Math.min(d.landFrame + SETTLE, d.endFrame - 1)])
     ),
