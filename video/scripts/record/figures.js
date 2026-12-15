@@ -32,3 +32,20 @@ export function checkLeaderboard(onScreen, leaderboard) {
     .join(', ');
   if (seen !== answered) throw new Error(`friends: the leaderboard reads "${seen}", the app answered "${answered}"`);
 }
+
+// The row a repeating entry wrote, as Transactions draws it (LedgerRow,
+// EntryAmount, RepeatBadge), against the app's answer.
+export function checkRepeatRow(onScreen, entries, rules) {
+  const written = entries.filter((entry) => entry.recurringId);
+  if (written.length !== 1) throw new Error(`phone-plan: the app answered ${written.length} entries from a repeating rule, not 1`);
+  const [{ description, amount, recurringId }] = written;
+  const rule = rules.find((r) => String(r.id) === String(recurringId));
+  const read = ({ name, amount, badge }) => `${name} ${amount} ${badge}`;
+  const seen = read(onScreen);
+  const answered = read({
+    name: description,
+    amount: `−${formatMoney(amount)}`,
+    badge: { monthly: 'Monthly', weekly: 'Weekly' }[rule?.frequency],
+  });
+  if (seen !== answered) throw new Error(`phone-plan: the row reads "${seen}", the app answered "${answered}"`);
+}

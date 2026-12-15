@@ -8,6 +8,7 @@ import { banners } from './pieces/banners.js';
 import { countUp } from './pieces/countUp.js';
 import { buddy } from './pieces/buddy.js';
 import { cards } from './pieces/cards.js';
+import { drop } from './pieces/drop.js';
 import { captions } from './pieces/captions.js';
 import { cues } from './pieces/cues.js';
 import { music } from './pieces/music.js';
@@ -16,7 +17,7 @@ export { FPS };
 
 // Each piece owns one concern: it gets the inputs and the timeline so far, and
 // returns the keys it adds.
-const PIECES = [beats, shots, zooms, cards, taps, countUp, banners, captions, buddy, cues, music];
+const PIECES = [beats, shots, zooms, cards, drop, taps, countUp, banners, captions, buddy, cues, music];
 
 export function buildTimeline(inputs) {
   checkScript(inputs.script);

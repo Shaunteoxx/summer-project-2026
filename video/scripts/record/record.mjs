@@ -1,8 +1,9 @@
-// Records the four real shots against the throwaway story server, and saves the
+// Records the five real shots against the throwaway story server, and saves the
 // notification wording it would send:
 //   home-d    Home on day D
 //   log-kopi  + → 1.80 → F & B → save → Home with lower figures
 //   home-d1   Home on D+1, where the app plays its own new-day animation
+//   phone-plan  Transactions on D+1, with the Phone plan the app wrote
 //   friends   the Friends leaderboard on D+1
 // Writes public/generated/shots/<shot>.mp4 and <shot>.json, and
 // public/generated/notifications.json. Any surprise (a
@@ -15,7 +16,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { capture, encode } from './clip.mjs';
 import { launchChrome, VIEW } from './chrome.mjs';
-import { checkLeaderboard, checkScreen, formatMoney } from './figures.js';
+import { checkLeaderboard, checkRepeatRow, checkScreen, formatMoney } from './figures.js';
 import { toClipBox } from './retime.js';
 import { d1Segments } from './segments.js';
 
@@ -109,13 +110,13 @@ async function record() {
   });
 
   try {
-    await shoot({ chrome, control, token, appUrl, answers, writes, setCamera: (next) => (camera = next) });
+    await shoot({ chrome, control, token, appUrl, apiUrl: urls.api, answers, writes, setCamera: (next) => (camera = next) });
   } finally {
     await chrome.close();
   }
 }
 
-async function shoot({ chrome, control, token, appUrl, answers, writes, setCamera }) {
+async function shoot({ chrome, control, token, appUrl, apiUrl, answers, writes, setCamera }) {
   const evaluate = async (expression) => {
     const { result, exceptionDetails } = await chrome.send('Runtime.evaluate', {
       expression,
@@ -212,7 +213,7 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
     return camera;
   };
 
-  const finish = async (shot, camera, { start, durationInFrames, actionFrames, segments, badgeFrame, taps, figures, previous, boxed }) => {
+  const finish = async (shot, camera, { start, durationInFrames, actionFrames, segments, badgeFrame, taps, figures, previous, boxed, surface }) => {
     await camera.stop();
     setCamera(null);
     failOnProblems();
@@ -242,6 +243,7 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
         target,
       })),
       boxes: boxed ?? (await boxes()),
+      ...(surface && { surface }),
       figures,
       ...(previous && { previous }),
     };
@@ -381,6 +383,52 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
     taps: [],
     figures: { day: 'D+1', ...tomorrow },
     previous: { day: 'D', ...after },
+  });
+
+  // ---- Transactions on D+1, for the row the app wrote. Home's Recent list is
+  // below the fold, so it doesn't show there.
+  await evaluate(`document.querySelector('a[href="/transactions"]').click()`);
+  const ROW = `[...document.querySelectorAll('li[data-entry-key]')].find((li) => li.innerText.includes('Phone plan'))`;
+  await waitFor(
+    `location.pathname === '/transactions' && !document.querySelector('.animate-pulse')
+      && !!(${ROW}) && document.fonts.status === 'loaded'`,
+    'the Phone plan row in Transactions'
+  );
+  await sleep(2000);
+  const above = await covering();
+  if (above) throw new Error(`phone-plan: something covers the list: ${above}`);
+  camera = await startCamera();
+  begun = camera.frames[0].time;
+  await sleep(2400);
+  const row = await evaluate(`(() => {
+    const li = ${ROW};
+    const badge = li.querySelector('[data-tour="repeat-badge"]');
+    const { x, y, width, height } = li.getBoundingClientRect();
+    // The row must be on screen and not under the header or the dock.
+    const clear = [y + 4, y + height - 4].every((at) => li.contains(document.elementFromPoint(x + width / 2, at)));
+    return {
+      name: li.querySelector('.line-clamp-2').innerText.trim(),
+      amount: li.querySelector('.num').innerText.trim(),
+      badge: badge?.querySelector('span:not(.sr-only)').innerText.trim(),
+      surface: getComputedStyle(li.closest('ul')).backgroundColor,
+      clear,
+      box: { x, y, width, height },
+    };
+  })()`);
+  if (!row.clear) throw new Error('phone-plan: the row is off screen or covered');
+  const ledger = answers.get('/api/transactions');
+  if (!ledger) throw new Error('phone-plan: the app never received its entries');
+  const me = await (await fetch(`${apiUrl}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } })).json();
+  const { box, surface, clear, ...shown } = row;
+  checkRepeatRow(shown, ledger, me.recurring);
+  await finish('phone-plan', camera, {
+    start: begun,
+    durationInFrames: 60,
+    actionFrames: 0,
+    taps: [],
+    figures: { day: 'D+1', ...shown },
+    boxed: { phonePlanRow: toClipBox(box, VIEW.scale) },
+    surface,
   });
 
   // ---- The Friends leaderboard on D+1

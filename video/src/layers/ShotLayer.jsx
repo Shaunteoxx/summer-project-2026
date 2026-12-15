@@ -1,5 +1,6 @@
 import { AbsoluteFill, Freeze, interpolate, OffthreadVideo, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { cameraAt } from '../timeline/camera.js';
+import { dropAt } from '../timeline/pieces/drop.js';
 import { BEZEL, SCREEN } from './phone.js';
 
 // The recorded app in a plain phone frame: no notch, buttons or logo, so it
@@ -10,6 +11,11 @@ export const ShotLayer = ({ timeline }) => (
       <Sequence key={`${shot.beatId} ${shot.shot}`} from={shot.startFrame} durationInFrames={shot.endFrame - shot.startFrame}>
         <Phone enters={index === 0}>
           <Clip {...shot} />
+          {timeline.drops
+            .filter((drop) => drop.beatId === shot.beatId && drop.shot === shot.shot)
+            .map((drop) => (
+              <DroppedRow key={drop.beatId} drop={drop} clip={shot} />
+            ))}
         </Phone>
       </Sequence>
     ))}
@@ -27,6 +33,33 @@ const Camera = ({ zooms, children }) => {
     <AbsoluteFill style={{ transformOrigin: '0 0', translate: `${x}px ${y}px`, scale: String(scale) }}>
       {children}
     </AbsoluteFill>
+  );
+};
+
+// Covers the recorded row with the list's own surface, and drops a crop of that
+// row back onto it. Inside the phone, so the camera takes it along.
+const DroppedRow = ({ drop, clip }) => {
+  const { offset, opacity, shadow } = dropAt(drop, drop.startFrame + useCurrentFrame());
+  const k = SCREEN.width / drop.width;
+  const { box } = drop;
+  const slot = { position: 'absolute', left: box.x * k, top: box.y * k, width: box.width * k, height: box.height * k };
+  return (
+    <>
+      <div style={{ ...slot, background: drop.surface }} />
+      <div
+        style={{
+          ...slot,
+          overflow: 'hidden',
+          opacity,
+          translate: `0px ${-offset * k}px`,
+          boxShadow: `0 ${24 * shadow}px ${40 * shadow}px rgba(0, 0, 0, ${0.6 * shadow})`,
+        }}
+      >
+        <div style={{ position: 'absolute', left: -box.x * k, top: -box.y * k, width: drop.width * k, height: drop.height * k }}>
+          <Clip {...clip} />
+        </div>
+      </div>
+    </>
   );
 };
 
@@ -65,7 +98,7 @@ export const Phone = ({ enters, children }) => {
           opacity: arrived,
         }}
       >
-        <div style={{ width: '100%', height: '100%', borderRadius: SCREEN.radius, overflow: 'hidden' }}>{children}</div>
+        <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: SCREEN.radius, overflow: 'hidden' }}>{children}</div>
       </div>
     </AbsoluteFill>
   );

@@ -5,7 +5,7 @@ import { APP_SHOTS } from '../timeline/pieces/shots.js';
 // Long enough for the badge's burst, the "+$" and the zoomed line to settle.
 const SETTLE = 20;
 
-export function reviewFrames({ beats, shots, zooms, countUp, cues, banners }) {
+export function reviewFrames({ beats, shots, zooms, countUp, cues, banners, drops }) {
   const beat = (shot) => beats.find((b) => b.shot === shot);
   const zoom = zooms.find((z) => z.target === 'remainingLine');
   const badge = cues.find((c) => c.type === 'impact');
@@ -34,6 +34,9 @@ export function reviewFrames({ beats, shots, zooms, countUp, cues, banners }) {
     ...(shots.some((s) => s.segment === 'badge') && {
       '05-bronze': badge && after(badge.frame),
     }),
+    ...Object.fromEntries(
+      drops.map((d) => ['05-phone-plan', Math.min(d.landFrame + SETTLE, d.endFrame - 1)])
+    ),
     ...(shots.some((s) => s.shot === 'friends') && {
       '05-leaderboard': last(shots.find((s) => s.shot === 'friends')),
     }),

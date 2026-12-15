@@ -63,6 +63,8 @@ export function zooms(inputs, timeline) {
     }
     // The friends are shown on a card (pieces/cards.js), not on the phone.
     if (shot === 'friends') return [];
+    // Pushed in on the row before it drops in (pieces/drop.js).
+    if (shot === 'phone-plan') return [zoom('phonePlanRow', startFrame)];
     // The count-up is drawn over the whole phone.
     if (segment === 'countUp') return [move(null, startFrame, REST)];
     return [zoom('streakCount', startFrame)];
