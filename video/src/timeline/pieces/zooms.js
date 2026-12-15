@@ -8,29 +8,18 @@ const AFTER_ENTRANCE = 18;
 // Where a zoomed figure's centre goes: above the captions.
 const FOCUS = { x: 540, y: 760 };
 const AIR = 16;
-// The leaderboard is tall: it sits this high, clear of the captions and the space below.
-const BOARD_BOTTOM = 850;
-// The Friends screen shows whole first, so its "All-Time Savings Rate" is read.
-const BEFORE_BOARD = 15;
-
 // Pushes in until a clip pixel is a canvas pixel, so the figure stays sharp, or
-// less if the box would not fit the safe area. `bottom` keeps a tall box above it.
-const onBox = (manifest, shot, name, bottom = Infinity) => {
+// less if the box would not fit the safe area.
+const onBox = (manifest, shot, name) => {
   const box = manifest.boxes?.[name];
   if (!box) throw new Error(`shot "${shot}" has no box "${name}" to zoom to`);
   const topLeft = onPhone(manifest, box);
   const bottomRight = onPhone(manifest, { x: box.x + box.width, y: box.y + box.height });
-  const height = bottomRight.y - topLeft.y;
-  const scale = Math.min(
-    manifest.width / SCREEN.width,
-    (SAFE.right - SAFE.left) / (bottomRight.x - topLeft.x),
-    (bottom - SAFE.top) / height
-  );
-  const centre = Math.min(FOCUS.y, bottom - (scale * height) / 2);
+  const scale = Math.min(manifest.width / SCREEN.width, (SAFE.right - SAFE.left) / (bottomRight.x - topLeft.x));
   return {
     scale,
     x: FOCUS.x - (scale * (topLeft.x + bottomRight.x)) / 2,
-    y: centre - (scale * (topLeft.y + bottomRight.y)) / 2,
+    y: FOCUS.y - (scale * (topLeft.y + bottomRight.y)) / 2,
   };
 };
 
@@ -72,14 +61,8 @@ export function zooms(inputs, timeline) {
         zoom('homeHero', beatTaps.at(-1).frame + RIPPLE_FRAMES),
       ];
     }
-    if (shot === 'friends') {
-      const push = onBox(manifest, shot, 'leaderboard', BOARD_BOTTOM);
-      return [
-        // A cut, with the picture's own: a move is over on its end frame.
-        move(null, startFrame - 1, REST, startFrame),
-        move('leaderboard', startFrame + BEFORE_BOARD, push),
-      ];
-    }
+    // The friends are shown on a card (pieces/cards.js), not on the phone.
+    if (shot === 'friends') return [];
     // The count-up is drawn over the whole phone.
     if (segment === 'countUp') return [move(null, startFrame, REST)];
     return [zoom('streakCount', startFrame)];

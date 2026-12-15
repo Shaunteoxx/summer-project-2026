@@ -14,7 +14,7 @@ const spent = (year, month, day, description, category, amount) => [
 
 const FRIENDS = [
   {
-    username: "priya",
+    username: "maegan",
     avatar: "panda",
     entries: [
       income(2026, 11, 450),
@@ -26,7 +26,7 @@ const FRIENDS = [
     ],
   },
   {
-    username: "arif",
+    username: "shaun",
     avatar: "dog",
     entries: [
       income(2026, 11, 380),

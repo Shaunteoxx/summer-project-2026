@@ -179,14 +179,15 @@ describe("the story", () => {
   // The app's own leaderboard: what each has kept of what they earned.
   it("ranks Wei Ling among her three friends on D+1, a friend first and no two rates alike", async () => {
     const friends = (await api("/api/friends")).body;
-    expect(friends.map((f) => f.username).sort()).toEqual(["arif", "junhao", "priya"]);
+    expect(friends.map((f) => f.username).sort()).toEqual(["junhao", "maegan", "shaun"]);
 
     const { status, body } = await api(`/api/friends/comparison?today=${D1}`);
     expect(status).toBe(200);
     const board = body.leaderboard;
-    expect(board.map((p) => p.username).sort()).toEqual(["arif", "junhao", "priya", "weiling"]);
+    expect(board.map((p) => p.username).sort()).toEqual(["junhao", "maegan", "shaun", "weiling"]);
     expect(new Set(board.map((p) => p.percentageSaved)).size).toBe(4);
     expect(board[0].isMe).toBe(false);
+    expect(board.map((p) => p.username)).toEqual(["maegan", "shaun", "junhao", "weiling"]);
   });
 });
 

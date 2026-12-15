@@ -6,7 +6,7 @@ import { BEZEL, SCREEN } from './phone.js';
 // borrows nobody's. The canvas behind it is Promo's.
 export const ShotLayer = ({ timeline }) => (
   <Camera zooms={timeline.zooms}>
-    {timeline.shots.map((shot, index) => (
+    {onPhoneShots(timeline).map((shot, index) => (
       <Sequence key={`${shot.beatId} ${shot.shot}`} from={shot.startFrame} durationInFrames={shot.endFrame - shot.startFrame}>
         <Phone enters={index === 0}>
           <Clip {...shot} />
@@ -15,6 +15,10 @@ export const ShotLayer = ({ timeline }) => (
     ))}
   </Camera>
 );
+
+// The shots shown on the phone: a card takes the phone's place for its own.
+const onPhoneShots = ({ shots, cards }) =>
+  shots.filter((shot) => !cards.some((card) => card.beatId === shot.beatId && card.shot === shot.shot));
 
 // Zooms and pans the phone as the timeline says.
 const Camera = ({ zooms, children }) => {

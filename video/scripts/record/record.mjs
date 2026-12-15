@@ -411,6 +411,8 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
       you: names.children.length > 1, rate: rate.innerText.trim(), box: { x, y, width, height } };
   })`);
   checkLeaderboard(drawn, board.leaderboard);
+  const heading = await evaluate(`(() => { const { x, y, width, height } =
+    document.querySelector('[data-tour="friends.leaderboard"] h2').getBoundingClientRect(); return { x, y, width, height }; })()`);
   const rows = drawn.map(({ box }) => toClipBox(box, VIEW.scale));
   const [first, last] = [rows[0], rows.at(-1)];
   await finish('friends', camera, {
@@ -420,6 +422,7 @@ async function shoot({ chrome, control, token, appUrl, answers, writes, setCamer
     taps: [],
     figures: { day: 'D+1', leaderboard: drawn.map(({ box, ...row }) => row) },
     boxed: {
+      leaderboardHeading: toClipBox(heading, VIEW.scale),
       leaderboard: { ...first, height: last.y + last.height - first.y },
       ...Object.fromEntries(rows.map((box, i) => [`leaderboardRow${i + 1}`, box])),
     },
