@@ -1,0 +1,71 @@
+{
+  "clip": "generated/shots/friends.mp4",
+  "durationInFrames": 60,
+  "actionFrames": 0,
+  "width": 1170,
+  "height": 2532,
+  "taps": [],
+  "boxes": {
+    "leaderboardHeading": {
+      "x": 48,
+      "y": 800,
+      "width": 1074,
+      "height": 40
+    },
+    "leaderboard": {
+      "x": 48,
+      "y": 862,
+      "width": 1074,
+      "height": 748
+    },
+    "leaderboardRow1": {
+      "x": 48,
+      "y": 862,
+      "width": 1074,
+      "height": 187
+    },
+    "leaderboardRow2": {
+      "x": 48,
+      "y": 1048,
+      "width": 1074,
+      "height": 190
+    },
+    "leaderboardRow3": {
+      "x": 48,
+      "y": 1237,
+      "width": 1074,
+      "height": 190
+    },
+    "leaderboardRow4": {
+      "x": 48,
+      "y": 1426,
+      "width": 1074,
+      "height": 184
+    }
+  },
+  "figures": {
+    "day": "D+1",
+    "leaderboard": [
+      {
+        "rank": "1",
+        "name": "maegan",
+        "you": false
+      },
+      {
+        "rank": "2",
+        "name": "shaun",
+        "you": false
+      },
+      {
+        "rank": "3",
+        "name": "junhao",
+        "you": false
+      },
+      {
+        "rank": "4",
+        "name": "weiling",
+        "you": true
+      }
+    ]
+  }
+}

@@ -46,7 +46,14 @@ export function cards({ shots: manifests }, { shots }) {
           height,
         };
         const natural = { width: manifest.width, height: manifest.height };
-        return { beatId, shot, clip, startFrame, endFrame, from, to, rate, natural, source, at };
+        const row = manifest.boxes.leaderboardRow1;
+        const topRow = {
+          left: at.left + (row.x - source.x) * scale,
+          top: at.top + (row.y - source.y) * scale,
+          width: row.width * scale,
+          height: row.height * scale,
+        };
+        return { beatId, shot, clip, startFrame, endFrame, from, to, rate, natural, source, at, topRow };
       }),
   };
 }

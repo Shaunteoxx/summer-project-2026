@@ -35,7 +35,13 @@ export const GESTURES = {
   // Up at what the beat is about, on its left or its right.
   pointLeft: { left: -130, right: 34 },
   pointRight: { left: -38, right: 130 },
+  // The bell held up, on the screen's side of it.
+  ring: { left: -38, right: 140 },
 };
+// A waving arm reaches further, to clear the wallet.
+export const WAVE_LENGTH = 190;
+// The bell's tilt on each drawing of a ring, in degrees about the hand.
+export const BELL_SWING = [-30, 28, -22, 16, -8, 0];
 
 // The box around the Buddy standing still: hands to the sides, the back note on
 // top and the shoes underneath.
@@ -45,4 +51,11 @@ export const REST_BOX = { x: 96, y: 177, width: 816, height: 791 };
 // pose standing at (x, y): `size` across.
 export function overhead({ x, y, width }, size) {
   return { x, y: y - (width * REST_BOX.height) / REST_BOX.width - size * 0.25 };
+}
+
+// Where an arm leaves the body on the canvas, for a pose standing at (x, y).
+export function shoulderOf({ x, y, width }, side) {
+  const [sx, sy] = ARMS[side].from;
+  const unit = width / REST_BOX.width;
+  return { x: x + (sx - REST_BOX.x - REST_BOX.width / 2) * unit, y: y - (REST_BOX.y + REST_BOX.height - sy) * unit };
 }

@@ -1,5 +1,6 @@
 // The Buddy track: one pose per video frame. What it looks like drawn is
 // src/buddy/; this says where it stands and what it is doing.
+import { bannerBoxes } from '../banner.js';
 import { cameraAt, CAPTION_BAND, HOOK_BOX, onPhone, SCENE_BOX, through } from '../camera.js';
 import { ACTIONS, boxOf, DRAWINGS, drawingFrom, moveTo, REST_SPOT, stand } from './actions.js';
 import { COUNT_UP_BOX } from './countUp.js';
@@ -17,8 +18,15 @@ const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bot
 
 // What each beat is about, and the frames it is: the hook's or end card's scene,
 // the box a zoom has pushed in on until the camera moves off, the count-up, a
-// card, and each tap's ripple.
-function focusAreas(manifests, { beats, shots = [], zooms = [], countUp, cards = [], taps = [] }) {
+// card, the banners, the row that drops in, the line under a new badge, and each
+// tap's ripple.
+function focusAreas(manifests, { beats, shots = [], zooms = [], countUp, cards = [], banners = [], drops = [], taps = [] }) {
+  // A clip box of a recording on the canvas, as a view shows it.
+  const shown = (manifest, box, view) => {
+    const topLeft = through(view, onPhone(manifest, box));
+    const bottomRight = through(view, onPhone(manifest, { x: box.x + box.width, y: box.y + box.height }));
+    return { left: topLeft.x, top: topLeft.y, right: bottomRight.x, bottom: bottomRight.y };
+  };
   const scenes = beats
     .filter((beat) => beat.shot === 'hook' || beat.shot === 'end-card')
     .map(({ id, shot, showFrom, showTo }) => ({
@@ -31,16 +39,14 @@ function focusAreas(manifests, { beats, shots = [], zooms = [], countUp, cards =
   const zoomed = zooms.flatMap(({ beatId, shot, target, view, endFrame }, i) => {
     if (!target) return [];
     const manifest = manifests[shot];
-    const box = manifest.boxes[target];
-    const topLeft = through(view, onPhone(manifest, box));
-    const bottomRight = through(view, onPhone(manifest, { x: box.x + box.width, y: box.y + box.height }));
+    const box = shown(manifest, manifest.boxes[target], view);
     const playing = shots.find((s) => s.beatId === beatId && s.shot === shot);
     return {
       beatId,
       name: `the zoom target "${target}"`,
       from: endFrame,
       to: Math.min(zooms[i + 1]?.startFrame ?? Infinity, playing.endFrame),
-      box: () => ({ left: topLeft.x, top: topLeft.y, right: bottomRight.x, bottom: bottomRight.y }),
+      box: () => box,
     };
   });
   const counted = countUp ? [{ beatId: countUp.beatId, name: 'the count-up', from: countUp.startFrame, to: countUp.endFrame, box: () => COUNT_UP_BOX }] : [];
@@ -51,6 +57,32 @@ function focusAreas(manifests, { beats, shots = [], zooms = [], countUp, cards =
     to: endFrame,
     box: () => ({ left: at.left, top: at.top, right: at.left + at.width, bottom: at.top + at.height }),
   }));
+  const boxes = bannerBoxes(banners);
+  const bannered = banners.map(({ beatId, time, startFrame, endFrame }, i) => ({
+    beatId,
+    name: `the ${time} banner`,
+    from: startFrame,
+    to: endFrame,
+    box: () => boxes[i],
+  }));
+  // The row's whole fall, down into its place, for as long as its beat shows it.
+  const dropped = drops.map(({ beatId, shot, box, lift, startFrame, endFrame }) => {
+    const { view } = zooms.find((z) => z.beatId === beatId && z.shot === shot);
+    const landed = shown(manifests[shot], box, view);
+    const { top } = shown(manifests[shot], { ...box, y: box.y - lift }, view);
+    return { beatId, name: 'the Phone plan row', from: startFrame, to: endFrame, box: () => ({ ...landed, top }) };
+  });
+  // The friends beat opens on the new badge, with the line under it: followed as
+  // the camera pushes in.
+  const badged = shots
+    .filter((s) => s.segment === 'badge' && cards.some((c) => c.beatId === s.beatId) && manifests[s.shot].boxes.remainingLine)
+    .map(({ beatId, shot, startFrame, endFrame }) => ({
+      beatId,
+      name: 'the "left to spend today" line',
+      from: startFrame,
+      to: endFrame,
+      box: (on) => shown(manifests[shot], manifests[shot].boxes.remainingLine, cameraAt(zooms, on)),
+    }));
   const tapped = taps.map(({ beatId, frame, x, y, target }) => ({
     beatId,
     name: `the tap on "${target}"`,
@@ -61,7 +93,7 @@ function focusAreas(manifests, { beats, shots = [], zooms = [], countUp, cards =
       return { left: at.x - RIPPLE_RADIUS, right: at.x + RIPPLE_RADIUS, top: at.y - RIPPLE_RADIUS, bottom: at.y + RIPPLE_RADIUS };
     },
   }));
-  return [...scenes, ...zoomed, ...counted, ...carded, ...tapped];
+  return [...scenes, ...dropped, ...zoomed, ...counted, ...carded, ...bannered, ...badged, ...tapped];
 }
 
 // Refused if the Buddy, at the top of its bounce, or its cup would cover the
@@ -110,15 +142,19 @@ function mouthAt(lines, frame, drawnFrom) {
 }
 
 // Leans toward the middle, where the focus is, on each line's last word, if it
-// is standing.
+// is standing and leaning covers nothing.
 const LEAN = 7;
-function lean(poses, starts, lines) {
+function lean(poses, starts, lines, areas) {
   starts.forEach((from, tick) => {
     if (!lines.some(({ lastWord: [a, b] }) => from >= a && from < b)) return;
     for (let frame = from; frame < Math.min(starts[tick + 1] ?? poses.length, poses.length); frame += 1) {
       const pose = poses[frame];
       if (['walking', 'stage', 'brows', 'cup'].some((busy) => pose[busy])) continue;
-      pose.lean = pose.x >= 540 ? -LEAN : LEAN;
+      const leant = { ...pose, lean: pose.x >= 540 ? -LEAN : LEAN };
+      const box = boxOf(leant);
+      const drawn = { ...box, top: box.top - pose.bounce };
+      if (areas.some((area) => frame >= area.from && frame < area.to && overlaps(drawn, area.box(frame)))) continue;
+      pose.lean = leant.lean;
     }
   });
 }
@@ -150,12 +186,14 @@ export function buddy(inputs, timeline) {
   // Each beat's action, and the drawing it takes over on. With nothing recorded
   // there is nothing to act on or move about for.
   let prior = REST_SPOT;
+  let previous;
   const acts = beats.map((beat) => {
     if (!manifests) return { action: 'stand', from: drawingFrom(beat.showFrom, fps), at: () => stand() };
-    const context = { beat, fps, timeline, prior };
+    const context = { beat, fps, timeline, prior, previous };
     const own = ACTIONS[beat.buddy]?.(context);
     const act = { ...(own ?? moveTo(context)), action: own ? beat.buddy : 'stand' };
     prior = act.spot;
+    previous = act;
     return act;
   });
 
@@ -171,8 +209,9 @@ export function buddy(inputs, timeline) {
       poses[frame] = { ...pose, action: act.action, drawing, mouth, bounce: mouth * BOUNCE, blink: false };
     }
   });
-  lean(poses, starts, lines);
+  const areas = manifests ? focusAreas(manifests, timeline) : [];
+  lean(poses, starts, lines, areas);
   blink(poses, starts, lines);
-  checkPlaces(poses, focusAreas(manifests, timeline), beats);
+  checkPlaces(poses, areas, beats);
   return { buddy: poses };
 }

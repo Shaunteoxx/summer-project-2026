@@ -5,6 +5,12 @@ export const BANNER = {
   top: 300,
   width: 864,
   padding: 32,
+  // Between one banner and the next.
+  gap: 24,
+  // The icon and the app's name, and the space under them.
+  header: 56,
+  headerSpace: 16,
+  lineHeight: 1.3,
   maxLines: 2,
   title: { fontSize: 44, weight: 600 },
   text: { fontSize: 40, weight: 500 },
@@ -21,17 +27,33 @@ const ADVANCES = {
 const widthOf = (text, { fontSize, weight }) =>
   [...text].reduce((sum, c) => sum + (ADVANCES[weight][c.charCodeAt(0) - 32] ?? 1000), 0) * (fontSize / 1000);
 
-// Greedy wrapping by words, as the browser does it. A word wider than the
-// banner never fits.
-export function fitsBanner(text, style) {
+// Greedy wrapping by words, as the browser does it: how many lines the text
+// takes. A word wider than the banner never fits.
+function linesOf(text, style) {
   const room = BANNER.width - 2 * BANNER.padding;
   let lines = 1;
   let line = '';
   for (const word of text.trim().split(/\s+/)) {
-    if (widthOf(word, style) > room) return false;
+    if (widthOf(word, style) > room) return Infinity;
     const longer = line ? `${line} ${word}` : word;
     if (widthOf(longer, style) <= room) line = longer;
     else [lines, line] = [lines + 1, word];
   }
-  return lines <= BANNER.maxLines;
+  return lines;
+}
+
+export const fitsBanner = (text, style) => linesOf(text, style) <= BANNER.maxLines;
+
+const heightOf = (text, style) => linesOf(text, style) * style.fontSize * BANNER.lineHeight;
+
+// The canvas box of each banner once landed, one under the other.
+export function bannerBoxes(banners) {
+  let top = BANNER.top;
+  return banners.map(({ title, body }) => {
+    const height =
+      2 * BANNER.padding + BANNER.header + BANNER.headerSpace + heightOf(title, BANNER.title) + heightOf(body, BANNER.text);
+    const box = { left: BANNER.left, right: BANNER.left + BANNER.width, top, bottom: top + height };
+    top = box.bottom + BANNER.gap;
+    return box;
+  });
 }

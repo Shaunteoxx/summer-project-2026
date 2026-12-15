@@ -24,6 +24,7 @@ const SOUNDS = {
     ['impact/kenney-impact-impactsoft-heavy-000.ogg', 0.53, -22],
     ['impact/kenney-impact-impactsoft-heavy-001.ogg', 0.57, -22],
   ],
+  bell: [['ding/fs-571513-soft-notifications-bell-ding-d.ogg', 0.695, -16]],
 };
 
 const WHOOSH_LEAD = 2;
@@ -66,6 +67,10 @@ export function cues({ shots: manifests }, { fps, beats, shots, taps, countUp, b
   // The Buddy's feet touching down.
   const landed = buddy.flatMap((pose, frame) => (pose.stage === 'land' && buddy[frame - 1]?.stage !== 'land' ? [frame] : []));
   placed.push(...landed.map((frame) => cue('land', frame, frame)));
+
+  // Each time the Buddy strikes its bell.
+  const rung = buddy.flatMap((pose, frame) => (pose.bell?.swing === 0 && buddy[frame - 1]?.bell?.swing !== 0 ? [frame] : []));
+  placed.push(...rung.map((frame) => cue('bell', frame, frame)));
 
   const endCard = beats.find((beat) => beat.shot === 'end-card');
   if (endCard) {

@@ -21,7 +21,7 @@ export const BannerLayer = ({ timeline }) =>
           </Phone>
         )}
         <AbsoluteFill>
-          <div style={{ position: 'absolute', left: BANNER.left, top: BANNER.top, width: BANNER.width, display: 'flex', flexDirection: 'column', gap: 24 }}>
+          <div style={{ position: 'absolute', left: BANNER.left, top: BANNER.top, width: BANNER.width, display: 'flex', flexDirection: 'column', gap: BANNER.gap }}>
             {banners.map((banner, i) => (
               // Each later one comes out from under those already there, not across their words.
               <Banner key={banner.time} {...banner} delay={banner.startFrame - beat.showFrom} depth={banners.length - i} />
@@ -32,7 +32,7 @@ export const BannerLayer = ({ timeline }) =>
     );
   });
 
-const line = ({ fontSize, weight }, color) => ({ fontSize, fontWeight: weight, lineHeight: 1.3, color });
+const line = ({ fontSize, weight }, color) => ({ fontSize, fontWeight: weight, lineHeight: BANNER.lineHeight, color });
 
 const Banner = ({ title, body, delay, depth }) => {
   const frame = useCurrentFrame();
@@ -53,8 +53,8 @@ const Banner = ({ title, body, delay, depth }) => {
         fontFamily: FONT,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16 }}>
-        <Img src={staticFile('icon-512.png')} style={{ width: 56, height: 56 }} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: BANNER.headerSpace }}>
+        <Img src={staticFile('icon-512.png')} style={{ width: BANNER.header, height: BANNER.header }} />
         <span style={{ fontSize: 32, fontWeight: 500, color: colour.ink2 }}>Broke No More</span>
       </div>
       <div style={line(BANNER.title, colour.ink)}>{title}</div>

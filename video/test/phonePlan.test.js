@@ -70,6 +70,12 @@ describe('the bills beat', () => {
     }
   });
 
+  it('is refused when the Buddy would cover where the row drops, from the start of the beat', () => {
+    const tall = { ...recorded, 'phone-plan': { ...phonePlan, boxes: { phonePlanRow: { x: 0, y: 700, width: 1170, height: 600 } } } };
+    const shown = build().beats.find((b) => b.id === 'streak').showFrom;
+    expect(() => build(tall)).toThrow(new RegExp(`beat "streak": the Buddy would cover the Phone plan row on frame ${shown}`));
+  });
+
   it('gives the landed row a review still', () => {
     const timeline = build();
     const still = reviewFrames(timeline).find((s) => s.name === '05-phone-plan');

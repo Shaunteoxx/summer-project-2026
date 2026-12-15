@@ -1,6 +1,7 @@
 // One frame of the Buddy: the icon's wallet with dot eyes, a smile, stubby legs
 // and noodle arms. `drawing` counts the drawings of the action it is doing.
-import { ARMS, GESTURES, LIMB, REST_BOX, SHOE, TAB_INK } from './art.js';
+import { ARMS, GESTURES, LIMB, REST_BOX, SHOE, TAB_INK, WAVE_LENGTH } from './art.js';
+import { Bell } from './Bell.jsx';
 import { STAGES } from './hop.js';
 import { walkPose } from './walk.js';
 import { Wallet, WalletDefs } from './Wallet.jsx';
@@ -21,6 +22,8 @@ const Arm = ({ from: [x, y], angle, length: len, bend }) => {
     </g>
   );
 };
+
+const handOf = ({ from: [x, y], angle, length: len }) => [x + len * Math.sin(rad(angle)), y + len * Math.cos(rad(angle))];
 
 const Leg = ({ x, angle }) => (
   <g transform={`rotate(${angle} ${x} 790)`}>
@@ -61,11 +64,16 @@ const Mouth = ({ open, worried }) => {
 
 // `air` is how far it is off the ground it casts its shadow on, in grid units;
 // `stage` is the drawing of a hop (hop.js).
-export const Buddy = ({ drawing = 0, walking = false, mouth = 0, blink = false, lift: talkLift = 0, stage, gesture = 'rest', brows, air = 0, lean = 0 }) => {
+export const Buddy = ({ drawing = 0, walking = false, mouth = 0, blink = false, lift: talkLift = 0, stage, gesture = 'rest', bell, wave, brows, air = 0, lean = 0 }) => {
   const { swing, bob, squash, fan, each, lift } = walkPose(walking ? drawing : null);
   const { stretch: [across, up], notes } = STAGES[stage] ?? { stretch: [1, 1], notes: 0 };
   const angles = GESTURES[gesture];
   const worried = brows === 'worried';
+  // An arm holding the bell or waving doesn't swing with the stride.
+  const arm = (side, stride) => {
+    if (wave?.side === side) return { ...ARMS[side], angle: wave.angle, length: WAVE_LENGTH };
+    return { ...ARMS[side], angle: angles[side] + (bell && side === 'right' ? 0 : stride) };
+  };
   // The shadow shrinks and fades as it leaves the ground.
   const height = Math.min(air / 400, 1);
   return (
@@ -80,13 +88,14 @@ export const Buddy = ({ drawing = 0, walking = false, mouth = 0, blink = false, 
           {/* Talking bounces the body; the feet and the shadow stay planted. */}
           <g transform={`translate(0 ${-talkLift})`}>
             <g transform={`translate(512 810) scale(${2 - squash} ${squash}) translate(-512 -810)`}>
-              <Arm {...ARMS.left} angle={angles.left - swing * 1.3} />
-              <Arm {...ARMS.right} angle={angles.right + swing * 1.3} />
+              <Arm {...arm('left', -swing * 1.3)} />
+              <Arm {...arm('right', swing * 1.3)} />
               <Wallet fan={fan + notes} each={each} lift={lift} />
               <Eye cx={398} shut={blink} />
               <Eye cx={526} shut={blink} />
               {worried && <Worried />}
               <Mouth open={mouth} worried={worried} />
+              {bell && <Bell hand={handOf(arm('right', 0))} {...bell} />}
             </g>
           </g>
         </g>

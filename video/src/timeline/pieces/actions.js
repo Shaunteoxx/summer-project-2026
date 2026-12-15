@@ -1,11 +1,12 @@
 // The Buddy's actions, one drawing at a time (12 a second). Each beat has its
 // own spot, and the Buddy walks or hops there and keeps reacting. An action is
 // given its beat and `prior`, the spot the one before left it on, and returns
-// { from, at, spot }: the first drawing it takes over on, the pose on its nth
-// drawing from there, and the spot it leaves it on. A pose is { x, y, width,
+// { from, at, spot, done }: the first drawing it takes over on, the pose on its
+// nth drawing from there, the spot it leaves it on, and the drawing by which it
+// has done what must be seen (so a later action doesn't start before it). A pose is { x, y, width,
 // walking } and whatever else src/buddy/ draws; `y` is its feet. It returns null
 // when its beat has nothing to act on, and the Buddy only moves to its spot.
-import { overhead, REST_BOX } from '../../buddy/art.js';
+import { BELL_SWING, overhead, REST_BOX, shoulderOf } from '../../buddy/art.js';
 import { STAGES } from '../../buddy/hop.js';
 import { cameraAt, CAPTION_BAND, SAFE, through } from '../camera.js';
 
@@ -99,12 +100,15 @@ const HOP_OVER = 60;
 // A walk covers a step or so a drawing.
 const STRIDE_PX = 45;
 
+const distance = (from, to) => Math.hypot(to.x - from.x, to.y - from.y);
+const walkDrawings = (away) => Math.min(Math.max(Math.round(away / STRIDE_PX), 4), 12);
+
 // Travels to a spot, then reacts on it.
 function travel(from, to, n) {
-  const away = Math.hypot(to.x - from.x, to.y - from.y);
+  const away = distance(from, to);
   if (away === 0) return react(to, n);
   if (away <= HOP_REACH) return n < HOP_DRAWINGS ? hop(from, to, HOP_OVER, n) : react(to, n - HOP_DRAWINGS);
-  const drawings = Math.min(Math.max(Math.round(away / STRIDE_PX), 4), 12);
+  const drawings = walkDrawings(away);
   if (n >= drawings) return react(to, n - drawings);
   return { ...along(from, to, (n + 1) / drawings), walking: true };
 }
@@ -214,6 +218,7 @@ function jump({ beat, fps, timeline, prior }) {
   return {
     from,
     spot: COUNT_SPOT,
+    done: from + crouch + 1 + HOP_DRAWINGS,
     at: (n) => {
       if (n < crouch) return travel(prior, COUNT_SPOT, n);
       if (n === crouch) return hop(COUNT_SPOT, COUNT_SPOT, JUMP, 0);
@@ -223,7 +228,56 @@ function jump({ beat, fps, timeline, prior }) {
   };
 }
 
-export const ACTIONS = { peek, hopOnto, catchAndToss, jump };
+// Walks to the banners' spot with a bell held up, and rings it as each one
+// drops.
+function ringBell({ beat, fps, timeline, prior }) {
+  const drops = timeline.banners.filter((banner) => banner.beatId === beat.id);
+  if (!drops.length) return null;
+  const from = drawingFrom(beat.showFrom, fps);
+  const spot = SPOTS.banners;
+  const rings = drops.map((banner) => drawingFrom(banner.startFrame, fps) - from);
+  return {
+    from,
+    spot,
+    done: from + rings.at(-1) + BELL_SWING.length,
+    at: (n) => {
+      const struck = rings.findLast((ring) => ring <= n);
+      const swing = n - struck < BELL_SWING.length ? n - struck : null;
+      return { ...travel(prior, spot, n), gesture: 'ring', bell: { swing, tilt: BELL_SWING[swing] ?? 0 } };
+    },
+  };
+}
+
+// The wave's swing about the line to what it is waving at, in degrees.
+const WAVE = [-20, 0, 20, 0];
+
+// Waves at the friend on top of the leaderboard's card, from under it. It walks
+// over ahead of the beat, while the screen above it is clear: the beat opens on
+// the new badge, with the "left to spend today" line under it, which a walk on
+// the ground would cross.
+function wave({ beat, fps, timeline, prior, previous }) {
+  const card = timeline.cards.find((c) => c.beatId === beat.id);
+  if (!card) return null;
+  const spot = SPOTS.friends;
+  const from = Math.max(drawingFrom(beat.showFrom, fps) - walkDrawings(distance(prior, spot)), previous?.done ?? 0);
+  const appears = drawingFrom(card.startFrame, fps) - from;
+  const { left, top, width, height } = card.topRow;
+  const target = { x: left + width / 2, y: top + height / 2 };
+  const side = target.x < spot.x ? 'left' : 'right';
+  const shoulder = shoulderOf(spot, side);
+  // Off straight down, positive to the right.
+  const aim = (Math.atan2(target.x - shoulder.x, target.y - shoulder.y) * 180) / Math.PI;
+  return {
+    from,
+    spot,
+    at: (n) => {
+      if (n < appears) return travel(prior, spot, n);
+      return { ...stand(spot), wave: { side, angle: aim + WAVE[(n - appears) % WAVE.length] } };
+    },
+  };
+}
+
+export const ACTIONS = { peek, hopOnto, catchAndToss, jump, ringBell, wave };
 
 // The area a pose takes up, feet down.
 export const boxOf = ({ x, y, width, clipBelow = Infinity, stretch = [1, 1], lean = 0 }) => {
