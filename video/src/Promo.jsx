@@ -1,5 +1,7 @@
 import { AbsoluteFill } from 'remotion';
+import { BannerLayer } from './layers/BannerLayer.jsx';
 import { BuddyLayer } from './layers/BuddyLayer.jsx';
+import { CardLayer } from './layers/CardLayer.jsx';
 import { CaptionLayer } from './layers/CaptionLayer.jsx';
 import { CountUpLayer } from './layers/CountUpLayer.jsx';
 import { EndCardLayer } from './layers/EndCardLayer.jsx';
@@ -16,10 +18,12 @@ import { colour } from './scenes/look.js';
 const LAYERS = [
   PlaceholderLayer,
   ShotLayer,
+  CardLayer,
   TapLayer,
   HookLayer,
   EndCardLayer,
   CountUpLayer,
+  BannerLayer,
   BuddyLayer,
   CaptionLayer,
   VoiceLayer,

@@ -31,22 +31,30 @@ const boxOf = ({ x, y, width }) => {
 const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 // What each beat is about: the hook's or end card's scene, the boxes its camera
-// zooms to, and the count-up.
-function focusBoxes(manifests, { beats, shots = [], zooms = [], countUp }) {
+// zooms to, the count-up, and a card.
+function focusBoxes(manifests, { beats, zooms = [], countUp, cards = [] }) {
   const scenes = beats
     .filter((beat) => beat.shot === 'hook' || beat.shot === 'end-card')
     .map((beat) => ({ beatId: beat.id, name: `the ${beat.shot}`, ...SCENE_BOX }));
   const zoomed = zooms
     .filter((zoom) => zoom.target)
-    .map(({ beatId, target, view }) => {
-      const manifest = manifests[shots.find((shot) => shot.beatId === beatId).shot];
+    .map(({ beatId, shot, target, view }) => {
+      const manifest = manifests[shot];
       const box = manifest.boxes[target];
       const topLeft = through(view, onPhone(manifest, box));
       const bottomRight = through(view, onPhone(manifest, { x: box.x + box.width, y: box.y + box.height }));
       return { beatId, name: `the zoom target "${target}"`, left: topLeft.x, top: topLeft.y, right: bottomRight.x, bottom: bottomRight.y };
     });
   const counted = countUp ? [{ beatId: countUp.beatId, name: 'the count-up', ...COUNT_UP_BOX }] : [];
-  return [...scenes, ...zoomed, ...counted];
+  const carded = cards.map(({ beatId, at }) => ({
+    beatId,
+    name: 'the leaderboard card',
+    left: at.left,
+    top: at.top,
+    right: at.left + at.width,
+    bottom: at.top + at.height,
+  }));
+  return [...scenes, ...zoomed, ...counted, ...carded];
 }
 
 // Refused if the Buddy standing in a beat would cover the captions or the figure.

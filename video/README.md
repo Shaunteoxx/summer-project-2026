@@ -26,7 +26,7 @@ In `out/`: `promo-master-8db.mp4`, `-11db` and `-14db` (one `promo-master.mp4` o
 ## One step at a time
 
 ```bash
-npm run record   # the app's three shots, into public/generated/shots/
+npm run record   # the app's four shots, into public/generated/shots/, and the server's notification words
 npm run voice    # every line in the script's voice; rerun after a line changes
 npm run music    # the 3 shortlisted Mixkit tracks and the quieter copies that play, into public/generated/music/
 npm run render   # everything in out/, from the three above
@@ -54,7 +54,8 @@ A streak, friends or term video is mostly new data and a new script:
 2. **Script:** `script.json`, the lines, captions, shot, Buddy action and maximum length of each beat. A beat lasts its line plus 0.3 s; an app action that is longer runs up to 1 s into the next beat, then plays up to 1.5× faster. Never say an amount. The total must be 23 to 27 s (`src/timeline/pieces/beats.js`).
 3. **Shots:** `scripts/record/record.mjs` drives the app and writes one manifest per shot (taps, boxes to zoom to, figures). A new shot name goes in `src/timeline/checkScript.js`, `src/timeline/pieces/shots.js`, `src/inputs/shots.js` and `scripts/timeline.mjs`.
 4. **Moves:** what the camera does on each shot is in `src/timeline/pieces/zooms.js`. `countUp.js` and `cues.js` expect the segments `countUp` and `badge` (`scripts/record/segments.js`) and the shot `end-card`.
-5. **Hook, end card, cover:** `src/layers/HookLayer.jsx`, `src/scenes/`, `src/layers/EndCardLayer.jsx`, `src/cover/`.
-6. **Stills:** the moments to review are in `src/review/reviewFrames.js`.
+5. **Banners:** a beat with the shot `banners` draws the two notifications the recording saved to `public/generated/notifications.json`, worded by the backend's notification code (`story/notifications.js`). A text too long for two lines fails the build; their size is in `src/timeline/banner.js`.
+6. **Hook, end card, cover:** `src/layers/HookLayer.jsx`, `src/scenes/`, `src/layers/EndCardLayer.jsx`, `src/cover/`.
+7. **Stills:** the moments to review are in `src/review/reviewFrames.js`.
 
 Voice and music are picked by ear (`voice:samples`, `music:preview`) and written into `script.json`.

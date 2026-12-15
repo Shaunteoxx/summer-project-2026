@@ -121,7 +121,7 @@ describe('a beat that names a segment', () => {
 
 describe('the review stills with beats not yet recorded', () => {
   it('show each placeholder, and no Bronze badge the video never plays', () => {
-    const script = { ...voiced, beats: voiced.beats.map((b) => (b.id === 'streak' ? { ...b, shot: 'friends', segment: undefined } : b)) };
+    const script = { ...voiced, beats: voiced.beats.map((b) => (b.id === 'streak' ? { ...b, shot: 'period-sheet', segment: undefined } : b)) };
     const names = reviewFrames(build(shots, script)).map((s) => s.name);
     expect(names).toContain('05-streak');
     expect(names).not.toContain('05-bronze');

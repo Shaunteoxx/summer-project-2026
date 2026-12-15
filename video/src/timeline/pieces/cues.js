@@ -50,7 +50,11 @@ export function cues({ shots: manifests }, { fps, beats, shots, taps, countUp })
   };
 
   const cuts = beats.filter((beat, i) => i > 0 && beat.shot !== beats[i - 1].shot);
-  const placed = cuts.map(({ showFrom }) => cue('whoosh', showFrom, showFrom - WHOOSH_LEAD));
+  // A beat that plays two recordings cuts between them too.
+  const within = shots.filter((shot, i) => shot.beatId === shots[i - 1]?.beatId);
+  const placed = [...cuts.map((b) => b.showFrom), ...within.map((s) => s.startFrame)]
+    .sort((a, b) => a - b)
+    .map((frame) => cue('whoosh', frame, frame - WHOOSH_LEAD));
   placed.push(...taps.map(({ frame }) => cue('click', frame, frame)));
   if (countUp) placed.push(cue('pop', countUp.gainFrame, countUp.gainFrame));
   placed.push(...badges(manifests, shots).map((frame) => cue('impact', frame, frame)));

@@ -1,6 +1,6 @@
 import { staticFile } from 'remotion';
 
-const SHOTS = ['home-d', 'log-kopi', 'home-d1'];
+const SHOTS = ['home-d', 'log-kopi', 'home-d1', 'friends'];
 
 // The manifests `npm run record` wrote, by shot name, or null when nothing has
 // been recorded. A shot missing from a partial set is refused by the timeline.

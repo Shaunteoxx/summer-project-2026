@@ -21,3 +21,14 @@ export function checkScreen(shot, onScreen, figures) {
     .map(([name, text]) => `${name} reads "${onScreen[name]}", the app answered "${text}"`);
   if (wrong.length) throw new Error(`${shot}: ${wrong.join('; ')}`);
 }
+
+// The Friends leaderboard's rows as drawn, against the app's answer: the same
+// people in the same order, and each rate the way FriendsPage writes it.
+export function checkLeaderboard(onScreen, leaderboard) {
+  const read = ({ rank, name, you, rate }) => `${rank} ${name}${you ? ' (You)' : ''} ${rate}`;
+  const seen = onScreen.map(read).join(', ');
+  const answered = leaderboard
+    .map((p, i) => read({ rank: i + 1, name: p.username, you: p.isMe, rate: `${p.percentageSaved}%` }))
+    .join(', ');
+  if (seen !== answered) throw new Error(`friends: the leaderboard reads "${seen}", the app answered "${answered}"`);
+}

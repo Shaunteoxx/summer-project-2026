@@ -15,10 +15,15 @@ try {
   const voice = script.voice ? await read('public/generated/voice/manifest.json') : null;
   const shots = Object.fromEntries(
     await Promise.all(
-      ['home-d', 'log-kopi', 'home-d1'].map(async (shot) => [shot, await read(`public/generated/shots/${shot}.json`)])
+      ['home-d', 'log-kopi', 'home-d1', 'friends'].map(async (shot) => [shot, await read(`public/generated/shots/${shot}.json`)])
     )
   );
-  const timeline = buildTimeline({ script, voice, shots });
+  // A missing file is refused by the timeline, which names the beat.
+  const notifications = await read('public/generated/notifications.json').catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  });
+  const timeline = buildTimeline({ script, voice, shots, notifications });
   reviewFrames(timeline);
   coverContent(shots);
   console.log(`${timeline.beats.length} beats, ${(timeline.durationInFrames / timeline.fps).toFixed(2)} s`);

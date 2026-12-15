@@ -5,7 +5,7 @@ import { APP_SHOTS } from '../timeline/pieces/shots.js';
 // Long enough for the badge's burst, the "+$" and the zoomed line to settle.
 const SETTLE = 20;
 
-export function reviewFrames({ beats, shots, zooms, countUp, cues }) {
+export function reviewFrames({ beats, shots, zooms, countUp, cues, banners }) {
   const beat = (shot) => beats.find((b) => b.shot === shot);
   const zoom = zooms.find((z) => z.target === 'remainingLine');
   const badge = cues.find((c) => c.type === 'impact');
@@ -15,7 +15,14 @@ export function reviewFrames({ beats, shots, zooms, countUp, cues }) {
   const after = (frame) => Math.min(frame + SETTLE, inBeat(frame).showTo - 1);
   const middle = (b) => Math.floor((b.showFrom + b.showTo) / 2);
   // Beats still drawn as placeholder cards.
-  const placeholders = beats.filter((b) => !['hook', 'end-card', ...APP_SHOTS].includes(b.shot));
+  const placeholders = beats.filter(
+    (b) => !['hook', 'end-card', ...APP_SHOTS].includes(b.shot) && !banners.some((banner) => banner.beatId === b.id)
+  );
+  // Each banner once it has landed, and before the next one does.
+  const landed = banners.map((banner, i) => [
+    `05-banner-${banner.time}`,
+    Math.min(banner.startFrame + SETTLE, (banners[i + 1]?.startFrame ?? banner.endFrame) - 1),
+  ]);
 
   const hook = beat('hook');
   const moments = {
@@ -27,7 +34,11 @@ export function reviewFrames({ beats, shots, zooms, countUp, cues }) {
     ...(shots.some((s) => s.segment === 'badge') && {
       '05-bronze': badge && after(badge.frame),
     }),
+    ...(shots.some((s) => s.shot === 'friends') && {
+      '05-leaderboard': last(shots.find((s) => s.shot === 'friends')),
+    }),
     ...Object.fromEntries(placeholders.map((b) => [`05-${b.id}`, middle(b)])),
+    ...Object.fromEntries(landed),
     '06-end-card': beat('end-card') && beat('end-card').showTo - 1,
   };
   return Object.entries(moments).map(([name, frame]) => {

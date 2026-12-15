@@ -8,7 +8,6 @@ const AFTER_ENTRANCE = 18;
 // Where a zoomed figure's centre goes: above the captions.
 const FOCUS = { x: 540, y: 760 };
 const AIR = 16;
-
 // Pushes in until a clip pixel is a canvas pixel, so the figure stays sharp, or
 // less if the box would not fit the safe area.
 const onBox = (manifest, shot, name) => {
@@ -43,6 +42,8 @@ export function zooms(inputs, timeline) {
     const manifest = manifests[shot];
     const move = (target, start, view, by = Infinity) => ({
       beatId,
+      // A beat can play two recordings, so a zoom says whose box it is.
+      shot,
       target,
       startFrame: start,
       endFrame: Math.min(start + ZOOM_FRAMES, by, endFrame),
@@ -60,6 +61,8 @@ export function zooms(inputs, timeline) {
         zoom('homeHero', beatTaps.at(-1).frame + RIPPLE_FRAMES),
       ];
     }
+    // The friends are shown on a card (pieces/cards.js), not on the phone.
+    if (shot === 'friends') return [];
     // The count-up is drawn over the whole phone.
     if (segment === 'countUp') return [move(null, startFrame, REST)];
     return [zoom('streakCount', startFrame)];
