@@ -24,11 +24,12 @@ const phonePlan = {
 };
 const manifests = { ...shots, friends, 'phone-plan': phonePlan };
 
-// The real script, voiced at 0.3 s a word.
+// The real script, voiced at 0.3 s a word, the long hook at 0.25 so the video fits 23–27 s.
 const lines = Object.fromEntries(
   realScript.beats.map((b) => {
     const texts = b.caption.split(/\s+/);
-    const seconds = Math.round(texts.length * 0.3 * 100) / 100;
+    const step = b.id === 'hook' ? 0.25 : 0.3;
+    const seconds = Math.round(texts.length * step * 100) / 100;
     return [
       b.id,
       {
@@ -36,7 +37,7 @@ const lines = Object.fromEntries(
         caption: b.caption,
         file: `generated/voice/${b.id}.wav`,
         seconds,
-        words: texts.map((text, i) => ({ text, start: +(i * 0.3).toFixed(2), end: +((i + 1) * 0.3).toFixed(2) })),
+        words: texts.map((text, i) => ({ text, start: +(i * step).toFixed(2), end: +((i + 1) * step).toFixed(2) })),
         loudness: Array(Math.round(seconds * 30)).fill(1),
         levelDb: -20,
       },
