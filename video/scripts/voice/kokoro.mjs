@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { espeakDataDir } from './espeakData.js';
+import { voiceHome } from './voiceHome.js';
 
 export const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -30,11 +31,12 @@ function espeakData(python) {
 }
 
 export function speak(jobs) {
-  const python = path.join(root, '.venv/bin/python');
-  if (!existsSync(python)) throw new Error('no Python environment: run npm run voice:setup');
+  const home = voiceHome(root);
+  if (!home) throw new Error('no Python environment here or in the main checkout: run npm run voice:setup');
+  const python = path.join(home, '.venv/bin/python');
   const output = execFileSync(python, [path.join(root, 'scripts/voice/synth.py')], {
     input: JSON.stringify({ jobs }),
-    env: { ...process.env, HF_HOME: path.join(root, 'models'), ESPEAK_DATA_DIR: espeakData(python) },
+    env: { ...process.env, HF_HOME: path.join(home, 'models'), ESPEAK_DATA_DIR: espeakData(python) },
     stdio: ['pipe', 'pipe', 'inherit'],
     maxBuffer: 32 * 1024 * 1024,
   });

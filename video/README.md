@@ -12,6 +12,8 @@ Needs Node 24, Python 3.12 (`python3.12`), Google Chrome (or `CHROME_PATH`) and 
 (cd video && npm ci && npm run voice:setup)
 ```
 
+`voice:setup` is once per machine: a git worktree without its own `.venv` and `models/` uses the main checkout's.
+
 ## Make the video
 
 ```bash
