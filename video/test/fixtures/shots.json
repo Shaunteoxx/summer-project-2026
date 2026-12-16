@@ -1,0 +1,212 @@
+{
+  "home-d": {
+    "clip": "generated/shots/home-d.mp4",
+    "durationInFrames": 105,
+    "width": 1170,
+    "height": 2532,
+    "taps": [],
+    "boxes": {
+      "remainingLine": {
+        "x": 105,
+        "y": 1606,
+        "width": 447,
+        "height": 48
+      },
+      "homeHero": {
+        "x": 331,
+        "y": 629,
+        "width": 508,
+        "height": 181
+      },
+      "streakCount": {
+        "x": 105,
+        "y": 1297,
+        "width": 461,
+        "height": 153
+      }
+    },
+    "figures": {
+      "day": "D",
+      "hero": 271.8,
+      "budget": 20.907692307692308,
+      "spent": 0,
+      "remaining": 20.907692307692308,
+      "streak": 4
+    },
+    "actionFrames": 0
+  },
+  "log-kopi": {
+    "clip": "generated/shots/log-kopi.mp4",
+    "durationInFrames": 150,
+    "width": 1170,
+    "height": 2532,
+    "taps": [
+      {
+        "frame": 9,
+        "x": 1032,
+        "y": 2376,
+        "target": "add"
+      },
+      {
+        "frame": 30,
+        "x": 585,
+        "y": 795,
+        "target": "amount"
+      },
+      {
+        "frame": 41,
+        "x": 186,
+        "y": 1932,
+        "target": "1"
+      },
+      {
+        "frame": 47,
+        "x": 720,
+        "y": 2094,
+        "target": "."
+      },
+      {
+        "frame": 53,
+        "x": 453,
+        "y": 1608,
+        "target": "8"
+      },
+      {
+        "frame": 59,
+        "x": 318,
+        "y": 2094,
+        "target": "0"
+      },
+      {
+        "frame": 71,
+        "x": 585,
+        "y": 2286,
+        "target": "use"
+      },
+      {
+        "frame": 86,
+        "x": 159,
+        "y": 1161,
+        "target": "category"
+      },
+      {
+        "frame": 99,
+        "x": 585,
+        "y": 2289,
+        "target": "save"
+      }
+    ],
+    "boxes": {
+      "remainingLine": {
+        "x": 105,
+        "y": 1606,
+        "width": 447,
+        "height": 48
+      },
+      "homeHero": {
+        "x": 331,
+        "y": 629,
+        "width": 508,
+        "height": 181
+      },
+      "streakCount": {
+        "x": 105,
+        "y": 1297,
+        "width": 461,
+        "height": 153
+      }
+    },
+    "figures": {
+      "day": "D",
+      "hero": 270,
+      "budget": 20.907692307692308,
+      "spent": 1.8,
+      "remaining": 19.107692307692307,
+      "streak": 4
+    },
+    "previous": {
+      "day": "D",
+      "hero": 271.8,
+      "budget": 20.907692307692308,
+      "spent": 0,
+      "remaining": 20.907692307692308,
+      "streak": 4
+    },
+    "actionFrames": 150
+  },
+  "home-d1": {
+    "clip": "generated/shots/home-d1.mp4",
+    "durationInFrames": 105,
+    "badgeFrame": 18,
+    "width": 1170,
+    "height": 2532,
+    "taps": [],
+    "boxes": {
+      "remainingLine": {
+        "x": 105,
+        "y": 1606,
+        "width": 447,
+        "height": 48
+      },
+      "homeHero": {
+        "x": 331,
+        "y": 629,
+        "width": 508,
+        "height": 181
+      },
+      "streakCount": {
+        "x": 105,
+        "y": 1297,
+        "width": 542,
+        "height": 153
+      }
+    },
+    "figures": {
+      "day": "D+1",
+      "hero": 270,
+      "budget": 22.5,
+      "spent": 0,
+      "remaining": 22.5,
+      "streak": 5
+    },
+    "previous": {
+      "day": "D",
+      "hero": 270,
+      "budget": 20.907692307692308,
+      "spent": 1.8,
+      "remaining": 19.107692307692307,
+      "streak": 4
+    },
+    "actionFrames": 60,
+    "segments": {
+      "countUp": {
+        "from": 0,
+        "to": 1,
+        "actionFrames": 0
+      },
+      "badge": {
+        "from": 0,
+        "to": 105,
+        "actionFrames": 60
+      }
+    }
+  },
+  "period-sheet": {
+    "clip": "generated/shots/period-sheet.mp4",
+    "durationInFrames": 91,
+    "width": 1170,
+    "height": 2532,
+    "taps": [
+      { "frame": 18, "x": 240, "y": 2100, "target": "Month" },
+      { "frame": 30, "x": 585, "y": 2100, "target": "Days" },
+      { "frame": 48, "x": 930, "y": 1719, "target": "Allowance" }
+    ],
+    "boxes": {
+      "pill": { "x": 760, "y": 1653, "width": 341, "height": 133 },
+      "allowanceLine": { "x": 96, "y": 1896, "width": 774, "height": 52 },
+      "periodModes": { "x": 60, "y": 1644, "width": 1050, "height": 304 }
+    },
+    "figures": { "day": "D+1", "mode": "month" },
+    "actionFrames": 67
+  }
+}

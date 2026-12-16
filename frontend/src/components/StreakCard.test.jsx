@@ -1,8 +1,8 @@
 // The streak card's states. The one that matters most is overspending: the
 // daily budget is clamped to $0 there, which used to render as a calm green
 // "$0.00 left to spend today" while the user was hundreds past their budget.
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, render, screen, waitFor } from "@testing-library/react";
 
 const fetchStreak = vi.fn();
 vi.mock("@/api/endpoints", () => ({
@@ -705,5 +705,51 @@ describe("space held for the best line", () => {
     render(<StreakCard />);
     await screen.findByText("days on budget");
     expect(held).toEqual(header());
+  });
+});
+
+// The count is held back until it rolls, and "Best" has to be held with it: a
+// card reading "4 days · Best 5" announces the record before it happens.
+describe("the best figure on the first visit of a day", () => {
+  const visit = async (seen, over) => {
+    vi.useFakeTimers();
+    localStorage.setItem("bnm_streak_seen", JSON.stringify({ user: null, day: "2026-09-14", ...seen }));
+    fetchStreak.mockResolvedValue(streak(over));
+    const view = render(<StreakCard />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    const line = () => view.container.querySelector("[data-best]").textContent;
+    const count = () => view.container.querySelector("[data-line=count]").textContent;
+    const roll = () => act(() => vi.advanceTimersByTimeAsync(450));
+    return { line, count, roll };
+  };
+  beforeEach(() => localStorage.clear());
+  afterEach(() => vi.useRealTimers());
+
+  it("holds yesterday's best until the roll on a new-record day", async () => {
+    const card = await visit({ streak: 4, best: 4 }, { currentStreak: 5, longestStreak: 5 });
+    expect(card.count()).toContain("4");
+    expect(card.line()).toBe("Best 4 · Bronze in 1");
+    await card.roll();
+    expect(card.line()).toBe("New best · Silver in 5");
+  });
+
+  it("shows the server's best throughout when the day sets no record", async () => {
+    const card = await visit({ streak: 4, best: 20 }, { currentStreak: 5, longestStreak: 20 });
+    expect(card.line()).toBe("Best 20 · Bronze in 1");
+    await card.roll();
+    expect(card.line()).toBe("Best 20 · Silver in 5");
+  });
+
+  // 1 is a record too, though not one worth announcing.
+  it("holds a best of 0 on the first streak ever", async () => {
+    const card = await visit({ streak: 0, best: 0 }, { currentStreak: 1, longestStreak: 1 });
+    expect(card.line()).toBe("Best 0 · Bronze in 5");
+    await card.roll();
+    expect(card.line()).toBe("Best 1 · Bronze in 4");
+  });
+
+  it("doesn't hold back a record that was set and broken between visits", async () => {
+    const card = await visit({ streak: 2, best: 10 }, { currentStreak: 5, longestStreak: 15 });
+    expect(card.line()).toBe("Best 15 · Bronze in 3");
   });
 });

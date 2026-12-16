@@ -1,0 +1,36 @@
+import { AbsoluteFill, useCurrentFrame } from 'remotion';
+import { colour, FONT, tween } from '../scenes/look.js';
+import { COUNT_UP_BOX, countAt } from '../timeline/pieces/countUp.js';
+
+// D's daily budget counting up to D+1's over the dimmed phone, then the gain.
+// Everything sits above the captions and the Buddy.
+export const CountUpLayer = ({ timeline }) => {
+  const frame = useCurrentFrame();
+  const { countUp } = timeline;
+  if (!countUp || frame < countUp.startFrame || frame >= countUp.endFrame) return null;
+  const { startFrame, endFrame, gainFrame, gainText } = countUp;
+  const shown = tween(frame, [startFrame, startFrame + 8], [0, 1]) * tween(frame, [endFrame - 5, endFrame], [1, 0]);
+  return (
+    <AbsoluteFill style={{ opacity: shown, fontFamily: FONT, fontVariantNumeric: 'tabular-nums', textAlign: 'center' }}>
+      {/* Home stays there behind, too soft to read against the figures. */}
+      <AbsoluteFill style={{ backgroundColor: 'hsla(240, 4%, 9%, 0.86)', backdropFilter: 'blur(18px)' }} />
+      <div style={{ position: 'absolute', top: COUNT_UP_BOX.top, width: '100%' }}>
+        <div style={{ fontSize: 56, fontWeight: 500, color: colour.ink2 }}>Your daily budget</div>
+        <div style={{ fontSize: 210, fontWeight: 600, color: colour.ink, lineHeight: 1.3, letterSpacing: '-0.02em' }}>
+          {countAt(countUp, frame)}
+        </div>
+        <div
+          style={{
+            fontSize: 110,
+            fontWeight: 600,
+            color: colour.positive,
+            opacity: tween(frame, [gainFrame, gainFrame + 6], [0, 1]),
+            scale: String(tween(frame, [gainFrame, gainFrame + 8], [0.9, 1])),
+          }}
+        >
+          {gainText}
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};

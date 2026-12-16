@@ -1,0 +1,29 @@
+{
+  "name": "broke-no-more-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "make": "node scripts/make.mjs",
+    "music": "node scripts/music/fetch.mjs",
+    "music:preview": "node scripts/music/preview.mjs",
+    "record": "node scripts/record/record.mjs",
+    "render": "node scripts/render.mjs",
+    "story-server": "node story/server.js",
+    "studio": "remotion studio src/index.js",
+    "test": "vitest run",
+    "voice": "node scripts/voice/lines.mjs",
+    "voice:samples": "node scripts/voice/samples.mjs",
+    "voice:setup": "python3.12 -m venv .venv && .venv/bin/pip install -r scripts/voice/requirements.txt"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.549",
+    "@remotion/cli": "4.0.549",
+    "@remotion/renderer": "4.0.549",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
