@@ -368,8 +368,7 @@ describe('the Buddy’s size and place', () => {
     for (const p of frames) expect(meets(rect(boxOf(p)), CAPTION_BAND), `frame ${p.f}`).toBe(false);
   });
 
-  // Known failure, see BLACKBOX_FINDINGS.md. Bug 1.
-  it.fails('stays inside the safe area, on every frame', () => {
+  it('stays inside the safe area, on every frame', () => {
     for (const p of frames) expect(inside(rect(boxOf(p)), SAFE), `frame ${p.f}`).toBe(true);
   });
 

@@ -72,7 +72,14 @@ export const drawingOn = (frame, fps) => Math.floor((frame * DRAWINGS) / fps + 1
 
 const mix = (a, b, p) => a + (b - a) * p;
 const along = (from, to, p) => ({ x: mix(from.x, to.x, p), y: mix(from.y, to.y, p), width: mix(from.width, to.width, p) });
-const staged = (pose, stage) => ({ ...pose, stage, stretch: STAGES[stage].stretch, walking: false });
+// A squash by the safe area's edge comes in off it for that drawing, so the
+// spots can stay close to the edge.
+const staged = (pose, stage) => {
+  const { stretch } = STAGES[stage];
+  const half = (pose.width * stretch[0]) / 2;
+  const x = Math.min(Math.max(pose.x, SAFE.left + half), SAFE.right - half);
+  return { ...pose, x, stage, stretch, walking: false };
+};
 
 // The drawings in the air: how far along the way, and how high of the hop.
 const AIR = [

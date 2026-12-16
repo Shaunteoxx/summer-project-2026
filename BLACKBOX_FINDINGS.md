@@ -379,7 +379,7 @@ A second black-box pass, on `video/` after the v2 merge (6fdf2a4). Two writers w
 
 ## Bugs
 
-### 29. The Buddy steps past the safe area's right edge when it squashes
+### 29. The Buddy steps past the safe area's right edge when it squashes — fixed (ticket 13)
 - **Tests:** `timeline.blackbox.test.js` › "stays inside the safe area, on every frame".
 - **What's wrong:** the squash-and-stretch widens a Buddy standing near the right edge (x ≈ 852) past `SAFE.right` (972) by 14–19 px: frames 118–119 (the `hopOnto` crouch, right edge 986.4), 233–237 (the `catchAndToss` launch, up to 991.2) and 753–754 (the `hopIntoIcon` crouch, 986.4). Nothing in the build guards it.
 - **Expected:** spec, Edges, Layout: "The Buddy, cards, captions, banners and HUD frame stay inside the 9:16 safe area." The drawn box, stretch included, stays inside `SAFE` on every frame, or the build fails.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildTimeline } from '../src/timeline/buildTimeline.js';
 import { CAPTION_BAND, onPhone, SAFE, SCENE_BOX, through } from '../src/timeline/camera.js';
+import { ACTIONS } from '../src/timeline/pieces/actions.js';
 import { COUNT_UP_BOX } from '../src/timeline/pieces/countUp.js';
 import shots from './fixtures/shots.json';
 import voice from './fixtures/voice.json';
@@ -138,6 +139,21 @@ describe('the Buddy and what a beat is about', () => {
     const highest = restBox(standing[0]).top - 14;
     expect(highest).toBeGreaterThanOrEqual(SCENE_BOX.bottom);
     expect(highest).toBeGreaterThanOrEqual(COUNT_UP_BOX.bottom);
+  });
+
+  it('refuses a squash that takes it past the safe area, naming the beat', () => {
+    const { hopOnto } = ACTIONS;
+    // Inside at rest, 4 px short of the edge, and past it once squashed.
+    const spot = { x: SAFE.right - 124, y: 1060, width: 240 };
+    ACTIONS.hopOnto = (context) => {
+      const own = hopOnto(context);
+      return { ...own, spot, at: () => ({ ...spot, walking: false, stage: 'crouch', stretch: [1.12, 0.86] }) };
+    };
+    try {
+      expect(() => buildTimeline({ script: voiced, voice: loud, shots })).toThrow(/beat "number".*Buddy.*safe area/);
+    } finally {
+      ACTIONS.hopOnto = hopOnto;
+    }
   });
 
   it('refuses a zoom target it would cover, naming the beat', () => {
