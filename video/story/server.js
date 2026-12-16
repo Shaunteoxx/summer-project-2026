@@ -98,7 +98,7 @@ const control = createServer(async (req, res) => {
   if (route === "GET /day") return reply(200, clock());
   if (route === "POST /day") {
     const next = (await readJson(req))?.day;
-    if (!Object.hasOwn(DAYS, next)) return reply(400, { message: 'day must be "D" or "D+1"' });
+    if (typeof next !== "string" || !Object.hasOwn(DAYS, next)) return reply(400, { message: 'day must be "D" or "D+1"' });
     day = next;
     mock.timers.setTime(Date.parse(DAYS[day]));
     return reply(200, clock());
