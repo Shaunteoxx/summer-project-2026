@@ -1,0 +1,86 @@
+{
+  "voice": "af_heart",
+  "music": "834",
+  "musicLevel": 8,
+  "beats": [
+    {
+      "id": "hook",
+      "spoken": "POV: it's the 20th… and you've no idea what you can still spend.",
+      "caption": "POV: it's the 20th… and you've no idea what you can still spend.",
+      "shot": "hook",
+      "buddy": "peek",
+      "maxSeconds": 5
+    },
+    {
+      "id": "number",
+      "spoken": "I give you one number: what you can spend today.",
+      "caption": "I give you one number: what you can spend today.",
+      "shot": "home-d",
+      "buddy": "hopOnto",
+      "kinetic": "one number",
+      "maxSeconds": 4
+    },
+    {
+      "id": "kopi",
+      "spoken": "Grab a kopi, log it in seconds.",
+      "caption": "Grab a kopi, log it in seconds.",
+      "shot": "log-kopi",
+      "buddy": "catchAndToss",
+      "kinetic": "kopi",
+      "maxSeconds": 3.5
+    },
+    {
+      "id": "tomorrow",
+      "spoken": "Spend less today, and tomorrow gets more.",
+      "caption": "Spend less today, and tomorrow gets more.",
+      "shot": "home-d1",
+      "segment": "countUp",
+      "buddy": "jump",
+      "maxSeconds": 3.5
+    },
+    {
+      "id": "allowance",
+      "spoken": "Allowance paid in one go? I'll spread it over the months.",
+      "caption": "Allowance paid in one go? I'll spread it over the months.",
+      "shot": "period-sheet",
+      "buddy": "stand",
+      "kinetic": "Allowance",
+      "maxSeconds": 4.5
+    },
+    {
+      "id": "bills",
+      "spoken": "Bills that repeat? I add them for you.",
+      "caption": "Bills that repeat? I add them for you.",
+      "shot": "phone-plan",
+      "buddy": "stand",
+      "kinetic": "repeat",
+      "maxSeconds": 3.5
+    },
+    {
+      "id": "notifications",
+      "spoken": "I'll ping you each morning, and nudge you at night.",
+      "caption": "I'll ping you each morning, and nudge you at night.",
+      "shot": "banners",
+      "buddy": "ringBell",
+      "kinetic": "ping",
+      "maxSeconds": 4
+    },
+    {
+      "id": "friends",
+      "spoken": "Keep your streak, and see which friend saves the most.",
+      "caption": "Keep your streak, and see which friend saves the most.",
+      "shot": "friends",
+      "buddy": "wave",
+      "kinetic": "streak",
+      "maxSeconds": 4
+    },
+    {
+      "id": "end",
+      "spoken": "Broke No More.",
+      "caption": "Broke No More.",
+      "shot": "end-card",
+      "buddy": "hopIntoIcon",
+      "maxSeconds": 4
+    }
+  ]
+}

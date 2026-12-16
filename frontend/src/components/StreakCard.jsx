@@ -204,6 +204,8 @@ export default function StreakCard() {
   // visibly goes up rather than already being up when the card appears.
   const shownStreak = moment && !rolled ? moment.from : currentStreak;
   const celebrating = Boolean(moment) && rolled;
+  // A record is held back with the count, or "Best" gives the roll away.
+  const shownBest = (rolled ? undefined : moment?.bestFrom) ?? longestStreak;
   // The badge follows the number: yesterday's until the roll, then today's.
   const badge = badgeFor(shownStreak);
   const next = nextBadge(shownStreak);
@@ -261,7 +263,7 @@ export default function StreakCard() {
                     celebrating && moment.newBest && "font-medium text-positive"
                   )}
                 >
-                  {celebrating && moment.newBest ? "New best" : `Best ${longestStreak}`}
+                  {celebrating && moment.newBest ? "New best" : `Best ${shownBest}`}
                 </span>
                 {" · "}
                 <span>

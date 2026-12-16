@@ -12,6 +12,9 @@ const STORAGE_KEY = "bnm_streak_seen";
  * news. Rises within a day are edits (deleting the expense that tipped today
  * over) or a restore, which has its own confirmation.
  *
+ * `bestFrom` is there when the streak on screen is itself a new record: the
+ * best to keep showing until the number rolls.
+ *
  * Nothing is celebrated the first time a device or account sees the streak:
  * with no earlier figure there's no rise to show, and "5 days!" on a phone
  * you signed into a minute ago would be a claim about days it never saw.
@@ -33,13 +36,16 @@ export function streakMoment({ currentStreak, longestStreak }, today) {
   if (!seen || seen.user !== user || seen.day === today) return null;
   if (!(currentStreak > seen.streak)) return null;
 
+  const record = currentStreak === longestStreak && longestStreak > seen.best;
+
   return {
     from: seen.streak,
+    ...(record && { bestFrom: seen.best }),
     // Crossed into a new badge (every five days; see streakBadges). After days
     // away a rise can skip one — 8 to 16 goes Bronze to Gold — and the badge
     // it lands on is the news, so that's the one named.
     upgraded: tierFor(currentStreak) > tierFor(seen.streak),
     // Beating a best you'd already seen. A best of 0 was no record to beat.
-    newBest: currentStreak === longestStreak && longestStreak > seen.best && seen.best > 0,
+    newBest: record && seen.best > 0,
   };
 }
