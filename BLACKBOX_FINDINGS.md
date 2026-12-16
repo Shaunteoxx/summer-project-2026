@@ -370,3 +370,58 @@ Corrected as bad tests (they misread the contract): a non-text display name
 reaching the greeting (ADR 0015 refuses it with 400, so `/me` and `/home` never
 send one), an empty leaderboard (README: the board is "you + friends"), and the
 keypad result's sign (the contract doesn't fix how the result is written).
+
+---
+
+# Promo video v2 pass (2026-12-16)
+
+A second black-box pass, on `video/` after the v2 merge (6fdf2a4). Two writers worked from `.scratch/blackbox/promo-video-v2/contract.md` (the v2 spec, decisions v2-19 to v2-25, the README and the exported signatures) without opening an implementation file. They wrote 397 tests in `video/test/story.blackbox.test.js`, `timeline.blackbox.test.js` and `helpers.blackbox.test.js`. After #33 and #34 were decided, 392 pass and 5 fail on purpose (the four bugs below), marked `it.fails` with a comment pointing here. The video suite is green: 815 passed, 5 expected fail. Fix a bug, then turn its `it.fails` back into `it`.
+
+## Bugs
+
+### 29. The Buddy steps past the safe area's right edge when it squashes
+- **Tests:** `timeline.blackbox.test.js` › "stays inside the safe area, on every frame".
+- **What's wrong:** the squash-and-stretch widens a Buddy standing near the right edge (x ≈ 852) past `SAFE.right` (972) by 14–19 px: frames 118–119 (the `hopOnto` crouch, right edge 986.4), 233–237 (the `catchAndToss` launch, up to 991.2) and 753–754 (the `hopIntoIcon` crouch, 986.4). Nothing in the build guards it.
+- **Expected:** spec, Edges, Layout: "The Buddy, cards, captions, banners and HUD frame stay inside the 9:16 safe area." The drawn box, stretch included, stays inside `SAFE` on every frame, or the build fails.
+- **Likely file:** `video/src/timeline/pieces/buddy.js` (the place check) and the right-hand spots in `video/src/timeline/pieces/actions.js`.
+
+### 30. The Buddy covers the number beat's focus as it starts the kopi toss
+- **Tests:** `timeline.blackbox.test.js` › "never covers a zoom target from the moment it is in focus to the end of its beat".
+- **What's wrong:** on frames 203–205, the last three of the `number` beat, the Buddy has already begun the `kopi` beat's `catchAndToss` and is in the air (cup top y ≈ 764) over the zoomed "left to spend today" line. Seen on the fixture voice (0.3 s a word); the real master's place check passed, so it depends on line timing.
+- **Expected:** ticket 07 and the spec's refusals: the Buddy never covers a beat's focus box while it is in focus; a build that would is refused.
+- **Likely file:** `video/src/timeline/pieces/buddy.js` (the place check covers the Buddy at rest, not an action that starts early) and `catchAndToss` in `actions.js`.
+
+### 31. The story's control port accepts a list for the day
+- **Tests:** `story.blackbox.test.js` › "the control port refuses hostile input › refuses a list where the day text is expected and leaves the day on D"; "the story on D+1 › refuses hostile input on D+1 without moving the day".
+- **What's wrong:** `POST /day` with `{"day":["D+1"]}` is accepted and moves the day; `GET /day` then returns `day: ["D+1"]`, an array. `{"day":["D"]}` on D+1 moves it back to D.
+- **Expected:** a 4xx, and the day unchanged, as for every other bad body (a day not in the story already gets 400).
+- **Likely file:** `video/story/server.js`, the `POST /day` handler.
+
+### 32. The no-writes guard misses a lowercase `patch`
+- **Tests:** `helpers.blackbox.test.js` › "checkNoWrites › fails the run on a lowercase patch, as fetch sends it, naming the shot, the method and the request".
+- **What's wrong:** `checkNoWrites` passes a request whose method is `patch`. `fetch()` uppercases `post`, `put` and `delete` but sends `patch` as written, so a lowercase `patch` can reach the wire during the period-sheet shot unnoticed.
+- **Expected:** ticket 02: "Any write request (POST, PUT, PATCH, DELETE) during this shot fails the run, naming the request."
+- **Likely file:** `video/scripts/record/figures.js`.
+
+## Questions — *ask*
+
+### 33. How steady is "nearly steady" for the music between lines? — decided 2026-12-16 (v2-26): up to about 2 dB; the test now pins it
+- **Tests:** `timeline.blackbox.test.js` › "stays nearly steady between lines (v2-22), with no 4 dB rise" (asserts under 1.5 dB).
+- **Seen:** on the fixture voice the music rises 1.9 dB in each 0.3 s gap (−19.7 dB in lines, about −17.8 dB between); on the real master ticket 11 measured about 1 dB. The duck is still built at 4 dB and its ramps keep it short. Shaun approved the master with that sound (v2-25).
+- **Ask:** accept up to about 2 dB (relax the test), or take the between-lines rise out entirely?
+
+### 34. Should the recorder and caption helpers refuse junk input? — decided 2026-12-16 (v2-27): no, they trust their callers; the 17 tests now pin that
+- **Tests:** `helpers.blackbox.test.js`: `toSrt` "refuses a rate of 0, −30, NaN, undefined, "30""; `formatMoney` "gives no figure the app did not produce for NaN, "abc", undefined, {}" (it returns "$NaN"); `checkNoWrites` "does not pass quietly for a request that is" missing its method, a list or a number for the method; `checkRepeatRow` "refuses a list for the name / amount"; `toClipBox` "refuses "box", a text coordinate, a NaN coordinate".
+- **Seen:** each accepts the value and carries on. Their inputs come from the app's API, Chrome and the script's own 30 fps, and a junk figure would already fail the screen-text check.
+- **Ask:** harden them, or record that they trust their callers and change these tests to pin today's behaviour?
+
+## Noticed but not pinned by a test
+- `formatMoney(Infinity)` gives "$∞" and `-Infinity` gives "-$∞"; the test's pattern doesn't catch "∞".
+- `drawingFrom` and `frameOfDrawing` are offset by one frame: `frameOfDrawing` starts drawings at 0, 3, 5, 8, 10; `drawingFrom` changes at 1, 3, 6, 8, 11, so the first drawing is held one frame and `drawingFrom(frameOfDrawing(1))` is 2. The Buddy track itself passes the 2/3-frame test.
+- Both of those helpers return `-0` at frame 0.
+
+## Not covered by this pass
+- The recorder run end to end, the voice step, the render, the mix and its loudness, `npm run make` and its process clean-up, and the music fetch: the spec checks these by running them.
+- The Buddy's look and motion, the React layers and the cover's rendering (checked by review stills and on the iPhone).
+- `fitsBanner` directly (the contract doesn't give its `style`); over-long banners are covered through `buildTimeline`.
+- `checkLeaderboard` against a three-row card: the recorder checks the full Friends screen, so it doesn't arise.
