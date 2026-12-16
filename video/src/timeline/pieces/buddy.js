@@ -1,7 +1,7 @@
 // The Buddy track: one pose per video frame. What it looks like drawn is
 // src/buddy/; this says where it stands and what it is doing.
 import { bannerBoxes } from '../banner.js';
-import { cameraAt, CAPTION_BAND, HOOK_BOX, onPhone, SCENE_BOX, through } from '../camera.js';
+import { cameraAt, CAPTION_BAND, HOOK_BOX, onPhone, SAFE, SCENE_BOX, through } from '../camera.js';
 import { END_TITLE_BOX } from '../endCard.js';
 import { ACTIONS, boxOf, DRAWINGS, drawingFrom, moveTo, REST_SPOT, stand } from './actions.js';
 import { COUNT_UP_BOX } from './countUp.js';
@@ -43,7 +43,8 @@ function sheetAreas(manifests, { shots = [], zooms = [], taps = [] }) {
 }
 
 // What each beat is about, and the frames it is: the hook's or end card's scene,
-// the box a zoom has pushed in on until the camera moves off, the count-up, a
+// the box a zoom has pushed in on until the beat ends (the camera leaves for the
+// next beat ahead of it) or zooms again within the beat, the count-up, a
 // card, the banners, the row that drops in, the line under a new badge, the
 // period sheet's pill and Allowance line, and each tap's ripple.
 export function focusAreas(manifests, timeline) {
@@ -73,7 +74,7 @@ export function focusAreas(manifests, timeline) {
       beatId,
       name: `the zoom target "${target}"`,
       from: endFrame,
-      to: Math.min(zooms[i + 1]?.startFrame ?? Infinity, playing.endFrame),
+      to: zooms[i + 1]?.beatId === beatId ? zooms[i + 1].startFrame : playing.endFrame,
       box: () => box,
     };
   });
@@ -153,18 +154,23 @@ export function drawnBoxes(pose) {
   return drawn;
 }
 
-// Refused if the Buddy, at the top of its bounce, or its cup would cover the
-// captions or what a beat is about on any frame.
+const insideSafe = (box) => box.left >= SAFE.left && box.right <= SAFE.right && box.top >= SAFE.top && box.bottom <= SAFE.bottom;
+
+// Refused if the Buddy, at the top of its bounce and as far as it stretches,
+// leaves the safe area, or if it or its cup would cover the captions or what a
+// beat is about, on any frame.
 function checkPlaces(poses, areas, beats) {
   const captions = { name: 'the captions', from: 0, to: Infinity, box: () => CAPTION_BAND };
+  const beatOn = (frame) => beats.find((b) => frame >= b.showFrom && frame < b.showTo)?.id;
   poses.forEach((pose, frame) => {
     const drawn = drawnBoxes(pose);
+    if (!insideSafe(drawn[0].box)) throw new Error(`beat "${beatOn(frame)}": the Buddy would leave the safe area on frame ${frame}`);
     for (const area of [captions, ...areas]) {
       if (frame < area.from || frame >= area.to) continue;
       // The cup is thrown at the button its tap is on.
       const hit = drawn.find((d) => !(d.what !== 'the Buddy' && area.name.startsWith('the tap')) && overlaps(d.box, area.box(frame)));
       if (!hit) continue;
-      const beatId = area.beatId ?? beats.find((b) => frame >= b.showFrom && frame < b.showTo)?.id;
+      const beatId = area.beatId ?? beatOn(frame);
       throw new Error(`beat "${beatId}": ${hit.what} would cover ${area.name} on frame ${frame}`);
     }
   });
