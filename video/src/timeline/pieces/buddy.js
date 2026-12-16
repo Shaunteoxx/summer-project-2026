@@ -43,7 +43,8 @@ function sheetAreas(manifests, { shots = [], zooms = [], taps = [] }) {
 }
 
 // What each beat is about, and the frames it is: the hook's or end card's scene,
-// the box a zoom has pushed in on until the camera moves off, the count-up, a
+// the box a zoom has pushed in on until the beat ends (the camera leaves for the
+// next beat ahead of it) or zooms again within the beat, the count-up, a
 // card, the banners, the row that drops in, the line under a new badge, the
 // period sheet's pill and Allowance line, and each tap's ripple.
 export function focusAreas(manifests, timeline) {
@@ -73,7 +74,7 @@ export function focusAreas(manifests, timeline) {
       beatId,
       name: `the zoom target "${target}"`,
       from: endFrame,
-      to: Math.min(zooms[i + 1]?.startFrame ?? Infinity, playing.endFrame),
+      to: zooms[i + 1]?.beatId === beatId ? zooms[i + 1].startFrame : playing.endFrame,
       box: () => box,
     };
   });

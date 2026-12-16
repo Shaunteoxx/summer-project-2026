@@ -48,9 +48,10 @@ const OUT_SPOT = onGround(600);
 const WALK_DRAWINGS = 9;
 // On the streak card, under the "left to spend today" line.
 const CARD_SPOT = { x: 660, y: 1060, width: REST_WIDTH };
-// Over the "+" button, high enough to clear its ripple, then down on the right:
-// the kopi entry's other taps are all to the left of it.
-const APEX_SPOT = { x: 820, y: 1010, width: REST_WIDTH };
+// Over the "+" button, high enough to clear its ripple and low enough to stay
+// under the "left to spend today" line, which is still in focus as it takes off.
+// Then down on the right: the kopi entry's other taps are all to the left of it.
+const APEX_SPOT = { x: 820, y: 1035, width: REST_WIDTH };
 const KOPI_SPOT = onGround(SAFE.right - REST_WIDTH / 2);
 // Under the count-up's figures.
 const COUNT_SPOT = onGround(600);
@@ -180,16 +181,15 @@ function catchAndToss({ beat, fps, timeline, prior }) {
   if (!tap) return null;
   const target = through(cameraAt(timeline.zooms, tap.frame), tap);
   const zero = drawingOn(tap.frame, fps);
-  // Where it is on its way up, and on the drawing it catches the cup.
-  const rising = along(prior, APEX_SPOT, 0.4);
-  const caughtAt = along(prior, APEX_SPOT, 0.8);
-  const caught = overhead(caughtAt, CUP);
+  // It goes across before it goes up, stretched as it is, and catches the cup at
+  // the top, clear of the line's right end.
+  const rising = { ...along(prior, APEX_SPOT, 0.5), y: prior.y - 5 };
   const hand = overhead(APEX_SPOT, CUP);
   const cupOn = (n) => {
     // In from high on the right, on a falling arc.
     const fallen = (n - CUP_IN) / (CAUGHT - CUP_IN);
-    if (n < CAUGHT) return { cup: { x: mix(SAFE.right - CUP / 2, caught.x, fallen), y: mix(SAFE.top + CUP, caught.y, fallen ** 2), size: CUP } };
-    if (n < THROWN) return { cup: { ...(n === CAUGHT ? caught : hand), size: CUP, held: true } };
+    if (n < CAUGHT) return { cup: { x: mix(SAFE.right - CUP / 2, hand.x, fallen), y: mix(SAFE.top + CUP, hand.y, fallen ** 2), size: CUP } };
+    if (n < THROWN) return { cup: { ...hand, size: CUP, held: true } };
     if (n > 0) return {};
     const p = (n - THROWN + 1) / (1 - THROWN);
     return { cup: { x: mix(hand.x, target.x, p), y: mix(hand.y, target.y, p * p), size: mix(CUP, CUP / 2, p) } };
@@ -205,7 +205,7 @@ function catchAndToss({ beat, fps, timeline, prior }) {
       if (n < CROUCH) return { ...stand(prior), ...cup };
       const gesture = n >= THROWN ? 'throw' : 'catch';
       if (n === CROUCH) return staged({ ...prior, gesture, ...cup }, 'crouch');
-      if (n <= CAUGHT) return inAir(n === CAUGHT ? caughtAt : rising, 'launch', { gesture, ...cup });
+      if (n < CAUGHT) return inAir(rising, 'launch', { gesture, ...cup });
       if (n < FALL) return inAir(APEX_SPOT, 'top', { gesture, ...cup });
       if (n < FALL + 2) return inAir(along(APEX_SPOT, KOPI_SPOT, n === FALL ? 0.25 : 0.65), 'fall');
       if (n < FALL + 4) return staged(KOPI_SPOT, n === FALL + 2 ? 'land' : 'settle');

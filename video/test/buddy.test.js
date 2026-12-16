@@ -156,6 +156,24 @@ describe('the Buddy and what a beat is about', () => {
     }
   });
 
+  it('refuses a zoom target it would cover in the air, as the camera leaves before the beat ends', () => {
+    const { catchAndToss } = ACTIONS;
+    const leaving = timeline.zooms.find((z) => z.beatId === 'kopi').startFrame;
+    const beatEnds = timeline.beats.find((b) => b.id === 'number').endFrame;
+    expect(leaving).toBeLessThan(beatEnds - 2);
+    const first = Math.ceil((leaving * 12) / 30);
+    ACTIONS.catchAndToss = (context) => {
+      const own = catchAndToss(context);
+      const over = { x: 660, y: 1000, width: 240, walking: false, stage: 'top', air: 60 };
+      return { ...own, from: first, at: (n) => (n === 0 ? over : n < 8 ? { x: 820, y: 1040, width: 240, walking: false } : own.at(n + first - own.from)) };
+    };
+    try {
+      expect(() => buildTimeline({ script: voiced, voice: loud, shots })).toThrow(/beat "number".*Buddy.*remainingLine/);
+    } finally {
+      ACTIONS.catchAndToss = catchAndToss;
+    }
+  });
+
   it('refuses a zoom target it would cover, naming the beat', () => {
     const tall = {
       ...shots,

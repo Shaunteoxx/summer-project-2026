@@ -372,8 +372,7 @@ describe('the Buddy’s size and place', () => {
     for (const p of frames) expect(inside(rect(boxOf(p)), SAFE), `frame ${p.f}`).toBe(true);
   });
 
-  // Known failure, see BLACKBOX_FINDINGS.md. Bug 2.
-  it.fails('never covers a zoom target from the moment it is in focus to the end of its beat', () => {
+  it('never covers a zoom target from the moment it is in focus to the end of its beat', () => {
     const targets = R.zooms.filter((z) => z.target);
     expect(targets.length).toBeGreaterThan(4);
     for (const zoom of targets) {

@@ -385,7 +385,7 @@ A second black-box pass, on `video/` after the v2 merge (6fdf2a4). Two writers w
 - **Expected:** spec, Edges, Layout: "The Buddy, cards, captions, banners and HUD frame stay inside the 9:16 safe area." The drawn box, stretch included, stays inside `SAFE` on every frame, or the build fails.
 - **Likely file:** `video/src/timeline/pieces/buddy.js` (the place check) and the right-hand spots in `video/src/timeline/pieces/actions.js`.
 
-### 30. The Buddy covers the number beat's focus as it starts the kopi toss
+### 30. The Buddy covers the number beat's focus as it starts the kopi toss — fixed (ticket 14)
 - **Tests:** `timeline.blackbox.test.js` › "never covers a zoom target from the moment it is in focus to the end of its beat".
 - **What's wrong:** on frames 203–205, the last three of the `number` beat, the Buddy has already begun the `kopi` beat's `catchAndToss` and is in the air (cup top y ≈ 764) over the zoomed "left to spend today" line. Seen on the fixture voice (0.3 s a word); the real master's place check passed, so it depends on line timing.
 - **Expected:** ticket 07 and the spec's refusals: the Buddy never covers a beat's focus box while it is in focus; a build that would is refused.
