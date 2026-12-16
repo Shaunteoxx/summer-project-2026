@@ -7,7 +7,6 @@ import { CountUpLayer } from './layers/CountUpLayer.jsx';
 import { FlyingCardLayer } from './layers/FlyingCardLayer.jsx';
 import { EndCardLayer } from './layers/EndCardLayer.jsx';
 import { HookLayer } from './layers/HookLayer.jsx';
-import { HudLayer } from './layers/HudLayer.jsx';
 import { KineticLayer } from './layers/KineticLayer.jsx';
 import { MusicLayer } from './layers/MusicLayer.jsx';
 import { PlaceholderLayer } from './layers/PlaceholderLayer.jsx';
@@ -23,7 +22,6 @@ const LAYERS = [
   ShotLayer,
   CardLayer,
   FlyingCardLayer,
-  HudLayer,
   TapLayer,
   HookLayer,
   EndCardLayer,

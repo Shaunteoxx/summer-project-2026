@@ -1,8 +1,7 @@
-// The motion layer (ticket 10): the camera's 3D tilt, the flying money card, the
-// HUD frame, kinetic type, and a moving element in every beat.
+// The motion layer (ticket 10): the camera's 3D tilt, the flying money card,
+// kinetic type, and a moving element in every beat. (No HUD frame since v2-28.)
 import { describe, expect, it } from 'vitest';
 import realScript from '../script.json';
-import { hudFrame } from '../src/timeline/hud.js';
 import { beatsWithoutMotion } from '../src/timeline/movement.js';
 import { buildTimeline } from '../src/timeline/buildTimeline.js';
 import { CAPTION_BAND, cameraAt, onPhone, SAFE, through, tiltAt } from '../src/timeline/camera.js';
@@ -119,19 +118,6 @@ describe('the flying money card', () => {
     // Mid-flight, while it is away from the line, it is clear of where the line will sit.
     const mid = flyingAt(card, Math.round((card.startFrame + card.endFrame) / 2));
     expect(meets({ left: mid.left, top: mid.top, right: mid.left + mid.width, bottom: mid.top + mid.height }, focus)).toBe(false);
-  });
-});
-
-describe('the HUD frame', () => {
-  const { lines: hud } = hudFrame();
-  it('is lines and corner ticks inside the safe area, with no words or figures', () => {
-    expect(hud.length).toBeGreaterThanOrEqual(8);
-    for (const { x1, y1, x2, y2, ...rest } of hud) {
-      expect(Object.keys(rest).sort()).toEqual(['kind']);
-      for (const x of [x1, x2]) expect(x >= SAFE.left && x <= SAFE.right).toBe(true);
-      for (const y of [y1, y2]) expect(y >= SAFE.top && y <= SAFE.bottom).toBe(true);
-    }
-    expect(hud.filter((l) => l.kind === 'tick').length).toBeGreaterThanOrEqual(8);
   });
 });
 

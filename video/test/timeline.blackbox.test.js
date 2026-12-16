@@ -9,7 +9,6 @@ import { CAPTION_BAND, REST, SAFE, cameraAt, onPhone, through, tiltAt } from '..
 import { checkScript } from '../src/timeline/checkScript.js';
 import { END_TITLE_BOX, titleWords } from '../src/timeline/endCard.js';
 import { DRAWINGS, FPS, drawingFrom, frameOfDrawing } from '../src/timeline/fps.js';
-import { hudFrame } from '../src/timeline/hud.js';
 import { beatsWithoutMotion, motionOf } from '../src/timeline/movement.js';
 import { CLOSE_WIDTH, REST_WIDTH, boxOf } from '../src/timeline/pieces/actions.js';
 import { COUNT_UP_BOX, countAt } from '../src/timeline/pieces/countUp.js';
@@ -461,21 +460,6 @@ describe('the camera maths', () => {
 // ------------------------------------------------------- everything inside SAFE
 
 describe('the layout', () => {
-  it('keeps the HUD frame inside the safe area, with no words or figures', () => {
-    const hud = hudFrame();
-    const strings = [];
-    (function walk(v) {
-      if (typeof v === 'string') strings.push(v);
-      else if (v && typeof v === 'object') Object.values(v).forEach(walk);
-    })(hud);
-    for (const s of strings) expect(s).toMatch(/^[a-z-]{1,12}$/);
-    for (const l of hud.lines) {
-      for (const x of [l.x1, l.x2]) expect(x >= SAFE.left && x <= SAFE.right).toBe(true);
-      for (const y of [l.y1, l.y2]) expect(y >= SAFE.top && y <= SAFE.bottom).toBe(true);
-    }
-    expect(hud.lines.length).toBeGreaterThanOrEqual(8);
-  });
-
   it('keeps every flying card inside the safe area, clear of the caption band and of the zoomed focus', () => {
     expect(R.flyingCards.length).toBeGreaterThan(0);
     for (const card of R.flyingCards) {
