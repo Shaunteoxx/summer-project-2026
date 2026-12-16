@@ -5,7 +5,7 @@ import realScript from '../script.json';
 import { beatsWithoutMotion } from '../src/timeline/movement.js';
 import { buildTimeline } from '../src/timeline/buildTimeline.js';
 import { CAPTION_BAND, cameraAt, onPhone, SAFE, through, tiltAt } from '../src/timeline/camera.js';
-import { flyingAt } from '../src/timeline/pieces/flyingCards.js';
+import { flyingAt, flyingCards } from '../src/timeline/pieces/flyingCards.js';
 import friends from './fixtures/friends.json';
 import notifications from './fixtures/notifications.json';
 import shots from './fixtures/shots.json';
@@ -110,6 +110,22 @@ describe('the flying money card', () => {
       expect(inside(box, SAFE), `frame ${frame}`).toBe(true);
       expect(meets(box, CAPTION_BAND), `frame ${frame}`).toBe(false);
     }
+  });
+
+  it('refuses a flight that would cover the caption band or leave the safe area, naming the beat and the frame', () => {
+    const low = { ...shots['home-d'], boxes: { ...shots['home-d'].boxes, remainingLine: { x: 105, y: 2250, width: 447, height: 48 } } };
+    expect(() => buildTimeline({ script: realScript, voice, shots: { ...manifests, 'home-d': low }, notifications })).toThrow(
+      /beat "number": the flying card would (cover the caption band|leave the safe area) on frame \d+/,
+    );
+  });
+
+  it('refuses a flight over another zoom target while that target is in focus', () => {
+    const i = timeline.zooms.indexOf(zoom);
+    const hero = { ...zoom, target: 'homeHero', startFrame: card.startFrame - 10, endFrame: card.startFrame, view: cameraAt(timeline.zooms, card.startFrame) };
+    const zooms = [...timeline.zooms.slice(0, i), hero, ...timeline.zooms.slice(i)];
+    expect(() => flyingCards({ shots: manifests }, { shots: timeline.shots, zooms })).toThrow(
+      /beat "number": the flying card would cover the zoom target "homeHero" on frame \d+/,
+    );
   });
 
   it('is gone before the zoom target is in focus, so it never covers it', () => {

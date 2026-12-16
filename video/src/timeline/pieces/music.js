@@ -38,6 +38,8 @@ export const TRACKS = [
 export const MUSIC_LEVELS = [8, 11, 14];
 const PREVIEW_LEVEL = 11;
 const DUCK_DB = 4;
+// Between lines the music may come up this far over its level under them, no more (v2-26).
+const MAX_RISE_DB = 2;
 // The render plays a mono voice line in both stereo channels, each 3 dB under
 // the file's own level. The stereo music plays as it is.
 const VOICE_IN_STEREO_DB = -3;
@@ -110,6 +112,7 @@ export function music({ script, voice }, { fps, beats, cues, durationInFrames })
     durationInFrames,
   });
   const picked = script.musicLevel ?? null;
+  checkRise(at(picked ?? PREVIEW_LEVEL), beats);
   // Between lines is the loudest the music gets, and a volume can't pass 1.
   if (at(Math.min(picked ?? Infinity, ...MUSIC_LEVELS)).gainDb > COPY_TRIM_DB) {
     throw new Error(`the voice (${spoken.toFixed(1)} dBFS) is too loud for the music to reach its level: lower COPY_TRIM_DB`);
@@ -119,6 +122,21 @@ export function music({ script, voice }, { fps, beats, cues, durationInFrames })
       ? MUSIC_LEVELS.map((level) => ({ name: `promo-master-${level}db.mp4`, music: at(level) }))
       : [{ name: 'promo-master.mp4', music: at(picked) }];
   return { music: at(picked ?? PREVIEW_LEVEL), masters };
+}
+
+// A gap long enough for the music to come all the way back up between two lines
+// is refused, naming the lines either side of it.
+function checkRise(bed, beats) {
+  const [first, last] = [bed.ducks[0][0], bed.ducks.at(-1)[1]];
+  const under = musicGainDb(bed, first);
+  let loudest = first;
+  for (let frame = first; frame < last; frame += 1) if (musicGainDb(bed, frame) > musicGainDb(bed, loudest)) loudest = frame;
+  const rise = musicGainDb(bed, loudest) - under;
+  if (rise <= MAX_RISE_DB + 1e-9) return;
+  const after = beats.findLastIndex((beat) => beat.voice.endFrame <= loudest);
+  throw new Error(
+    `the music would rise ${rise.toFixed(1)} dB between the "${beats[after].id}" and "${beats[after + 1].id}" lines (v2-26 allows ${MAX_RISE_DB}): shorten the gap`,
+  );
 }
 
 // The music's gain in dB on a video frame.

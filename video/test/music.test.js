@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildTimeline } from '../src/timeline/buildTimeline.js';
-import { COPY_TRIM_DB, musicGainDb, musicVolume, TRACKS } from '../src/timeline/pieces/music.js';
+import { COPY_TRIM_DB, music, musicGainDb, musicVolume, TRACKS } from '../src/timeline/pieces/music.js';
 import voice from './fixtures/voice.json';
 import { voiced } from './fixtures/voiced.js';
 
@@ -63,6 +63,21 @@ describe('the music bed', () => {
         expect(Math.abs(rendered - musicGainDb(music, frame))).toBeLessThan(0.5);
       }
     }
+  });
+
+  // Two lines a gap apart, straight into the music piece.
+  const twoLines = (gap) =>
+    music(
+      { script: { music: ids[0], musicLevel: 8 }, voice: { lines: { a: { seconds: 2, levelDb: -20 }, b: { seconds: 2, levelDb: -20 } } } },
+      { fps: 30, beats: [{ id: 'a', voice: { startFrame: 0, endFrame: 60 } }, { id: 'b', voice: { startFrame: 60 + gap, endFrame: 120 + gap } }], cues: [], durationInFrames: 200 + gap },
+    );
+
+  it('refuses a gap that would let the music rise more than 2 dB between lines (v2-26), naming the lines', () => {
+    expect(() => twoLines(90)).toThrow(/the music would rise 4\.0 dB between the "a" and "b" lines/);
+  });
+
+  it('builds with the script\'s 0.3 s gaps, where it rises under 2 dB', () => {
+    expect(() => twoLines(9)).not.toThrow();
   });
 
   it('refuses a voice too loud for the music to reach its level', () => {

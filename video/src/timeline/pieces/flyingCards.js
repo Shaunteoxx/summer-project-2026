@@ -1,5 +1,5 @@
 import { Easing } from 'remotion';
-import { cameraAt, onPhone, through } from '../camera.js';
+import { cameraAt, CAPTION_BAND, onPhone, SAFE, through } from '../camera.js';
 
 // The phone has finished rising by this frame of its shot.
 const ARRIVED = 14;
@@ -23,11 +23,42 @@ export function flyingAt({ path }, frame) {
   return { frame, left: mix('left'), top: mix('top'), width: mix('width'), height: mix('height'), turn: mix('turn') };
 }
 
+const meets = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const inside = (box, area) => box.left >= area.left && box.right <= area.right && box.top >= area.top && box.bottom <= area.bottom;
+
+// Each zoom target on the canvas while it is in focus: from the moment the camera
+// lands on it until the beat's next zoom, or the end of its shot.
+function targetsInFocus(manifests, { shots, zooms }) {
+  return zooms.flatMap(({ beatId, shot, target, view, endFrame }, i) => {
+    if (!target) return [];
+    const manifest = manifests[shot];
+    const box = manifest.boxes[target];
+    const a = through(view, onPhone(manifest, box));
+    const b = through(view, onPhone(manifest, { x: box.x + box.width, y: box.y + box.height }));
+    const playing = shots.find((s) => s.beatId === beatId && s.shot === shot);
+    const to = zooms[i + 1]?.beatId === beatId ? zooms[i + 1].startFrame : playing.endFrame;
+    return { name: `the zoom target "${target}"`, from: endFrame, to, box: { left: a.x, top: a.y, right: b.x, bottom: b.y } };
+  });
+}
+
+// A build whose card would leave the safe area, or cover the caption band or a
+// target in focus, is refused. The card is gone as its own line comes into focus.
+function checkFlight(card, targets) {
+  for (let frame = card.startFrame; frame <= card.endFrame; frame += 1) {
+    const at = flyingAt(card, frame);
+    const box = { left: at.left, top: at.top, right: at.left + at.width, bottom: at.top + at.height };
+    const fail = (what) => new Error(`beat "${card.beatId}": the flying card would ${what} on frame ${frame}`);
+    if (!inside(box, SAFE)) throw fail('leave the safe area');
+    if (meets(box, CAPTION_BAND)) throw fail('cover the caption band');
+    const hit = frame < card.endFrame && targets.find((t) => t.from <= frame && frame < t.to && meets(box, t.box));
+    if (hit) throw fail(`cover ${hit.name}`);
+  }
+}
+
 // "Left to spend today", cropped from the recording, lifts off the screen as the
 // phone settles, flies up, and lands on the line as the camera pushes in on it.
 export function flyingCards({ shots: manifests }, { shots, zooms }) {
-  return {
-    flyingCards: zooms
+  const cards = zooms
       .filter((zoom) => zoom.target === 'remainingLine')
       .slice(0, 1)
       .map((zoom) => {
@@ -72,6 +103,8 @@ export function flyingCards({ shots: manifests }, { shots, zooms }) {
             { frame: endFrame, ...on(zoom.view) },
           ],
         };
-      }),
-  };
+      });
+  const targets = targetsInFocus(manifests, { shots, zooms });
+  for (const card of cards) checkFlight(card, targets);
+  return { flyingCards: cards };
 }
