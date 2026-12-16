@@ -21,7 +21,7 @@ npm run make
 
 About 4 minutes. It runs record (story backend, app and headless Chrome), voice, music, timeline and render, stops at the first step that fails and names it, and stops every process it started. The first run also downloads the voice model (to `models/`), the story database and Remotion's headless shell.
 
-In `out/`: `promo-master-8db.mp4`, `-11db` and `-14db` (one `promo-master.mp4` once the script picks a `musicLevel`), `promo-no-music.mp4`, `promo.srt` (the captions), `cover.png`, `stills/` (the key moments and the cover), `SOUND.md`. `promo.mp4` is the picture before the mix; don't post it.
+In `out/`: `promo-master.mp4` (the script's `musicLevel`, 8 dB under the voice), `promo-no-music.mp4`, `promo.srt` (the captions), `cover.png` (the big figure, the question and the Buddy, inside the centre 3:4), `stills/` (the key moments, the kopi toss and the cover) and `SOUND.md` (every sound and the music, with source and licence). `npm run make` also fails, naming the shot, when a browser call in `record` hangs for 30 s. `promo.mp4` is the picture before the mix; don't post it.
 
 ## One step at a time
 
