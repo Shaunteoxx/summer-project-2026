@@ -119,11 +119,9 @@ describe("the control port refuses hostile input", () => {
     ["text that is not JSON", "not json at all"],
   ];
 
-  // Known failure, see BLACKBOX_FINDINGS.md. Bug 3: a list for the day is accepted.
-  const known = new Set(["a list where the day text is expected"]);
   for (const [name, body] of bad) {
     // A fresh server per case, so one accepted bad body can't hide the rest.
-    (known.has(name) ? it.fails : it)(`refuses ${name} and leaves the day on D`, async () => {
+    it(`refuses ${name} and leaves the day on D`, async () => {
       const own = startServer();
       try {
         const u = await own.ready;
@@ -152,8 +150,7 @@ describe("the story on D+1", () => {
     expect(now.body.now.startsWith(D1)).toBe(true);
   });
 
-  // Known failure, see BLACKBOX_FINDINGS.md. Bug 3.
-  it.fails("refuses hostile input on D+1 without moving the day", async () => {
+  it("refuses hostile input on D+1 without moving the day", async () => {
     const own = startServer();
     try {
       const u = await own.ready;

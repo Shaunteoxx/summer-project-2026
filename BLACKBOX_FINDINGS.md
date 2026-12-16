@@ -391,13 +391,13 @@ A second black-box pass, on `video/` after the v2 merge (6fdf2a4). Two writers w
 - **Expected:** ticket 07 and the spec's refusals: the Buddy never covers a beat's focus box while it is in focus; a build that would is refused.
 - **Likely file:** `video/src/timeline/pieces/buddy.js` (the place check covers the Buddy at rest, not an action that starts early) and `catchAndToss` in `actions.js`.
 
-### 31. The story's control port accepts a list for the day
+### 31. The story's control port accepts a list for the day — fixed (ticket 15)
 - **Tests:** `story.blackbox.test.js` › "the control port refuses hostile input › refuses a list where the day text is expected and leaves the day on D"; "the story on D+1 › refuses hostile input on D+1 without moving the day".
 - **What's wrong:** `POST /day` with `{"day":["D+1"]}` is accepted and moves the day; `GET /day` then returns `day: ["D+1"]`, an array. `{"day":["D"]}` on D+1 moves it back to D.
 - **Expected:** a 4xx, and the day unchanged, as for every other bad body (a day not in the story already gets 400).
 - **Likely file:** `video/story/server.js`, the `POST /day` handler.
 
-### 32. The no-writes guard misses a lowercase `patch`
+### 32. The no-writes guard misses a lowercase `patch` — fixed (ticket 16)
 - **Tests:** `helpers.blackbox.test.js` › "checkNoWrites › fails the run on a lowercase patch, as fetch sends it, naming the shot, the method and the request".
 - **What's wrong:** `checkNoWrites` passes a request whose method is `patch`. `fetch()` uppercases `post`, `put` and `delete` but sends `patch` as written, so a lowercase `patch` can reach the wire during the period-sheet shot unnoticed.
 - **Expected:** ticket 02: "Any write request (POST, PUT, PATCH, DELETE) during this shot fails the run, naming the request."
