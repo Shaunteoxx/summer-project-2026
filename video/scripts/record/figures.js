@@ -61,7 +61,7 @@ export function checkPeriodSheet({ pressed, line }) {
 
 // For a shot that must change nothing: any request that could write fails it.
 export function checkNoWrites(shot, sent) {
-  const writes = sent.filter(({ method }) => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method));
+  const writes = sent.filter(({ method }) => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(typeof method === 'string' ? method.toUpperCase() : method));
   if (!writes.length) return;
   const named = writes.map(({ method, url }) => `${method} ${new URL(url).pathname}`).join(', ');
   throw new Error(`${shot}: the shot sent ${named}`);

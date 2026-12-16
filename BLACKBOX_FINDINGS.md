@@ -397,7 +397,7 @@ A second black-box pass, on `video/` after the v2 merge (6fdf2a4). Two writers w
 - **Expected:** a 4xx, and the day unchanged, as for every other bad body (a day not in the story already gets 400).
 - **Likely file:** `video/story/server.js`, the `POST /day` handler.
 
-### 32. The no-writes guard misses a lowercase `patch`
+### 32. The no-writes guard misses a lowercase `patch` — fixed (ticket 16)
 - **Tests:** `helpers.blackbox.test.js` › "checkNoWrites › fails the run on a lowercase patch, as fetch sends it, naming the shot, the method and the request".
 - **What's wrong:** `checkNoWrites` passes a request whose method is `patch`. `fetch()` uppercases `post`, `put` and `delete` but sends `patch` as written, so a lowercase `patch` can reach the wire during the period-sheet shot unnoticed.
 - **Expected:** ticket 02: "Any write request (POST, PUT, PATCH, DELETE) during this shot fails the run, naming the request."

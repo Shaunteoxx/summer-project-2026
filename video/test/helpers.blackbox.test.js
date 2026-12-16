@@ -190,8 +190,7 @@ describe('checkNoWrites', () => {
     expect(() => checkNoWrites('period-sheet', sent(method))).toThrow(/\/api\/period\/mode/);
   };
   it.each(['POST', 'PUT', 'PATCH', 'DELETE'])('fails the run on a %s, naming the shot, the method and the request', failsOn);
-  // Known failure, see BLACKBOX_FINDINGS.md. Bug 4: a lowercase patch passes.
-  it.fails('fails the run on a lowercase patch, as fetch sends it, naming the shot, the method and the request', () => failsOn('patch'));
+  it('fails the run on a lowercase patch, as fetch sends it, naming the shot, the method and the request', () => failsOn('patch'));
 
   it('fails on a write that came after many reads', () => {
     const many = Array.from({ length: 500 }, (_, i) => ({ method: 'GET', url: `http://app/api/x/${i}` }));
