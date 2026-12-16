@@ -14,6 +14,7 @@ describe('the review stills', () => {
     expect(reviewFrames(timeline).map(({ name }) => name)).toEqual([
       '01-hook',
       '02-today-zoom',
+      '03-kopi-toss',
       '03-after-kopi',
       '04-gain',
       '05-bronze',
@@ -29,6 +30,16 @@ describe('the review stills', () => {
     const zoom = timeline.zooms.find((z) => z.target === 'remainingLine');
     expect(frames['02-today-zoom']).toBeGreaterThanOrEqual(zoom.endFrame);
     expect(frames['02-today-zoom']).toBeLessThan(180);
+  });
+
+  it('take the kopi toss with the cup in the air between the hand and the phone', () => {
+    const pose = timeline.buddy[frames['03-kopi-toss']];
+    const lastHeld = timeline.buddy.findLastIndex((p) => p?.cup?.held);
+    expect(frames['03-kopi-toss']).toBeGreaterThan(lastHeld);
+    expect(pose.cup).toBeDefined();
+    expect(pose.cup.held).toBeUndefined();
+    // Not yet in the phone: the cup is still full size or shrinking, above the tap.
+    expect(timeline.buddy[frames['03-kopi-toss'] + 1]?.cup).toBeDefined();
   });
 
   it('take the last frame of the kopi beat, with the lower figures', () => {

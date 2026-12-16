@@ -5,7 +5,7 @@ import { APP_SHOTS } from '../timeline/pieces/shots.js';
 // Long enough for the badge's burst, the "+$" and the zoomed line to settle.
 const SETTLE = 20;
 
-export function reviewFrames({ beats, shots, zooms, countUp, cues, banners, drops }) {
+export function reviewFrames({ beats, shots, zooms, countUp, cues, banners, drops, buddy }) {
   const beat = (shot) => beats.find((b) => b.shot === shot);
   const zoom = zooms.find((z) => z.target === 'remainingLine');
   const badge = cues.find((c) => c.type === 'impact');
@@ -24,10 +24,19 @@ export function reviewFrames({ beats, shots, zooms, countUp, cues, banners, drop
     Math.min(banner.startFrame + SETTLE, (banners[i + 1]?.startFrame ?? banner.endFrame) - 1),
   ]);
 
+  // The cup just out of the Buddy's hand, before it crosses the Buddy: the frame
+  // after the last one showing it held.
+  const thrown = () => {
+    const held = buddy.findLastIndex((p) => p?.cup?.held);
+    const gone = buddy.findLastIndex((p) => p?.cup);
+    return held >= 0 && gone > held + 1 ? held + 1 : undefined;
+  };
+
   const hook = beat('hook');
   const moments = {
     '01-hook': hook && middle(hook),
     '02-today-zoom': zoom && after(zoom.endFrame),
+    '03-kopi-toss': thrown(),
     '03-after-kopi': last(shots.find((s) => s.shot === 'log-kopi')),
     '04-gain': countUp ? Math.min(countUp.gainFrame + SETTLE, countUp.endFrame - 6) : undefined,
     // Only where the video plays the badge.
